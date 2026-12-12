@@ -20,6 +20,7 @@ from mathutils import Matrix, Vector
 import props_lib as L
 import props_lib_a4b as B
 import props_lib_cellar as LC
+import props_lib_house as LH
 
 POT_R_TOP, POT_R_BOT, POT_H = 0.188, 0.158, 0.345    # outer wall (the rim adds to these)
 SOIL_Z = 0.335
@@ -97,8 +98,8 @@ def build():
 
     # ------------------------------------------------------------------ materials
     def leaf_colour(nb):
-        lf = nb.xyz(LH_attr(nb, 'leaf'))
-        l2 = nb.xyz(LH_attr(nb, 'leaf2'))
+        lf = nb.xyz(LH.attr(nb, 'leaf'))
+        l2 = nb.xyz(LH.attr(nb, 'leaf2'))
         t, s, age = lf
         tip, rnd = l2[0], l2[1]
         a_s = nb.math('ABSOLUTE', s)
@@ -274,10 +275,14 @@ def build():
                      r.uniform(0.18, 0.26), r.uniform(0.024, 0.034), 3.0, 0.6, r.random(), fold=0.6,
                      twist=r.uniform(1.0, 2.0), curl=r.uniform(-0.4, 0.4))
     # fallen leaves curled on the soil
-    for k, (x, y, az, ln, age) in enumerate(((0.09, 0.09, 2.2, 0.24, 2.9), (-0.11, -0.04, -0.6, 0.20, 2.6),
-                                            (0.05, -0.12, 0.9, 0.17, 3.0), (-0.07, 0.12, 4.0, 0.22, 2.3))):
-        add_leaf(lbm, lay, lay2, (x, y, SOIL_Z + 0.006), az, math.radians(8), 0.5, ln, 0.04, age, 0.3, rng.random(),
-                 fold=0.5, twist=rng.uniform(-1.2, 1.2), curl=rng.uniform(-0.6, 0.6), floor_z=SOIL_Z + 0.003)
+    # (from, to) inside the soil disc, clear of the canes
+    for (a, b, age) in (((0.03, 0.125), (-0.13, 0.085), 2.9), ((0.13, -0.02), (0.08, -0.12), 2.6),
+                        ((-0.14, -0.03), (-0.065, -0.135), 3.0), ((0.125, 0.075), (0.06, 0.145), 2.3)):
+        a, b = Vector((a[0], a[1], SOIL_Z + 0.006)), Vector((b[0], b[1], SOIL_Z + 0.006))
+        d = b - a
+        add_leaf(lbm, lay, lay2, a, math.atan2(d.y, d.x), math.radians(6), 0.35, d.length * 1.02, 0.036, age, 0.3,
+                 rng.random(), fold=0.5, twist=rng.uniform(-1.0, 1.0), curl=rng.uniform(-0.2, 0.2),
+                 floor_z=SOIL_Z + 0.003)
     lob = L.obj_from_bm('leaves', lbm, leafm)
     lob.data.shade_smooth()
     parts.append(lob)
@@ -295,7 +300,3 @@ def build():
                               {'az': 60, 'el': 62, 'zoom': 2.2, 'target': (0.0, 0.0, 0.36)}]},
     }
 
-
-def LH_attr(nb, name):
-    import props_lib_house as LH
-    return LH.attr(nb, name)

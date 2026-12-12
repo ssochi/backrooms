@@ -115,11 +115,14 @@ def siding(mat):
     cut round the openings; the gable rows end under the frieze"""
     bm = bmesh.new()
     ops = openings()
-    for (zb, zt) in rows(FOUND, BAND[0] + 0.005) + rows(BAND[1] - 0.01, PEAK):
-        if zb < BAND[0]:
-            xa0, xb0 = -W2 + 0.10, W2 - 0.10
+    # the wall rows run on up behind the band, the gable rows out under the frieze to the
+    # soffit and both behind the corner boards: no line of sight past a trim edge finds a gap
+    for gable, (zb, zt) in [(False, r) for r in rows(FOUND, BAND[1])] + [(True, r) for r in rows(BAND[1] - 0.01,
+                                                                                                   PEAK + 0.02)]:
+        if not gable:
+            xa0, xb0 = -W2 + 0.005, W2 - 0.005
         else:
-            xm = (PEAK - zt) / SLOPE
+            xm = (PEAK + 0.02 - zt) / SLOPE - 0.002
             if xm < 0.03:
                 continue
             xa0, xb0 = -xm, xm
@@ -143,10 +146,10 @@ def siding(mat):
     for sx in (-1, 1):
         xo, xi = sx * W2, sx * (W2 - BT)
         for (zb, zt) in rows(FOUND, BAND[0] + 0.005):
-            for (ya, yb) in ((0.10, HID), (HID, RET)):
+            for (ya, yb) in ((0.01, HID), (HID, RET)):
                 A.quad(bm, [(xo, ya, zb), (xo, yb, zb), (xi, yb, zt), (xi, ya, zt)], (sx, 0, 0.1))
                 A.quad(bm, [(xo, ya, zb), (xi, ya, zb), (xi, yb, zb), (xo, yb, zb)], (0, 0, -1))
-        for (ya, yb) in ((0.10, HID), (HID, RET)):
+        for (ya, yb) in ((0.01, HID), (HID, RET)):
             A.quad(bm, [(xi, ya, BAND[0]), (xi, yb, BAND[0]), (xi, yb, EAVE + 0.04), (xi, ya, EAVE + 0.04)],
                    (sx, 0, 0))
     bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
