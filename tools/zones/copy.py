@@ -263,13 +263,11 @@ def store_copy(z, feats):
     z.box(sx_, 0.0, z1 - 0.045, sx_ + 0.012, 0.95, z1 + 0.045, 'alu', faces='nsewt', raster=False, tier='detail')
     z.box(sx_ - 0.035, 0.95, z1 - 0.045, sx_ - 0.023, 1.5, z1 + 0.045, 'alu', faces='nsewtb', raster=False, tier='detail')
     z.box(sx_, 1.5, z1 - 0.045, sx_ + 0.012, 2.0, z1 + 0.045, 'alu', faces='nsewb', raster=False, tier='detail')
-    # rubble: gypsum lumps and paper on the carpet, store side
-    for k in range(11):
-        rx = rng.uniform(CRACK_X[0] - 0.35, CRACK_X[1] + 0.35)
-        rz = z1 - T / 2 - rng.uniform(0.04, 0.5)
-        a_ = rng.uniform(0.03, 0.11)
-        z.box(rx, 0.0, rz, rx + a_, rng.uniform(0.012, 0.045), rz + a_ * rng.uniform(0.5, 1.2), 'drywall',
-              faces='nsewt', raster=False, tier='detail')
+    # rubble: the broken board and paper on the carpet, store side, is built
+    # by the game (copyprops.js); its old random draws stay so the rest of the
+    # zone keeps its layout
+    for _ in range(11 * 5):
+        rng.random()
     feats.append(('crack', dict(pos=[(CRACK_X[0] + CRACK_X[1]) / 2, z1], x=list(CRACK_X), normal=[0, -1])))
     sx = (STAFF_X[0] + STAFF_X[1]) / 2
     feats.append(('fire_door', dict(id='staff_copy', pos=[sx, z1 - T / 2], y=0.0, normal=[0, -1],

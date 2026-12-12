@@ -2,7 +2,8 @@
 // the duct's mouth (you push it out), the loose sheet of drywall with the
 // TV's light at its edges (you push it in), the TV on its cart playing the
 // store's advert, Marta's radio and her last note, the glass in the
-// storefront doors (brick behind), the TV in the room at the end.
+// storefront doors (brick behind), the broken board on the carpet at the
+// crack, the TV in the room at the end.
 import * as THREE from 'three';
 import { rng } from '../core/util.js';
 import { canvasTex, faceYaw } from './props.js';
@@ -391,6 +392,200 @@ function hairlineTexture(seed) {
   });
 }
 
+/** a broken edge: a star-shaped outline about r across, nicked and toothed
+ *  along its sides, stretched by `long` (metres, in the shape's x, y) */
+function shardOutline(R, r, long) {
+  const n = 5 + Math.floor(R() * 4);
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = ((i + (R() - 0.5) * 0.7) / n) * Math.PI * 2;
+    const d = r * (0.6 + R() * 0.4);
+    pts.push([Math.cos(a) * d * long, (Math.sin(a) * d) / long]);
+  }
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pts[i], [x2, y2] = pts[(i + 1) % n];
+    out.push([x, y]);
+    if (R() < 0.75) {
+      const t = 0.3 + R() * 0.4, k = (R() - 0.6) * 0.3;
+      out.push([x + (x2 - x) * t - (y2 - y) * k, y + (y2 - y) * t + (x2 - x) * k]);
+    }
+  }
+  return out;
+}
+
+function shapeOf(pts) {
+  const s = new THREE.Shape();
+  pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+  s.closePath();
+  return s;
+}
+
+/** plaster grit: off-white with grey pores (tinted by the material colour) */
+function gritTexture(seed) {
+  const t = canvasTex(128, 128, (g, w, h) => {
+    const R = rng(seed);
+    g.fillStyle = 'rgb(232,231,226)';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1400; i++) {
+      const v = 190 + Math.floor(R() * 60);
+      g.fillStyle = `rgba(${v},${v - 2},${v - 6},0.55)`;
+      g.fillRect(R() * w, R() * h, 1 + R() * 2, 1 + R() * 2);
+    }
+    for (let i = 0; i < 220; i++) {
+      g.fillStyle = `rgba(110,104,94,${0.2 + R() * 0.35})`;
+      g.fillRect(R() * w, R() * h, 1, 1);
+    }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/** the board that came down when the crack opened: broken pieces of
+ *  plasterboard (a gypsum core between paper faces, 12.5 mm), some leaning
+ *  on others, crumbs, torn facing paper and a pale dust patch on the carpet.
+ *  (cx, wz): the gap's middle on the wall face, the rubble lies towards -z.
+ *  Seeded, so it is the same pile every run. */
+function buildRubble(P, cx, wz) {
+  const mats = P.mats;
+  const R = rng(4465);
+  const grit = gritTexture(4466);
+  const mat = (r, g, b, side = THREE.FrontSide) => {
+    const m = mats.dynamic(null, { rough: 0.95, side });
+    m.uniforms.uMap.value = grit;
+    m.uniforms.uHasMap.value = 1;
+    m.uniforms.uColor.value.setRGB(r, g, b);
+    return m;
+  };
+  const core = mat(0.86, 0.85, 0.81);   // the gypsum where it broke (whiter than its faces)
+  const paint = mat(0.68, 0.67, 0.62);  // the room face: paper, painted like the wall
+  const back = mat(0.4, 0.38, 0.33);    // the back face: grey-brown paper
+  const scrapMats = [mat(0.68, 0.67, 0.62, THREE.DoubleSide), mat(0.42, 0.4, 0.34, THREE.DoubleSide)];
+  const TH = 0.0125;
+  const prints = [];   // [x, z, r]: where something lies, for its contact shadow
+  const scaleUV = (geo, k) => {
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * k, uv.getY(i) * k);
+  };
+  // a piece lying on the carpet (or `lift` above it); `tilt` raises its side
+  // that points along `up` (a yaw), so it leans on whatever is there
+  const piece = (r, long, th, faces, x, z, yaw, tilt = 0, up = 0, lift = 0) => {
+    const geo = new THREE.ExtrudeGeometry(shapeOf(shardOutline(R, r, long)), { depth: th, bevelEnabled: false, curveSegments: 1 });
+    scaleUV(geo, 4);
+    geo.rotateX(-Math.PI / 2);   // flat, its thickness up
+    geo.rotateY(yaw);
+    if (tilt) {
+      geo.rotateY(-up);
+      geo.rotateZ(tilt);         // raises its +x side
+      geo.rotateY(up);
+    }
+    geo.computeBoundingBox();
+    geo.translate(0, -geo.boundingBox.min.y + 0.001 + lift, 0);
+    P.add(new THREE.Mesh(geo, faces), x, z, 0, 0);
+    prints.push([x, z, r * long]);
+  };
+  const faceUp = () => (R() < 0.6 ? [paint, core] : [back, core]);
+  // (yaw for "points towards" (dx, dz) in the piece's own +x)
+  const towards = (dx, dz) => Math.atan2(-dz, dx);
+
+  // the big pieces fell straight down, at the foot of the gap
+  const big = [
+    [cx - 0.13, wz - 0.17, 0.13, 1.35],
+    [cx + 0.17, wz - 0.13, 0.11, 1.2],
+    [cx + 0.02, wz - 0.4, 0.09, 1.5],
+  ];
+  for (const [x, z, r, long] of big) piece(r, long, TH, faceUp(), x, z, R() * Math.PI * 2);
+  // one stood against the wall beside the gap
+  piece(0.15, 1.15, TH, [paint, core], cx - 0.42, wz - 0.06, R() * Math.PI * 2, 1.18, towards(0, 1));
+  // smaller ones, a few leaning on the big ones, and chunks of bare gypsum
+  for (let k = 0; k < 8; k++) {
+    const lean = k < 3;
+    let x, z, tilt = 0, up = 0;
+    if (lean) {
+      const [bx, bz, br] = big[k];
+      const a = R() * Math.PI * 2;
+      x = bx + Math.cos(a) * br * 1.1;
+      z = Math.min(wz - 0.05, bz + Math.sin(a) * br * 0.9);
+      tilt = 0.18 + R() * 0.2;
+      up = towards(bx - x, bz - z);
+    } else {
+      x = cx + (R() - 0.5) * 0.9;
+      z = wz - 0.08 - Math.pow(R(), 0.8) * 0.5;
+    }
+    const chunk = !lean && R() < 0.35;
+    if (chunk) piece(0.018 + R() * 0.018, 1.1, 0.014 + R() * 0.014, [core, core], x, z, R() * Math.PI * 2, R() * 0.3, R() * 6);
+    else piece(0.04 + R() * 0.045, 1 + R() * 0.5, TH, faceUp(), x, z, R() * Math.PI * 2, tilt, up);
+  }
+  // crumbs
+  const pos = [], nor = [];
+  const crumb = new THREE.DodecahedronGeometry(1, 0);
+  const tmp = new THREE.Object3D();
+  for (let k = 0; k < 40; k++) {
+    const s = 0.003 + Math.pow(R(), 2) * 0.008;
+    tmp.position.set(cx + (R() - 0.5) * 1.0, s * 0.5, wz - 0.03 - Math.pow(R(), 1.6) * 0.6);
+    tmp.rotation.set(R() * 6, R() * 6, R() * 6);
+    tmp.scale.set(s * (0.8 + R() * 0.5), s * (0.5 + R() * 0.4), s * (0.8 + R() * 0.5));
+    tmp.updateMatrix();
+    const g = crumb.clone().applyMatrix4(tmp.matrix);
+    pos.push(...g.attributes.position.array);
+    nor.push(...g.attributes.normal.array);
+  }
+  const cg = new THREE.BufferGeometry();
+  cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  cg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  cg.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  P.add(new THREE.Mesh(cg, core), 0, 0, 0, 0);
+  // torn facing paper, curling a little
+  for (let k = 0; k < 4; k++) {
+    const geo = new THREE.ShapeGeometry(shapeOf(shardOutline(R, 0.035 + R() * 0.03, 1.6 + R() * 0.6)), 1);
+    scaleUV(geo, 4);
+    geo.rotateX(-Math.PI / 2);
+    geo.rotateZ((R() - 0.5) * 0.25);
+    geo.computeBoundingBox();
+    geo.translate(0, -geo.boundingBox.min.y, 0);
+    const m = new THREE.Mesh(geo, scrapMats[k % 2]);
+    const x = cx + (R() - 0.5) * 0.8, z = wz - 0.1 - R() * 0.45;
+    P.add(m, x, z, 0.003, R() * Math.PI * 2);
+  }
+
+  // the dust that came down with it, and the shadow round each piece
+  const W = 1.6, H = 0.8;
+  const tex = canvasTex(512, 256, (g, w, h) => {
+    const px = (x) => ((x - (cx - W / 2)) / W) * w, py = (z) => ((z - (wz - H)) / H) * h;
+    const D = rng(4467);
+    g.clearRect(0, 0, w, h);
+    // a pale fan from the foot of the gap
+    for (let i = 0; i < 14; i++) {
+      const x = px(cx + (D() - 0.5) * 0.7), y = py(wz - Math.pow(D(), 1.3) * 0.5), r = 30 + D() * 70;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, `rgba(236,234,226,${0.1 + D() * 0.1})`);
+      gr.addColorStop(1, 'rgba(236,234,226,0)');
+      g.fillStyle = gr;
+      g.beginPath();
+      g.ellipse(x, y, r * (1 + D() * 0.6), r * 0.6, D() * 3, 0, Math.PI * 2);
+      g.fill();
+    }
+    // grit, thicker near the wall
+    for (let i = 0; i < 900; i++) {
+      const x = px(cx + (D() - 0.5) * (0.5 + D() * 0.6)), y = py(wz - Math.pow(D(), 2.2) * 0.6);
+      g.fillStyle = `rgba(240,238,230,${0.06 + D() * 0.2})`;
+      g.fillRect(x, y, 1 + D(), 1 + D());
+    }
+    // contact shadows
+    for (const [x, z, r] of prints) {
+      const gr = g.createRadialGradient(px(x), py(z), 0, px(x), py(z), (r * 1.15 * w) / W);
+      gr.addColorStop(0, 'rgba(0,0,0,0.3)');
+      gr.addColorStop(0.75, 'rgba(0,0,0,0.22)');
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, w, h);
+    }
+  });
+  const dust = new THREE.Mesh(new THREE.PlaneGeometry(W, H), mats.decal(tex, null, { normal: [0, 1, 0], gloss: 0 }));
+  dust.rotation.x = -Math.PI / 2;
+  P.add(dust, cx, wz - H / 2, 0.002, 0);
+}
+
 /** the zone's props: called from Props.build() */
 export function buildCopyProps(P) {
   const lv = P.level, mats = P.mats;
@@ -515,6 +710,8 @@ export function buildCopyProps(P) {
     strip(crackEdgeTexture(505, 'side', 1, BLOCK, BCORE), 0.24, 2.1, cx0 + 0.04, 1.05, zc, 0, [0, 0, 1]);
     strip(crackEdgeTexture(506, 'side', -1, BLOCK, BCORE), 0.24, 2.1, cx1 - 0.04, 1.05, zc, 0, [0, 0, 1]);
     strip(crackEdgeTexture(507, 'top', 1, BLOCK, BCORE), 0.64, 0.32, (cx0 + cx1) / 2, 1.9, zc, 0, [0, 0, 1]);
+    // the broken board on the carpet, store side
+    buildRubble(P, (cx0 + cx1) / 2, wz - T2);
   }
 
   // --- the TV on its cart: the store's advert ---------------------------------------

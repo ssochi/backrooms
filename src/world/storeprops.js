@@ -1,7 +1,9 @@
 // The store (prologue) set dressing that is not baked furniture: the
 // manager's note on the office desk, the radio, the closing-down posters, a
-// photocopied MISSING flyer from 1994 on the office wall, and the seam in the
-// stockroom wall with the yellow showing through.
+// photocopied MISSING flyer from 1994 on the office wall, the seam in the
+// stockroom wall with the yellow showing through, and what makes the entrance
+// doors read as glass at night (the street, the shop reflected, hand marks,
+// the doors' rails and push bars).
 import * as THREE from 'three';
 import { rng } from '../core/util.js';
 import { canvasTex } from './props.js';
@@ -151,9 +153,165 @@ function seamTexture() {
   });
 }
 
+// the entrance in the storefront wall (tools/zones/store.py: EX0, EX1, SZ0):
+// two glass doors between aluminium stiles at x0, the middle and x1, the
+// glass baked as a flat dark quad at z, 2.4 m tall, the shop on its +z side
+const ENTRANCE = { x0: 11.4, x1: 14.4, z: 1.25, head: 2.34 };
+
+/** what the glass shows at night: the street through it (the pavement in
+ *  front lit by the shop's spill and fading out by the kerb, the dark road,
+ *  the buildings opposite with a couple of street lamps) and, faintly, the
+ *  lit shop reflected in it. Seen from standing height about 1.5 m back; the
+ *  picture spans both doors. Unlit: the camera light does not reach it. */
+function streetTexture(seed) {
+  return canvasTex(512, 400, (g, w, h) => {
+    const R = rng(seed);
+    const yOf = (m) => h * (1 - m / ENTRANCE.head);   // height on the glass (m) -> row
+    // sky and the buildings opposite, the road, the pavement: one soft fall
+    // from the shop's spill on the pavement near the door to the dark across
+    // the road (no hard lines: the eye reads those as blinds)
+    const gs = g.createLinearGradient(0, h, 0, 0);
+    gs.addColorStop(0, 'rgb(44,43,40)');
+    gs.addColorStop(0.5 / ENTRANCE.head, 'rgb(30,30,29)');
+    gs.addColorStop(1.0 / ENTRANCE.head, 'rgb(17,17,18)');
+    gs.addColorStop(1.1 / ENTRANCE.head, 'rgb(12,12,14)');
+    gs.addColorStop(1.6 / ENTRANCE.head, 'rgb(7,7,9)');
+    gs.addColorStop(1, 'rgb(9,10,13)');
+    g.fillStyle = gs;
+    g.fillRect(0, 0, w, h);
+    // the kerb edge, catching a little light
+    g.fillStyle = 'rgba(60,60,58,0.3)';
+    g.fillRect(0, yOf(1.08), w, 2);
+    // street lamps far off: sodium orange, haloed by the lens
+    for (const [x, y, r] of [[0.2, 2.02, 30], [0.71, 1.96, 22], [0.93, 1.9, 14]]) {
+      const cx = w * x, cy = yOf(y);
+      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+      gr.addColorStop(0, 'rgba(255,190,110,0.55)');
+      gr.addColorStop(0.15, 'rgba(230,150,70,0.25)');
+      gr.addColorStop(1, 'rgba(200,120,50,0)');
+      g.fillStyle = gr;
+      g.fillRect(cx - r, cy - r, r * 2, r * 2);
+    }
+    // a lit window or two in the block opposite
+    g.fillStyle = 'rgba(120,110,80,0.35)';
+    g.fillRect(w * 0.44, yOf(1.86), 7, 5);
+    g.fillRect(w * 0.83, yOf(1.74), 5, 4);
+    // and over it, faintly, the shop reflected: the fittings overhead (cut
+    // off by the head of the frame), the back of the shop at eye level
+    for (const [x, y, rw, rh, a] of [[0.27, 2.3, 80, 28, 0.4], [0.76, 2.28, 72, 26, 0.36], [0.5, 1.98, 34, 11, 0.2], [0.12, 1.9, 24, 8, 0.16], [0.88, 1.88, 22, 8, 0.14]]) {
+      const cx = w * x, cy = yOf(y);
+      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, rw);
+      gr.addColorStop(0, `rgba(255,255,250,${a})`);
+      gr.addColorStop(0.5, `rgba(255,255,250,${a * 0.45})`);
+      gr.addColorStop(1, 'rgba(255,255,250,0)');
+      g.save();
+      g.translate(cx, cy);
+      g.scale(1, rh / rw);
+      g.translate(-cx, -cy);
+      g.fillStyle = gr;
+      g.fillRect(cx - rw, cy - rw, rw * 2, rw * 2);
+      g.restore();
+    }
+    // the back of the shop at eye level, a pale band
+    const gb = g.createLinearGradient(0, yOf(1.95), 0, yOf(1.2));
+    gb.addColorStop(0, 'rgba(255,255,250,0)');
+    gb.addColorStop(0.5, 'rgba(255,255,250,0.1)');
+    gb.addColorStop(1, 'rgba(255,255,250,0)');
+    g.fillStyle = gb;
+    g.fillRect(0, yOf(1.95), w, yOf(1.2) - yOf(1.95));
+    // grain, so it is not a flat fill
+    for (let i = 0; i < 1500; i++) {
+      g.fillStyle = `rgba(${R() < 0.5 ? '0,0,0' : '90,90,96'},${0.05 + R() * 0.08})`;
+      g.fillRect(R() * w, R() * h, 1 + R() * 2, 1);
+    }
+  });
+}
+
+/** what is on the shop side of the glass: hand marks where people push,
+ *  dust along the bottom. White on transparent; lit like the room in front
+ *  of it (and the camera light picks the marks out). */
+function glassSheenTexture(seed) {
+  return canvasTex(512, 400, (g, w, h) => {
+    const R = rng(seed);
+    const yOf = (m) => h * (1 - m / ENTRANCE.head);
+    const mid = w / 2;
+    g.clearRect(0, 0, w, h);
+    // hand marks by the meeting stiles and the ends of the push bars
+    for (let i = 0; i < 16; i++) {
+      const side = R() < 0.5 ? -1 : 1;
+      const x = mid + side * (6 + Math.pow(R(), 2) * w * 0.36);
+      const y = yOf(0.9 + R() * 0.5);
+      const r = 3 + R() * 6;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, `rgba(255,255,255,${0.025 + R() * 0.035})`);
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr;
+      // (a smear: drawn down the glass as the hand came off it)
+      g.save();
+      g.translate(x, y);
+      g.rotate((R() - 0.5) * 0.5);
+      g.scale(0.55, 1.6);
+      g.translate(-x, -y);
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+    // dust and grit settled along the bottom
+    const gd = g.createLinearGradient(0, h, 0, yOf(0.35));
+    gd.addColorStop(0, 'rgba(250,246,236,0.16)');
+    gd.addColorStop(1, 'rgba(250,246,236,0)');
+    g.fillStyle = gd;
+    g.fillRect(0, yOf(0.35), w, h - yOf(0.35));
+  });
+}
+
+/** the entrance: what makes the flat baked panel read as glass at night,
+ *  and the doors' rails and push bars */
+function buildEntrance(P) {
+  const mats = P.mats;
+  const { x0, x1, z, head } = ENTRANCE;
+  const W = x1 - x0, cx = (x0 + x1) / 2;
+  // (the planes run into the stiles, which hide their edges)
+  const plane = (mat, dz) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, head), mat);
+    P.add(m, cx, z + dz, head / 2, 0);
+    return m;
+  };
+  // the street beyond and the shop reflected, unlit
+  plane(new THREE.MeshBasicMaterial({ map: streetTexture(1987), color: new THREE.Color(0.9, 0.9, 0.95) }), 0.004);
+  // hand marks and dust on the glass, lit like the shop in front of it
+  const sheen = mats.decal(glassSheenTexture(1988), null, { normal: [0, 0, 1], gloss: 0 });
+  plane(sheen, 0.008);
+
+  // the door leaves' aluminium: bottom and top rails, a push bar on standoffs
+  const alu = mats.dynamic(null, { rough: 0.35, metal: 0.6 });
+  alu.uniforms.uColor.value.setRGB(0.36, 0.37, 0.38);
+  const box = (w, h, d, x, y, zz) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), alu);
+    P.add(m, x, zz, y, 0);
+  };
+  for (const [a, b] of [[x0 + 0.04, cx - 0.04], [cx + 0.04, x1 - 0.04]]) {
+    const lw = b - a, lx = (a + b) / 2;
+    // (flush with the stiles, just behind their faces)
+    box(lw + 0.02, 0.2, 0.04, lx, 0.1, z + 0.025);              // kick rail
+    box(lw + 0.02, 0.08, 0.04, lx, head - 0.04, z + 0.025);     // top rail
+    // the push bar across the leaf, on two standoffs
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, lw - 0.28, 12), alu);
+    bar.rotation.z = Math.PI / 2;
+    P.add(bar, lx, z + 0.125, 1.02, 0);
+    for (const s of [-1, 1]) {
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.12, 10), alu);
+      st.rotation.x = Math.PI / 2;
+      P.add(st, lx + s * (lw / 2 - 0.18), z + 0.07, 1.02, 0);
+    }
+  }
+}
+
 export function buildStoreProps(P) {
   const lv = P.level;
   const mats = P.mats;
+  buildEntrance(P);
   // the manager's note on the desk
   const sn = lv.feature('store_note');
   if (sn) {
