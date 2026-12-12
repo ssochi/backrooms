@@ -85,6 +85,7 @@ export class Director {
     const g = this.g;
     g.soundscape.duck = 0;
     g.cam.interference = 0;
+    if (this.damaged) g.cam.trackingTarget = 0;
   }
 
   // ------------------------------------------------------------------ phases
@@ -156,6 +157,22 @@ export class Director {
     this._ambient(dt);
     this._tells(dt);
     this._intensity(dt);
+    this._damage(dt);
+  }
+
+  /** the camera hit the floor: the tape tracks badly now and then */
+  _damage(dt) {
+    if (!this.damaged) return;
+    const cam = this.g.cam;
+    this.dmgT = (this.dmgT ?? rand(6, 14)) - dt;
+    if (this.dmgOn > 0) {
+      this.dmgOn -= dt;
+      if (this.dmgOn <= 0) cam.trackingTarget = 0;
+    } else if (this.dmgT <= 0) {
+      this.dmgT = rand(9, 28);
+      this.dmgOn = rand(0.25, 0.8);
+      cam.trackingTarget = rand(0.25, 0.55);
+    }
   }
 
   /** no progress for a long time: no scares; the guide gets easier to hear;
@@ -207,6 +224,17 @@ export class Director {
       g.level.lights.sag(e.x, e.z, 4.8, 1);
       duck = d < 6 ? 0.75 : d < 15 ? 0.5 : 0; // -12 dB / -6 dB
       if (d < 8) this.closeNow = true;
+      // the autofocus hunts toward it where you can't see it (dark, or round a corner)
+      this.afT = (this.afT ?? 2) - dt;
+      if (this.afT <= 0 && d < 15 && d > 2) {
+        const p = g.player, S = g.level.size;
+        const dx = wrapDelta(p.x, e.x, S), dz = wrapDelta(p.z, e.z, S);
+        const [fx, fz] = this._fwd();
+        const ahead = (dx * fx + dz * fz) / (d || 1) > 0.6;
+        const hidden = g.level.lights.litness(e.x, e.z) < 0.25 || !g.level.grid.los(p.x, p.z, p.x + dx, p.z + dz);
+        this.afT = rand(3, 7);
+        if (ahead && hidden) g.afHunt = { d, t: rand(0.4, 0.8) };
+      }
       if (this.closeBefore) {
         itf = clamp((8 - d) / 8, 0, 1);
         if (d < 2.2) {

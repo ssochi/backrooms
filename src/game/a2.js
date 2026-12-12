@@ -7,6 +7,7 @@
 import { Chapter1 } from './chapter1.js';
 import { clamp } from '../core/util.js';
 import { Director } from './director.js';
+import { Beacons } from '../audio/beacons.js';
 
 const inRect = (x, z, r) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
 const rectDist = (x, z, r) => Math.hypot(Math.max(r[0] - x, 0, x - r[2]), Math.max(r[1] - z, 0, z - r[3]));
@@ -15,6 +16,7 @@ export class A2Chapter extends Chapter1 {
   constructor(game) {
     super(game);
     this.rattleT = 0;
+    this.knockdown = true;
   }
 
   /** the zone was swapped under you on the lobby's stair */
@@ -59,12 +61,38 @@ export class A2Chapter extends Chapter1 {
     }
     this.hole = this.f('floor_hole');
     this.wroom = this.f('writing_room');
+    // someone's radio on the boxes in the writing room, between stations: you
+    // hear it from the stair door and follow it (with the arrows)
+    if (this.beacons) this.beacons.stop(0);
+    this.beacons = new Beacons(g);
+    const box = g.level.layout.features.find((f) => f.type === 'box');
+    if (box && g.audio.has('camp_radio')) {
+      this.radio = this.beacons.add({ id: 'radio', clip: 'camp_radio', pos: [box.pos[0], (box.y ?? 0) + 0.45, box.pos[1]], gain: 0.8, ref: 3, range: 70 });
+    }
+    this.beacons.start();
+    this.afterKnock = () => {
+      this.beacons.stop(0);
+      this.beacons.start();
+    };
     const st = this.f('stair');
     this.stairRect = st ? st.rect : null;
   }
 
   /** the tape state carried on to the next zone */
-  dispose() {}
+  dispose() {
+    if (this.beacons) this.beacons.stop(0.3);
+    if (this.director) this.director.dispose();
+  }
+
+  restoreCheckpoint() {
+    super.restoreCheckpoint();
+    this.chargeSoon = false;
+    if (this.radio) this.radio.on = true;
+    if (this.beacons) {
+      this.beacons.stop(0);
+      this.beacons.start();
+    }
+  }
 
   markHere(id) {
     const p = this.g.player;
@@ -86,9 +114,11 @@ export class A2Chapter extends Chapter1 {
       if (this.seq.name === 'capture') this._capture(dt);
       else if (this.seq.name === 'exit') this._exit(dt);
       else if (this.seq.name === 'fall') this._fall(dt);
+      else if (this.seq.name === 'knock') this._knock(dt);
       if (this.seq && this.seq.block) return;
     }
     if (this.rattleT > 0) this.rattleT -= dt;
+    if (this.beacons) this.beacons.update(dt);
     const F = this.flags;
     const p = g.player;
     this.where = this.stairRect && inRect(p.x, p.z, this.stairRect) ? 'stair' : this.wroom && inRect(p.x, p.z, this.wroom.rect) ? 'writing' : null;
@@ -103,7 +133,12 @@ export class A2Chapter extends Chapter1 {
       }
       this.writingT += dt;
       g.soundscape.silence = Math.max(g.soundscape.silence, clamp((this.writingT - 3) / 8, 0, 0.75));
-      if (!F.charge && this.writingT > 16) this._charge();
+      // the radio goes off; a breath later, the scream behind you
+      if (!F.charge && !this.chargeSoon && this.writingT > 16) {
+        this.chargeSoon = true;
+        if (this.radio) this.radio.on = false;
+        this.after(1.6, () => this._charge());
+      }
     }
     // the hole: push into its edge and you go through
     if (this.hole && !this.seq) {

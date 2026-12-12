@@ -34,6 +34,7 @@ function distToLine(x, z, pts, S) {
 export class LobbyChapter extends Chapter1 {
   constructor(game) {
     super(game);
+    this.knockdown = true;
     this.beacons = new Beacons(game);
     this.tv = new TV(game);
     this.lineT = 0;
@@ -86,6 +87,11 @@ export class LobbyChapter extends Chapter1 {
     if (this.director) this.director.dispose();
     this.director = new Director(this, { safe: (w) => w === 'kitchen' || w === 'pocket' || w === 'stair' });
     this.intro();
+    // the beacons were silenced with everything else while you were out
+    this.afterKnock = () => {
+      this.beacons.stop(0);
+      this.beacons.start();
+    };
   }
 
   _setupBeacons() {
@@ -136,9 +142,11 @@ export class LobbyChapter extends Chapter1 {
     if (this.seq) {
       if (this.seq.name === 'intro') this._intro(dt);
       else if (this.seq.name === 'capture') this._capture(dt);
+      else if (this.seq.name === 'knock') this._knock(dt);
       else if (this.seq.name === 'exit') this._exit(dt);
       if (this.seq && this.seq.block) return;
     }
+    if (this.holdT > 0) this.holdT -= dt;
     this.beacons.update(dt);
     if (this.director) this.director.update(dt);
     this._dripsAndBuckets(dt);
@@ -311,7 +319,8 @@ export class LobbyChapter extends Chapter1 {
     for (let t = 4.2; t < 4 + walkT; t += 0.58 + Math.random() * 0.06) {
       this.after(t, () => this.tv.playing && g.audio.play3D('step_carpet_walk', T.x, 0.9, T.z, { gain: 0.35, ref: 1.2, muffle: 1 }));
     }
-    this.after(4 + walkT * 0.55, () => this.tv.playing && g.audio.play3D('voice_hello', T.x, 0.95, T.z, { gain: 0.6, ref: 1.4, muffle: 1, variant: 0 }));
+    // Dan calls out on his tape (the take the tall one learns: see _dark)
+    this.after(4 + walkT * 0.55, () => this.tv.playing && g.audio.play3D('voice_hello', T.x, 0.95, T.z, { gain: 0.6, ref: 1.4, muffle: 1, variant: 1 }));
     this.tv.onEnd = () => {
       g.audio.play3D('static_burst', T.x, 0.95, T.z, { gain: 0.8, ref: 1.6 });
       this.after(0.8, () => g.audio.play3D('vcr_play', T.x, 0.55, T.z, { gain: 0.7, ref: 1.4 }));
@@ -418,6 +427,8 @@ export class LobbyChapter extends Chapter1 {
   // ---------------------------------------------------------------- the dark
   _dark(dt) {
     const g = this.g, F = this.flags, e = g.entity, p = g.player;
+    // knocked down a moment ago: it keeps away for a while
+    if (this.holdT > 0) return;
     const since = this.t - this.blackoutT;
     const S = g.level.size;
     const crack = this.f('crack');
@@ -436,16 +447,18 @@ export class LobbyChapter extends Chapter1 {
       F.mimic = true;
       const spot = this._spotOutOfSight(12, 18) || [e.x, e.z];
       this.mimicAt = spot;
-      g.audio.play3D('voice_hello', spot[0], 1.6, spot[1], { gain: 0.9, ref: 2.2, variant: 0 });
+      // it can only say what it has heard: Dan's words from the tape, the same
+      // take exactly, twice
+      g.audio.play3D('voice_hello', spot[0], 1.6, spot[1], { gain: 0.9, ref: 2.2, variant: 1, pitchVar: 0 });
       this.after(9, () => {
-        if (!this.mimicMet) g.audio.play3D('voice_help', spot[0], 1.6, spot[1], { gain: 0.7, ref: 2 });
+        if (!this.mimicMet) g.audio.play3D('voice_hello', spot[0], 1.6, spot[1], { gain: 0.8, ref: 2.2, variant: 1, pitchVar: 0 });
       });
       this.entityCtx = this._ctx(true);
     }
     if (this.mimicAt && !this.mimicMet && Math.hypot(wrapDelta(p.x, this.mimicAt[0], S), wrapDelta(p.z, this.mimicAt[1], S)) < 3.5) {
       // nobody there. something breathes right beside you
       this.mimicMet = true;
-      g.audio.play3D('voice_whisper', p.x + Math.sin(p.yaw) * 1.1, 1.7, p.z + Math.cos(p.yaw) * 1.1, { gain: 0.6, ref: 1 });
+      g.audio.play3D('entity_rattle', p.x + Math.sin(p.yaw) * 1.4, 2.3, p.z + Math.cos(p.yaw) * 1.4, { gain: 0.45, ref: 1 });
       if (e.state === 'stalk') {
         e.setState('hunt');
         e.goTo(p.x, p.z, false);
@@ -563,6 +576,9 @@ export class LobbyChapter extends Chapter1 {
   // ---------------------------------------------------------------- after a capture
   restoreCheckpoint() {
     super.restoreCheckpoint();
+    // the capture stopped every sound: the things that keep playing play on
+    this.beacons.stop(0);
+    this.beacons.start();
     this.chaseHold = 0;
     if (this.flags.blackout) this._doorPrompt(this.flags.stairIn ? 'locked' : 'open');
     if (this.flags.stairIn) this.g.soundscape.silence = 0;
@@ -683,8 +699,13 @@ export class LobbyChapter extends Chapter1 {
     if (stage === 2) g.ui.hint(g.ui.s.hintListen, 6);
   }
 
+  dispose() {
+    if (!this.left) this.leave();
+  }
+
   /** the tape went on below: this zone's sounds and screens stop */
   leave() {
+    this.left = true;
     if (this.director) this.director.dispose();
     this.beacons.stop(0.6);
     this.beacons.list = [];

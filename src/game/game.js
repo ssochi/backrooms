@@ -300,6 +300,8 @@ export class Game {
     this.input.discardLook();
     if (!this.input.locked) this.input.requestLock();
     this.cam.resetExposure = true;
+    // the last run's chapter (its sounds, its TV) goes
+    if (this.chapter && this.chapter.dispose) this.chapter.dispose();
     this.chapter = this._makeChapter();
     this.entity.onCapture = () => this.chapter.capture();
     this.chapter.start();
@@ -419,6 +421,10 @@ export class Game {
     cam.mVHS.uniforms.uNoSignal.value = 0;
     cam.mCamera.uniforms.uFade.value = 0;
     cam.glitch = cam.glitchTarget = 0;
+    cam.trackingTarget = 0;
+    cam.interference = 0;
+    this.afHunt = null;
+    this.soundscape.duck = 0;
     const rig = this.rig;
     rig.extraY = rig.extraRoll = rig.extraPitch = 0;
     rig.shake = 0;
@@ -554,6 +560,12 @@ export class Game {
       const e = this.entity;
       const ed = Math.hypot(e.x - cx, e.z - cz);
       if (ed < d) d = ed;
+    }
+    // the lens found something out there in the dark (a tell, see Director)
+    const hunt = this.afHunt;
+    if (hunt && hunt.t > 0) {
+      hunt.t -= dt;
+      d = hunt.d;
     }
     // a page held up to the lens is the subject (closer than any wall)
     const rd = this.reader.active && this.reader.state !== 'lower' ? this.reader.focusDist : 0;

@@ -387,7 +387,9 @@ export class Chapter1 {
   /** called by the entity when it reaches the player */
   capture() {
     const g = this.g;
-    if (this.seq && this.seq.name === 'capture') return;
+    if (this.seq && (this.seq.name === 'capture' || this.seq.name === 'knock')) return;
+    // v2: the first time in an area it knocks you down and leaves; you lose nothing
+    if (this.knockdown && !this.knocked) return this._knockStart();
     g.reader.drop(); // the page falls back where it was
     this.captures++;
     g.player.frozen = true;
@@ -454,6 +456,102 @@ export class Chapter1 {
       p.frozen = false;
       p.lookLocked = false;
       this.seq = null;
+    }
+  }
+
+  // ---------------------------------------------------------------- knocked down
+  _knockStart() {
+    const g = this.g, p = g.player, e = g.entity;
+    this.knocked = true;
+    this.captures++;
+    g.reader.drop();
+    p.frozen = true;
+    p.lookLocked = true;
+    g.audio.play('entity_scream_near', { gain: 1.2 });
+    g.audio.duck(0.4, 1.2);
+    g.rig.shake = 1;
+    e.play('lunge', 0.08, true);
+    this.chase = null;
+    this.entityCtx = { allowChase: false };
+    this.seq = { name: 'knock', t: 0, block: true };
+  }
+
+  _knock(dt) {
+    const g = this.g, s = this.seq, rig = g.rig, p = g.player, e = g.entity;
+    const S = g.level.size;
+    s.t += dt;
+    const t = s.t;
+    if (t < 0.6) {
+      const ty = Math.atan2(-wrapDelta(p.x, e.x, S), -wrapDelta(p.z, e.z, S));
+      p.yaw += (((ty - p.yaw + Math.PI) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 8);
+      p.pitch += (0.3 - p.pitch) * Math.min(1, dt * 6);
+    }
+    // thrown down: the camera ends up on its side on the floor
+    if (t > 0.65) {
+      const k = smoothstep(0.65, 1.0, t);
+      rig.extraY = -1.46 * k;
+      rig.extraRoll = 1.5 * k;
+      rig.extraPitch = 0.05 * k;
+      p.pitch += (-0.02 - p.pitch) * Math.min(1, dt * 5);
+      if (!s.drop) {
+        s.drop = 1;
+        g.audio.play('thud_body', { gain: 1 });
+        g.cam.glitchTarget = 1;
+        g.rig.shake = 0.6;
+      }
+    }
+    // it looks down at you, then walks off; the camera films its legs going
+    if (t > 1.15 && !s.off) {
+      s.off = 1;
+      g.cam.glitchTarget = 0.12;
+      g.rig.shake = 0;
+      const dx = wrapDelta(p.x, e.x, S), dz = wrapDelta(p.z, e.z, S);
+      const d = Math.hypot(dx, dz) || 1;
+      const [tx, tz] = g.level.grid.nearestFree(e.x + (dx / d) * 16, e.z + (dz / d) * 16, 0.36, true, 4);
+      e.setState('walkoff');
+      e.goTo(tx, tz, false);
+    }
+    if (t > 4.9 && !s.dark) {
+      s.dark = 1;
+      g.cam.mCamera.uniforms.uFade.value = 1;
+      g.cam.trackingTarget = 0.85;
+      g.audio.stopAll(1.2);
+      g.soundscape.started = false;
+      g.soundscape.humSlots = [];
+      e.despawn();
+    }
+    // out for a while; then the picture comes back and you get up
+    if (t > 9.8 && !s.wake) {
+      s.wake = 1;
+      g.cam.trackingTarget = 0;
+      g.cam.glitchTarget = 0.35;
+      g.cam.mCamera.uniforms.uFade.value = 0.5;
+      g.soundscape.start();
+      p.spawn(...g.level.grid.nearestFree(p.x, p.z, 0.3, false, 2), p.yaw + Math.PI);
+      p.yaw -= Math.PI;
+      if (this.director) {
+        this.director.damaged = true;
+        this.director.hold = 120;
+        this.director._enter('aftermath');
+        this.director.len = 130;
+      }
+      this.holdT = 120;
+    }
+    if (s.wake) {
+      const k = smoothstep(9.8, 11.6, t);
+      rig.extraY = -1.46 * (1 - k);
+      rig.extraRoll = 1.5 * (1 - k) * (1 - k);
+      g.cam.mCamera.uniforms.uFade.value = 0.5 * (1 - k);
+      if (t > 10.6) g.cam.glitchTarget = 0;
+    }
+    if (t > 11.7) {
+      rig.extraY = rig.extraRoll = rig.extraPitch = 0;
+      g.cam.mCamera.uniforms.uFade.value = 0;
+      p.frozen = false;
+      p.lookLocked = false;
+      this.entityCtx = {};
+      this.seq = null;
+      if (this.afterKnock) this.afterKnock();
     }
   }
 
