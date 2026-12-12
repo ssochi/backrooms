@@ -360,6 +360,7 @@ export class Chapter1 {
   capture() {
     const g = this.g;
     if (this.seq && this.seq.name === 'capture') return;
+    g.reader.drop(); // the page falls back where it was
     this.captures++;
     g.player.frozen = true;
     g.player.lookLocked = true;

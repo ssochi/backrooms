@@ -4,6 +4,8 @@
 
 export const commonPars = /* glsl */ `
 uniform sampler2D uField;      // runtime light-state multiplier (x2 encoded), wraps
+uniform sampler2D uEdges;      // per 1.2 m half-cell: wall on its W, N, E, S edge
+uniform float uHC;             // half-cells per side
 uniform float uSize;           // level size in metres (map wraps)
 uniform vec3 uLampPos;
 uniform vec3 uLampDir;
@@ -15,8 +17,15 @@ uniform vec3 uCamPos;
 uniform float uTime;
 uniform float uExtraLight;     // dev / accessibility brightness add
 
+// The field has 0.6 m texels whose centres sit 0.3 m off the wall lines, so
+// keeping the lookup 0.3 m clear of a wall keeps the bilinear footprint on
+// this side of it: no light state bleeding under walls into the next room.
 float fieldAt(vec2 xz) {
-  return texture(uField, xz / uSize).r * 2.0;
+  vec2 hc = floor(xz / 1.2);
+  vec2 l = xz - hc * 1.2;
+  vec4 e = step(0.5, texture(uEdges, (mod(hc, uHC) + 0.5) / uHC));
+  l = clamp(l, e.rg * 0.3, 1.2 - e.ba * 0.3);
+  return texture(uField, (hc * 1.2 + l) / uSize).r * 2.0;
 }
 // camcorder video light: cone with a slightly uneven reflector pattern
 vec3 lampAt(vec3 P, vec3 N) {
@@ -27,16 +36,25 @@ vec3 lampAt(vec3 P, vec3 N) {
   L /= d;
   float c = dot(-L, uLampDir);
   float cone = smoothstep(uLamp.x, uLamp.y, c);
-  // reflector rings + hot centre
+  // faint, uneven reflector rings + hot centre
   float a = acos(clamp(c, -1.0, 1.0));
-  float rings = 0.88 + 0.12 * sin(a * 90.0) + 0.35 * smoothstep(0.10, 0.0, a);
+  float rings = 0.965 + 0.035 * sin(a * 75.0 + 2.0 * sin(a * 21.0)) + 0.28 * smoothstep(0.12, 0.0, a);
   float ndl = max(dot(N, L), 0.0);
   return uLampColor * (uLamp.z * cone * rings * ndl / (d2 + 0.25));
 }
-vec3 applyFog(vec3 col, vec3 P) {
+// fog is light scattered by the air, so it takes the light around it: half
+// from where the camera stands (uFogColor), half from the surface's own
+// surroundings. Unlit areas fade to black, not to grey.
+vec3 applyFog(vec3 col, vec3 P, vec3 localLight) {
   float dist = length(P - uCamPos);
   float f = 1.0 - exp(-dist * uFogDensity);
-  return mix(col, uFogColor, f);
+  float l = clamp(dot(localLight, vec3(0.3333)), 0.0, 1.5);
+  return mix(col, uFogColor * (0.45 + 0.55 * l), f);
+}
+// accessibility fill (brightness setting): only reaches a few metres, like
+// eyes making out the nearest walls, so the dark stays dark
+vec3 extraAt(vec3 P) {
+  return vec3(uExtraLight * exp(-length(P - uCamPos) * 0.35));
 }
 `;
 
@@ -177,8 +195,8 @@ void main() {
   float f = fieldAt(P.xz + N.xz * 0.3);
   float detail = (0.5 + 0.5 * dot(Nd, Ldom)) / max(0.5 + 0.5 * dot(N, Ldom), 0.05);
   light *= mix(1.0, detail, detailAmt);
-  vec3 col = alb * (light * f + uExtraLight + lampAt(P, Nd)) + emit;
-  col = applyFog(col, P);
+  vec3 col = alb * (light * f + extraAt(P) + lampAt(P, Nd)) + emit;
+  col = applyFog(col, P, light * f);
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -271,8 +289,8 @@ void main() {
     lampSpec = lamp * pow(max(dot(N, H), 0.0), shin) * (1.0 - uRough) * 0.5;
   }
   vec3 em = uEmissive * (uHasEmMap > 0.5 ? texture(uEmMap, vUv).rgb : vec3(1.0));
-  vec3 col = diffuse * (irr * ao + uExtraLight + lamp) + E * spec * mix(vec3(1.0), alb, uMetal) + lampSpec + em;
-  col = applyFog(col, P);
+  vec3 col = diffuse * (irr * ao + extraAt(P) + lamp) + E * spec * mix(vec3(1.0), alb, uMetal) + lampSpec + em;
+  col = applyFog(col, P, E);
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -310,8 +328,8 @@ void main() {
   vec3 N = vec3(0.0, 1.0, 0.0);
   vec3 V = normalize(uCamPos - P);
   float spec = pow(max(reflect(-V, N).y, 0.0), 24.0) * uGloss;
-  vec3 col = uColor * t.rgb * (E + uExtraLight + lampAt(P, N)) + E * spec * 0.3;
-  col = applyFog(col, P);
+  vec3 col = uColor * t.rgb * (E + extraAt(P) + lampAt(P, N)) + E * spec * 0.3;
+  col = applyFog(col, P, E);
   gl_FragColor = vec4(col, a);
 }
 `;
@@ -334,6 +352,7 @@ uniform vec4 uCreaseXf;       // crumple uv scale (xy) and offset (zw)
 uniform float uCrease;        // crumple strength
 uniform vec2 uGrainRep;       // fibre repeats across the page
 uniform vec3 uBack;           // back of the stock (linear)
+uniform float uLampScale;     // < 1 while held at the lens (the operator angles it out of the hotspot)
 ${commonPars}
 varying vec3 vWorld;
 varying vec3 vN;
@@ -375,11 +394,11 @@ void main() {
   float h = clamp(P.y / uWallH, 0.0, 1.0);
   float up = N.y;
   vec3 irr = E * (0.62 + 0.38 * up + 0.30 * h * max(up, 0.0)) * mix(1.0, 0.55, max(-up, 0.0));
-  vec3 lamp = lampAt(P, N);
+  vec3 lamp = lampAt(P, N) * uLampScale;
   vec3 V = normalize(uCamPos - P);
   float sheen = pow(1.0 - max(dot(N, V), 0.0), 5.0) * 0.05;
-  vec3 col = alb * (irr + uExtraLight + lamp) + (irr + lamp) * sheen;
-  col = applyFog(col, P);
+  vec3 col = alb * (irr + extraAt(P) + lamp) + (irr + lamp) * sheen;
+  col = applyFog(col, P, E);
   gl_FragColor = vec4(col, 1.0);
 }
 `;

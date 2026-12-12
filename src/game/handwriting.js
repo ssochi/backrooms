@@ -239,17 +239,31 @@ function drawDirt(g, P, W, H, ppm, R) {
     g.fill();
     g.restore();
   }
-  // one damp ring from a cup or a wet floor, sometimes
-  if (R() < 0.6) {
-    const x = W * (0.25 + R() * 0.6), y = H * (0.6 + R() * 0.35), rad = ppm * (0.022 + R() * 0.012);
+  // a dried cup ring, sometimes: a faint tinted disc with a darker tide
+  // line at its edge that wobbles, thickens and thins, and breaks off
+  if (R() < 0.45) {
+    const x = W * (0.25 + R() * 0.6), y = H * (0.62 + R() * 0.3), rad = ppm * (0.03 + R() * 0.01);
     g.save();
-    for (let k = 0; k < 3; k++) {
-      g.strokeStyle = `rgba(140,110,60,${0.05 + R() * 0.05})`;
-      g.lineWidth = ppm * (0.0006 + R() * 0.0012);
+    const gr = g.createRadialGradient(x, y, rad * 0.15, x, y, rad);
+    gr.addColorStop(0, 'rgba(150,118,66,0)');
+    gr.addColorStop(0.8, 'rgba(150,118,66,0.03)');
+    gr.addColorStop(1, 'rgba(150,118,66,0)');
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(x, y, rad, 0, Math.PI * 2);
+    g.fill();
+    const p1 = R() * 6.28, p2 = R() * 6.28, gapA = R() * 6.28, gapW = 0.5 + R() * 1.1;
+    const N = 260, dab = ppm * 0.0007;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const wob = 1 + 0.03 * Math.sin(3 * a + p1) + 0.012 * Math.sin(8 * a + p2);
+      const dg = Math.abs(((a - gapA + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+      const al = (0.05 + 0.045 * Math.sin(2 * a + p2)) * Math.min(1, Math.max(0, (dg - gapW * 0.4) / (gapW * 0.6)));
+      if (al <= 0.004) continue;
+      g.fillStyle = `rgba(128,98,52,${al.toFixed(3)})`;
       g.beginPath();
-      const a0 = R() * Math.PI * 2, a1 = a0 + Math.PI * (1.2 + R() * 0.7);
-      g.ellipse(x + gauss(R) * 3, y + gauss(R) * 3, rad, rad * (0.92 + R() * 0.1), R(), a0, a1);
-      g.stroke();
+      g.arc(x + Math.cos(a) * rad * wob, y + Math.sin(a) * rad * wob, dab * (0.7 + 0.6 * R()), 0, Math.PI * 2);
+      g.fill();
     }
     g.restore();
   }

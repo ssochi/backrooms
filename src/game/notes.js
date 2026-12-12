@@ -52,6 +52,10 @@ function sheetGeometry(P, seed) {
     z += 0.0007 * (Math.sin(x * 61 + ph[0]) * Math.sin(y * 47 + ph[1]) + 0.6 * Math.sin(x * 131 + y * 97 + ph[2]));
     pos.setZ(i, z);
   }
+  // lie on the lowest points (the sheet rests on its edges, not through them)
+  let lo = Infinity;
+  for (let i = 0; i < pos.count; i++) lo = Math.min(lo, pos.getZ(i));
+  for (let i = 0; i < pos.count; i++) pos.setZ(i, pos.getZ(i) - lo);
   g.computeVertexNormals();
   return g;
 }
@@ -79,10 +83,13 @@ export class NoteSheet {
 
   /** (re)write the page in a language; resolves when the canvas is ready */
   async write(lang, text) {
+    const tok = (this._tok = (this._tok || 0) + 1);
     await loadHandsFor(lang, [this.spec.hand]);
+    if (tok !== this._tok) return; // a newer write (language switch) won
     const page = renderPage({ paper: this.spec.paper, hand: this.spec.hand, lang, text, seed: this.spec.seed });
     this.tex.image = page.canvas;
     this.tex.needsUpdate = true;
+    this.ready = true;
   }
 }
 
@@ -96,7 +103,8 @@ const _s = new THREE.Vector3(1, 1, 1);
 
 /**
  * Picks a sheet up, holds it in front of the camera, puts it back.
- * Owner calls update(dt, input) every frame while active and renders
+ * Owner calls handleInput(dt, input) before the player reads input and
+ * update(dt, time) after the camera moved, every frame, and renders
  * `overlay` after the scene with depth cleared (the paper is closer than any
  * wall, and must never clip into one).
  */
@@ -112,6 +120,7 @@ export class NoteReader {
     this.near = 0; // extra closeness (right mouse)
     this.onClose = null;
     this.zoomWanted = 0; // camcorder zoom the reader asks for (small cards)
+    this.reach = 0; // how far the camera operator is bent down (0..1)
     this.focusDist = 0; // distance for the autofocus while reading
     this.fromPos = new THREE.Vector3();
     this.fromQuat = new THREE.Quaternion();
@@ -129,7 +138,8 @@ export class NoteReader {
     const m = sheet.mesh;
     m.updateWorldMatrix(true, false);
     m.matrixWorld.decompose(this.fromPos, this.fromQuat, _v2);
-    this.home = { parent: m.parent, position: m.position.clone(), quaternion: m.quaternion.clone() };
+    // low: lying well below the hands (floor, low crate) -> bend down for it
+    this.home = { parent: m.parent, position: m.position.clone(), quaternion: m.quaternion.clone(), low: this.fromPos.y < 0.6 };
     if (m.parent) m.parent.remove(m);
     this.overlay.add(m);
     m.position.copy(this.fromPos);
@@ -139,6 +149,7 @@ export class NoteReader {
     this.pan.set(0, 0);
     this.panT.set(0, 0);
     this.near = 0;
+    this.wantNear = 0;
     // hold distance so the page fills ~86% of the frame; small cards make
     // the camcorder zoom in rather than come absurdly close
     const P = sheet.paper;
@@ -167,6 +178,7 @@ export class NoteReader {
 
   _restore() {
     const m = this.sheet.mesh;
+    this.sheet.material.uniforms.uLampScale.value = 1;
     this.overlay.remove(m);
     if (this.home.parent) this.home.parent.add(m);
     m.position.copy(this.home.position);
@@ -174,6 +186,7 @@ export class NoteReader {
     this.state = 'idle';
     this.zoomWanted = 0;
     this.focusDist = 0;
+    this.reach = 0;
     const cb = this.onClose;
     this.onClose = null;
     this.sheet = null;
@@ -196,30 +209,40 @@ export class NoteReader {
   }
 
   /**
-   * input: Input. Returns true while the reader wants the world frozen for the
-   * player (always while active).
+   * Mouse / W S slide the page in front of the lens, right mouse brings it
+   * closer. Call before the player reads input: this takes the look deltas.
    */
-  update(dt, input, time) {
-    if (!this.active) return false;
+  handleInput(dt, input) {
+    if (!this.active) return;
+    const [dx, dy] = input.consumeLook();
+    if (this.state !== 'hold') return;
+    const P = this.sheet.paper;
+    const k = 0.18;
+    const lx = P.w * 0.42, ly = P.h * 0.42;
+    this.panT.x = clamp(this.panT.x - dx * k, -lx, lx);
+    this.panT.y = clamp(this.panT.y + dy * k, -ly, ly);
+    if (input.down('KeyW') || input.down('ArrowUp')) this.panT.y = clamp(this.panT.y - dt * 0.12, -ly, ly);
+    if (input.down('KeyS') || input.down('ArrowDown')) this.panT.y = clamp(this.panT.y + dt * 0.12, -ly, ly);
+    this.wantNear = input.mouse(2) ? 1 : 0;
+  }
+
+  /** place the sheet for this frame's camera (call after the camera moved) */
+  update(dt, time) {
+    if (!this.active) return;
     const m = this.sheet.mesh;
     this.t += dt;
     if (this.state === 'hold') {
-      // mouse / W S move the page in front of the lens; right mouse brings it closer
-      const [dx, dy] = input.consumeLook();
-      const P = this.sheet.paper;
-      const k = 0.18;
-      this.panT.x = clamp(this.panT.x - dx * k, -P.w * 0.42, P.w * 0.42);
-      this.panT.y = clamp(this.panT.y + dy * k, -P.h * 0.42, P.h * 0.42);
-      if (input.down('KeyW') || input.down('ArrowUp')) this.panT.y = clamp(this.panT.y - dt * 0.12, -P.h * 0.42, P.h * 0.42);
-      if (input.down('KeyS') || input.down('ArrowDown')) this.panT.y = clamp(this.panT.y + dt * 0.12, -P.h * 0.42, P.h * 0.42);
       this.pan.x = damp(this.pan.x, this.panT.x, 7, dt);
       this.pan.y = damp(this.pan.y, this.panT.y, 7, dt);
-      this.near = damp(this.near, input.mouse(2) ? 1 : 0, 4, dt);
-    } else {
-      input.consumeLook();
+      this.near = damp(this.near, this.wantNear || 0, 4, dt);
     }
+    this.camera.updateMatrixWorld();
     const heldPos = _v2;
     this._heldPose(heldPos, _q2, time);
+    // bend down for it, come back up with it (lower: a smaller bow)
+    const reachK = (this.state === 'lift' ? 1 : this.state === 'lower' ? 0.55 : 0) * (this.home && this.home.low ? 1 : 0.4);
+    const dur = this.state === 'lift' ? 0.85 : 0.6;
+    this.reach = this.state === 'hold' ? 0 : Math.sin(Math.min(1, this.t / dur) * Math.PI) * reachK;
     if (this.state === 'lift') {
       const k = smoothstep(0, 1, Math.min(1, this.t / 0.85));
       // up off the surface first, then towards the lens
@@ -246,12 +269,15 @@ export class NoteReader {
     if (this.active) {
       const camPos = this.camera.position;
       this.focusDist = m.position.distanceTo(camPos);
+      // a page 25 cm from a camcorder light is a white-out; whoever holds it
+      // tips it out of the hotspot, which we fake by easing the lamp off it
+      const near = clamp((0.6 - this.focusDist) / 0.3, 0, 1);
+      this.sheet.material.uniforms.uLampScale.value = 1 - 0.78 * near;
       // ask the camcorder for a zoom that frames small paper
       const base = this.camera.userData.baseFov || 52;
       const zf = this.camera.userData.zoomFov || 20;
       const holding = this.state !== 'lower';
       this.zoomWanted = holding ? clamp((base - this.wantFov) / (base - zf), 0, 1) : 0;
     }
-    return true;
   }
 }

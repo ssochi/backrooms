@@ -116,6 +116,15 @@ await page.evaluate(([lazy, fromChase, trace]) => {
       g.closeNote();
       return;
     }
+    if (g.reader && g.reader.active) {
+      // a note in the hands: read it for a moment, then E puts it down
+      if (!bot.readT) say('note held: ' + (g.reading ? g.reading.id : '?'));
+      bot.readT = (bot.readT || 0) + dt;
+      if (bot.readT > 1.6 && g.reader.state === 'hold') hits.add('KeyE');
+      return;
+    }
+    if (bot.readT) say('note put down');
+    bot.readT = 0;
     if (g.state !== 'play') return;
     if (g.chapter.seq) return; // scripted sequence running
     // after a capture we are back at a checkpoint: re-target the nearest unmet goal
@@ -135,7 +144,9 @@ await page.evaluate(([lazy, fromChase, trace]) => {
         const camY = g.camera.position.y;
         p.pitch = Math.atan2(item.y - camY, Math.hypot(ix, iz));
         bot.aimT += dt;
-        if (bot.aimT > 0.4) {
+        // done with it already (a note goes back down where it was)
+        const done = goal.interact !== 'exit_door' && bot.lastInteract === goal.interact;
+        if (bot.aimT > 0.4 && !done) {
           hits.add('KeyE');
           if (bot.aimT > 0.45) {
             bot.aimT = 0;

@@ -12,6 +12,8 @@ import { AudioEngine } from '../audio/audio.js';
 import { Soundscape, LEVEL0_SOUNDS } from '../audio/soundscape.js';
 import { Chapter1 } from './chapter1.js';
 import { UI } from './ui.js';
+import { NoteReader } from './notes.js';
+import { STRINGS } from './strings.js';
 import { clamp } from '../core/util.js';
 
 export class Game {
@@ -29,6 +31,12 @@ export class Game {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(52, 4 / 3, 0.04, 80);
     this.rig = new CameraRig(this.camera);
+    this.camera.userData.baseFov = this.rig.baseFov;
+    this.camera.userData.zoomFov = this.rig.zoomFov;
+    // notes are picked up and held in front of the lens (rendered in the
+    // renderer's overlay pass so the page never clips into a wall)
+    this.reader = new NoteReader(this.camera, this.renderer.overlay);
+    this.reading = null; // { id, transcript }
     this.state = 'boot';
     this.time = 0;
     this.last = performance.now();
@@ -37,6 +45,10 @@ export class Game {
     this.debug = new URLSearchParams(location.search).has('debug');
     this.applySettings(this.ui.settings);
     this.ui.onSettings = (s) => this.applySettings(s);
+    this.ui.onLang = (l) => {
+      if (this.props) this.props.writeNotes(l, STRINGS);
+      if (this.reading && this.reading.transcript) this.ui.note(this.reading.id);
+    };
     this.input.onLockChange = (locked) => {
       if (!locked && this.state === 'play' && !this.paused && !this.input.lockFailed) {
         if (this.modal) this.closeNote();
@@ -54,8 +66,9 @@ export class Game {
     this.input.sensitivity = s.sensitivity;
     this.input.invertY = s.invertY;
     this.audio.setVolume(s.volume);
-    // a trace of ambient so silhouettes survive in a blackout; real darkness stays dark
-    this.mats.shared.uExtraLight.value = 0.003 + s.brightness * 0.01;
+    // a trace of fill so the nearest walls survive a blackout (it only reaches
+    // a few metres, see extraAt); real darkness stays dark
+    this.mats.shared.uExtraLight.value = 0.0012 + s.brightness * 0.004;
     this.cam.mVHS.uniforms.uBlack.value = 0.035 + s.brightness * 0.03;
     this.cam.mAdapt.uniforms.uTarget.value = 0.26 + s.brightness * 0.1;
   }
@@ -82,6 +95,7 @@ export class Game {
     this.props = new Props(this.level, this.mats, a);
     await this.props.load();
     this.props.build();
+    await this.props.writeNotes(this.ui.lang, STRINGS);
     this.scene.add(this.props.root);
     this.entity = new TallOne(this.level, this.mats, a, this.audio);
     await this.entity.load();
@@ -119,12 +133,13 @@ export class Game {
       this.ui.show('settings');
     };
     $('p-restart').onclick = () => {
+      this.reader.drop();
       this.resume();
       this.chapter.restoreCheckpoint();
       this.ui.osd('tl', '▶ ' + this.ui.s.playOsd, 2500);
     };
     $('p-quit').onclick = () => this.toTitle();
-    $('note').onclick = () => this.closeNote();
+    $('note').onclick = () => (this.reading ? this._toggleTranscript() : this.closeNote());
     $('view').addEventListener('click', () => {
       if (this.state === 'play' && this.paused && !this.modal && this.ui.current !== 'pause') this.resume();
     });
@@ -143,10 +158,23 @@ export class Game {
       if (k) this._scrollNote(k * 40);
       return;
     }
+    if (this.reading && !this.paused && e.code === 'KeyQ') {
+      this._toggleTranscript();
+      return;
+    }
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (this.paused) this.resume();
       else this.pause();
     }
+  }
+
+  /** typed transcript of the note being held (Q) */
+  _toggleTranscript() {
+    const r = this.reading;
+    if (!r) return;
+    r.transcript = !r.transcript;
+    if (r.transcript) this.ui.note(r.id, true);
+    else this.ui.hideAll();
   }
 
   _scrollNote(dy) {
@@ -188,6 +216,8 @@ export class Game {
     if (this.state !== 'play' || this.paused) return;
     this.paused = true;
     this.input.exitLock();
+    if (this.reading) this.reading.transcript = false;
+    this.ui.readHint('');
     this.ui.show('pause');
     this.ui.osd('tl', '‖ ' + this.ui.s.pauseOsd, 0);
     if (this.audio.ctx) this.audio.ctx.suspend();
@@ -204,6 +234,7 @@ export class Game {
   }
 
   toTitle() {
+    this.reader.drop();
     this.paused = false;
     this.audio.stopAll(0.1);
     if (this.soundscape) {
@@ -218,9 +249,30 @@ export class Game {
     this.showTitle();
   }
 
+  /** pick a note up: the sheet comes off the floor / desk into the hands */
   openNote(id, onClose) {
-    this.modal = { id, onClose };
-    this.ui.note(id);
+    const sheet = this.props.notes[id];
+    if (!sheet || !sheet.ready || this.reader.active) {
+      // no 3D page (fonts failed?): the typed page
+      this.modal = { id, onClose };
+      this.ui.note(id);
+      return;
+    }
+    const p = this.player;
+    this.reading = { id, transcript: false };
+    p.frozen = true;
+    p.lampWhileFrozen = true;
+    this.reader.open(sheet, () => {
+      // back where it lay (or dropped by a capture / quit / restart)
+      p.frozen = false;
+      p.lampWhileFrozen = false;
+      p.zoomHold = null;
+      this.rig.reach = 0;
+      if (this.reading && this.reading.transcript && this.ui.current === 'note') this.ui.hideAll();
+      this.reading = null;
+      this.ui.readHint('');
+      if (onClose) onClose();
+    });
   }
 
   closeNote() {
@@ -264,9 +316,10 @@ export class Game {
     const flick = bat < 0.15 ? (Math.random() < 0.08 ? 0.3 : 1) : 1;
     sh.uLamp.value.z = p.lampOn ? 7.5 * clamp(0.45 + bat * 0.8, 0, 1) * flick : 0;
     this._autofocus(dt);
-    // fog colour follows the local light level
+    // fog colour follows the light where the camera stands (no light, no haze)
     const lit = clamp(this.level.lights.sample(p.x, p.z), 0, 1.2);
-    sh.uFogColor.value.setRGB(0.42, 0.38, 0.22).multiplyScalar(0.12 + 0.88 * lit);
+    this._fogLit = this._fogLit == null ? lit : this._fogLit + (lit - this._fogLit) * Math.min(1, dt * 3);
+    sh.uFogColor.value.setRGB(0.42, 0.38, 0.22).multiplyScalar(this._fogLit);
   }
 
   /** camcorder autofocus: lens focus (in dioptres) chases the subject with a
@@ -288,13 +341,19 @@ export class Game {
       const ed = Math.hypot(e.x - cx, e.z - cz);
       if (ed < d) d = ed;
     }
-    const target = 1 / Math.max(0.25, d);
+    // a page held up to the lens is the subject (closer than any wall)
+    const rd = this.reader.active && this.reader.state !== 'lower' ? this.reader.focusDist : 0;
+    if (rd > 0) d = rd;
+    const target = 1 / Math.max(rd > 0 ? 0.12 : 0.25, d);
     const af = this._af || (this._af = { D: target, v: 0 });
     const w = 8.5, zeta = 0.5;
     af.v += (w * w * (target - af.D) - 2 * zeta * w * af.v) * dt;
     af.D += af.v * dt;
     const zoom = this.player ? this.player.zoom : 0;
-    const blur = Math.abs(af.D - target) * 0.9 * (1 + zoom * 5.5) + Math.max(0, target - 1.6) * 0.8;
+    // (macro penalty: the lens can't focus closer than ~0.6 m, except on a
+    // page brought up to it, where the camcorder's macro mode kicks in)
+    const macro = rd > 0 ? 0 : Math.max(0, target - 1.6) * 0.8;
+    const blur = Math.abs(af.D - target) * 0.9 * (1 + zoom * 5.5) + macro;
     this.cam.mCamera.uniforms.uDefocus.value = Math.min(2.2, blur);
   }
 
@@ -305,12 +364,25 @@ export class Game {
     if (this.state === 'play' && !this.paused && !this.modal) {
       const p = this.player;
       this.chapter.update(dt);
+      const reader = this.reader;
+      if (reader.active) {
+        // the page takes the mouse; E puts it back down
+        reader.handleInput(dt, this.input);
+        if (reader.state !== 'lower' && this.input.hit('KeyE')) {
+          reader.close();
+          this.audio.play('paper_pickup', { gain: 0.45, variant: 1 });
+        }
+        p.zoomHold = reader.active ? reader.zoomWanted : null;
+      }
       p.update(dt, this.input, { batterySeconds: 540 });
       if (p.lampToggled) {
         p.lampToggled = false;
         this.audio.play(p.lampOn ? 'cam_light_on' : 'cam_light_off', { gain: 0.6, bus: 'ui' });
       }
+      this.rig.reach = reader.reach;
       this.rig.update(dt, p);
+      reader.update(dt, this.time);
+      this.ui.readHint(reader.state === 'hold' ? this.ui.s.readHint : '');
       this.entity.update(dt, p, this.chapter.entityCtx || {});
       this.level.lights.update(dt, p.x, p.z);
       this.props.update(dt);

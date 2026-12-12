@@ -3,6 +3,7 @@
 // a map-space anchor and is moved to the wrap copy nearest the player.
 import * as THREE from 'three';
 import { rng, wrapDelta } from '../core/util.js';
+import { NoteSheet, loadPaperDetail } from '../game/notes.js';
 
 const PROP_FILES = {
   tripod: 'models/props/tripod_camcorder.glb',
@@ -89,35 +90,6 @@ function tapeSquareTexture() {
   });
 }
 
-function paperTexture() {
-  return canvasTex(256, 330, (g, w, h) => {
-    g.fillStyle = '#e9e4d2';
-    g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(90,120,170,0.5)';
-    g.lineWidth = 1;
-    for (let y = 40; y < h; y += 14) {
-      g.beginPath();
-      g.moveTo(0, y);
-      g.lineTo(w, y);
-      g.stroke();
-    }
-    const R = rng(5);
-    g.strokeStyle = 'rgba(30,30,60,0.85)';
-    g.lineWidth = 1.6;
-    for (let y = 52; y < h - 30; y += 14) {
-      let x = 18;
-      const end = w - 20 - R() * 60;
-      g.beginPath();
-      g.moveTo(x, y);
-      while (x < end) {
-        x += 3 + R() * 5;
-        g.lineTo(x, y - 3 + R() * 5);
-      }
-      g.stroke();
-    }
-  });
-}
-
 function exitSignTexture() {
   return canvasTex(256, 128, (g, w, h) => {
     g.fillStyle = '#1a0503';
@@ -141,12 +113,35 @@ export class Props {
     this.interactables = [];
     this.models = {};
     this.door = null;
+    this.notes = {}; // id -> NoteSheet
   }
 
   async load() {
     const entries = Object.entries(PROP_FILES);
-    const res = await Promise.all(entries.map(([, f]) => this.assets.modelOptional(f)));
+    const [res, detail] = await Promise.all([
+      Promise.all(entries.map(([, f]) => this.assets.modelOptional(f))),
+      loadPaperDetail(this.assets),
+    ]);
     entries.forEach(([k], i) => (this.models[k] = res[i]));
+    this.paperDetail = detail;
+  }
+
+  /** a note sheet lying (or taped) at x,z: the sheet sits in a holder group
+   *  that follows the wrap, so a reader can take the sheet out and put it back */
+  addNote(id, x, z, y, yaw) {
+    const sheet = new NoteSheet(id, this.mats, this.paperDetail);
+    sheet.mesh.rotation.x = -Math.PI / 2;
+    const holder = new THREE.Group();
+    holder.add(sheet.mesh);
+    this.add(holder, x, z, y, yaw);
+    this.notes[id] = sheet;
+    return sheet;
+  }
+
+  /** write every note's page in a language */
+  writeNotes(lang, strings) {
+    const notes = strings[lang].notes;
+    return Promise.all(Object.values(this.notes).map((n) => n.write(lang, notes[n.id] ? notes[n.id].hand : '')));
   }
 
   /** clone a prop model (or a fallback box) with probe-lit materials */
@@ -204,12 +199,9 @@ export class Props {
       const sp = this.make('spool', [0.45, 0.45, 0.35, 0xaa2222]);
       this.add(sp, ...P(0.85, 0.55), 0, yaw + Math.PI / 2);
       // the note, lying on the first flight case
-      const note = new THREE.Mesh(new THREE.PlaneGeometry(0.216, 0.279), this.mats.decal(paperTexture(), new THREE.Color(1, 1, 1), { gloss: 0.05 }));
-      note.rotation.x = -Math.PI / 2;
       const [nx, nz] = P(-0.9, 0.7);
-      const ni = this.add(note, nx, nz, 0.262);
-      note.rotation.z = yaw + 0.5;
-      this.interactables.push({ id: 'camp_note', x: nx, z: nz, y: 0.26, r: 1.9, prompt: 'read', item: ni });
+      const campNote = this.addNote('camp_note', nx, nz, 0.262, yaw + 0.5);
+      this.interactables.push({ id: 'camp_note', x: nx, z: nz, y: 0.26, r: 1.9, prompt: 'read', sheet: campNote });
       // cardboard box
       const bx = this.make('box', [0.5, 0.35, 0.4, 0x8a6a40]);
       this.add(bx, ...P(-1.3, -0.1), 0, yaw + 0.1);
@@ -223,12 +215,9 @@ export class Props {
     // note taped to the floor at the rope cut
     const cutF = lv.feature('rope_cut');
     if (cutF) {
-      const cn = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.2), this.mats.decal(paperTexture(), new THREE.Color(1, 1, 1), { gloss: 0.05 }));
-      cn.rotation.x = -Math.PI / 2;
       const off = 0.35;
-      const ci = this.add(cn, cutF.pos[0] + off, cutF.pos[1] + off * 0.3, 0.006);
-      cn.rotation.z = 0.4;
-      this.interactables.push({ id: 'cut_note', x: cutF.pos[0] + off, z: cutF.pos[1] + off * 0.3, y: 0.0, r: 1.9, prompt: 'read', item: ci });
+      const cut = this.addNote('cut_note', cutF.pos[0] + off, cutF.pos[1] + off * 0.3, 0.003, 0.4);
+      this.interactables.push({ id: 'cut_note', x: cutF.pos[0] + off, z: cutF.pos[1] + off * 0.3, y: 0.0, r: 1.9, prompt: 'read', sheet: cut });
     }
 
     // --- tape arrows --------------------------------------------------------------

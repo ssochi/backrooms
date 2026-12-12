@@ -13,6 +13,7 @@ export class UI {
     this._osdTimers = {};
     this.hintT = 0;
     this.onSettings = null;
+    this.onLang = null;
     this.applyLang();
     this._wireSettings();
   }
@@ -43,6 +44,7 @@ export class UI {
     this.lang = l;
     this.applyLang();
     this.saveSettings();
+    if (this.onLang) this.onLang(l);
   }
 
   applyLang() {
@@ -178,12 +180,25 @@ export class UI {
     if (show) el.textContent = '▯ ' + this.s.batteryLow;
   }
 
-  note(id) {
+  /** the typed page: a fallback, or (transcript) the text of a held note */
+  note(id, transcript = false) {
     const n = this.s.notes[id];
     if (!n) return;
     $('n-head').textContent = n.head;
     $('n-body').textContent = n.body;
+    $('n-close').textContent = transcript ? this.s.transcriptClose : this.s.close;
+    $('note').classList.toggle('transcript', transcript);
     this.show('note');
+  }
+
+  /** small control line under a held note */
+  readHint(text) {
+    const el = $('readhint');
+    if (el._t !== text) {
+      el._t = text;
+      if (text) el.textContent = text;
+      el.style.opacity = text ? 0.75 : 0;
+    }
   }
 
   card(text) {

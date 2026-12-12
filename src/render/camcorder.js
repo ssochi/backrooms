@@ -31,22 +31,26 @@ float vnoise(float x) {
 }
 `;
 
-// --- metering: 32x24 log-luminance with centre weighting ------------------
+// --- metering: 32x24 log + clipped linear luminance, centre weighted ------
+// (the log average alone lets a lamp-lit wall in a black room blow out:
+// a camcorder meters closer to the linear average of what it sees)
 const meterFrag = /* glsl */ `
 uniform sampler2D tScene;
 varying vec2 vUv;
 void main() {
   vec2 px = vec2(1.0 / 32.0, 1.0 / 24.0);
-  float s = 0.0;
+  float s = 0.0, l = 0.0;
   for (int y = 0; y < 4; y++)
     for (int x = 0; x < 4; x++) {
       vec2 o = (vec2(float(x), float(y)) - 1.5) / 4.0 * px;
       vec3 v = texture(tScene, vUv + o).rgb;
-      s += log(dot(v, vec3(0.299, 0.587, 0.114)) + 1e-3);
+      float Y = dot(v, vec3(0.299, 0.587, 0.114));
+      s += log(Y + 1e-3);
+      l += min(Y, 2.0);
     }
   vec2 d = (vUv - 0.5) * vec2(1.0, 1.25);
   float w = mix(1.0, 0.3, smoothstep(0.0, 0.5, length(d)));
-  gl_FragColor = vec4(s / 16.0, w, 0.0, 1.0);
+  gl_FragColor = vec4(s / 16.0, w, l / 16.0, 1.0);
 }
 `;
 
@@ -55,14 +59,15 @@ const reduceFrag = /* glsl */ `
 uniform sampler2D tMeter;
 void main() {
   ivec2 o = ivec2(gl_FragCoord.xy) * 8;
-  float s = 0.0, w = 0.0;
+  float s = 0.0, w = 0.0, l = 0.0;
   for (int y = 0; y < 8; y++)
     for (int x = 0; x < 8; x++) {
       vec4 m = texelFetch(tMeter, o + ivec2(x, y), 0);
       s += m.x * m.y;
       w += m.y;
+      l += m.z * m.y;
     }
-  gl_FragColor = vec4(s, w, 0.0, 1.0);
+  gl_FragColor = vec4(s, w, l, 1.0);
 }
 `;
 
@@ -78,15 +83,16 @@ uniform float uSpeed;
 uniform float uReset;
 varying vec2 vUv;
 void main() {
-  float sum = 0.0, wsum = 0.0;
+  float sum = 0.0, wsum = 0.0, lsum = 0.0;
   for (int y = 0; y < 3; y++)
     for (int x = 0; x < 4; x++) {
       vec4 m = texelFetch(tMeter, ivec2(x, y), 0);
       sum += m.x;
       wsum += m.y;
+      lsum += m.z;
     }
-  float avgLog = sum / wsum;
-  float avg = exp(avgLog);
+  // geometric mean of the log average and the (clipped) linear average
+  float avg = exp(0.5 * (sum / wsum) + 0.5 * log(max(lsum / wsum, 1e-4)));
   float want = clamp(uTarget / max(avg, 1e-4), uMinExp, uMaxExp);
   vec4 prev = texelFetch(tPrev, ivec2(0, 0), 0);
   float cur = prev.x;
@@ -159,6 +165,7 @@ uniform float uNoise;       // sensor noise scale
 uniform float uFrame;
 uniform float uDefocus;
 uniform float uGainBoost;   // extra gain (dark scenes) for noise
+uniform float uE0;          // exposure of a normally lit room (gain 1)
 uniform float uFade;        // fade to black (0..1)
 ${hashGLSL}
 varying vec2 vUv;
@@ -207,18 +214,21 @@ void main() {
   c *= 1.0 - uVignette * smoothstep(0.25, 0.95, dot(d, d) * 1.6);
   // white balance (partial correction keeps the yellow)
   c *= uWB;
-  // sensor noise grows with gain (AGC), luma + chroma, in linear before gamma
-  float gain = clamp(e / 1.6, 1.0, 10.0) * (1.0 + uGainBoost);
-  float n1 = hash12(gl_FragCoord.xy + uFrame * 17.31) - 0.5;
-  float n2 = hash12(gl_FragCoord.xy * 1.7 + uFrame * 9.13) - 0.5;
-  float n3 = hash12(gl_FragCoord.xy * 0.9 + uFrame * 3.77) - 0.5;
-  float ns = uNoise * (0.5 + min(gain, 8.0) * 0.32);
-  c += (vec3(n1) + vec3(n2, n3, -n2) * 0.6) * ns * (0.02 + sqrt(max(c, 0.0)) * 0.08);
   c = max(c, 0.0);
   // camera transfer: gamma 0.45 with a highlight knee
   vec3 g = pow(c, vec3(0.45));
   vec3 k = 0.80 + (g - 0.80) * 0.38;
   g = mix(g, k, step(0.80, g));
+  // sensor noise, after the gamma like the real thing: sigma about 0.5% of
+  // full scale per unit of AGC gain (4% at +18 dB), a little chroma. The
+  // black clip eats the negative half, so true black stays mostly black.
+  float gain = clamp(e / uE0, 1.0, 8.0) * (1.0 + uGainBoost);
+  float n1 = hash12(gl_FragCoord.xy + uFrame * 17.31) + hash12(gl_FragCoord.xy * 1.31 + uFrame * 5.71) - 1.0;
+  float n2 = hash12(gl_FragCoord.xy * 1.7 + uFrame * 9.13) - 0.5;
+  float n3 = hash12(gl_FragCoord.xy * 0.9 + uFrame * 3.77) - 0.5;
+  float sig = uNoise * 0.005 * gain;
+  g += (vec3(n1) * 2.45 + vec3(n2, n3, -n2) * 1.2) * sig;
+  g = max(g, 0.0);
   // whites clip a touch warm, deep shadows lose saturation
   float y = dot(g, vec3(0.299, 0.587, 0.114));
   g = mix(vec3(y), g, smoothstep(0.02, 0.22, y) * 0.92 + 0.08);
@@ -429,7 +439,7 @@ export class Camcorder {
       uDt: { value: 0.016 },
       uTarget: { value: 0.30 },
       uMinExp: { value: 0.35 },
-      uMaxExp: { value: 5.0 },
+      uMaxExp: { value: 2.8 }, // +18 dB over a lit room (0.35)
       uSpeed: { value: 1.6 },
       uReset: { value: 1 },
     });
@@ -451,6 +461,7 @@ export class Camcorder {
       uFrame: { value: 0 },
       uDefocus: { value: 0 },
       uGainBoost: { value: 0 },
+      uE0: { value: 0.35 },
       uFade: { value: 0 },
     });
     this.mChroma = mk(chromaFrag, {
@@ -490,6 +501,13 @@ export class Camcorder {
     this.resetExposure = true;
   }
 
+  /** debug: [exposure, metered average, wanted exposure] of the last frame */
+  readExposure() {
+    const out = new Float32Array(4);
+    this.r.readRenderTargetPixels(this.exp[this.expIdx], 0, 0, 1, 1, out);
+    return [out[0], out[1], out[2]];
+  }
+
   pass(mat, target) {
     this.quad.material = mat;
     this.r.setRenderTarget(target);
@@ -497,11 +515,16 @@ export class Camcorder {
   }
 
   /** render the 3D scene into the HDR target */
-  renderScene(scene, camera) {
+  renderScene(scene, camera, overlay = null) {
     this.r.setRenderTarget(this.scene);
     this.r.setClearColor(0x000000, 1);
     this.r.clear(true, true, false);
     this.r.render(scene, camera);
+    // things held in front of the lens (a note) draw over everything
+    if (overlay && overlay.children.length) {
+      this.r.clearDepth();
+      this.r.render(overlay, camera);
+    }
   }
 
   /** run the full chain; viewport = {x,y,w,h} of the 4:3 area in canvas pixels */

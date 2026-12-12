@@ -31,6 +31,8 @@ export class Level {
     onStage('light');
     this.lights = new LightField(layout, this.grid);
     mats.shared.uField.value = this.lights.fieldTex;
+    mats.shared.uEdges.value = this.lights.edgeTex;
+    mats.shared.uHC.value = this.lights.halfCells;
     mats.shared.uFixtures.value = this.lights.fxTex;
     mats.shared.uCells.value = this.lights.cells;
     mats.shared.uSize.value = layout.size;

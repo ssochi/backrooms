@@ -159,10 +159,11 @@ export class Player {
     // crouch height
     this.crouch = damp(this.crouch, this.crouching ? 1 : 0, 7, dt);
     // zoom (right mouse)
-    const wantZoom = !this.frozen && input.mouse(2) ? 1 : 0;
+    // zoomHold: something else (reading a note) drives the zoom
+    const wantZoom = this.zoomHold != null ? this.zoomHold : !this.frozen && input.mouse(2) ? 1 : 0;
     this.zoom = damp(this.zoom, wantZoom, 2.6, dt);
     // lamp + battery
-    if (!this.frozen && input.hit('KeyF')) {
+    if ((!this.frozen || this.lampWhileFrozen) && input.hit('KeyF')) {
       if (this.battery > 0.01) this.lampOn = !this.lampOn;
       this.lampToggled = true;
     }
@@ -195,6 +196,7 @@ export class CameraRig {
     this.extraRoll = 0;
     this.extraPitch = 0;
     this.extraY = 0; // scripted (camera drop etc.)
+    this.reach = 0; // 0..1 bending down to pick something up
     this.override = null; // {pos, quat} for cutscenes
     this.lampDir = new THREE.Vector3(0, 0, -1);
     this.lampPos = new THREE.Vector3();
@@ -255,12 +257,12 @@ export class CameraRig {
 
     const cam = this.camera;
     const fy = yaw + swayY + rsY + shY + bobX * 0.15;
-    const fp = pitch + swayP + bobPitch + rsP + breath + shP - runShake * 0.05 + this.kick * 0.01 + this.extraPitch;
+    const fp = pitch + swayP + bobPitch + rsP + breath + shP - runShake * 0.05 + this.kick * 0.01 + this.extraPitch - this.reach * 0.2;
     const fr = swayR + bobRoll + this.extraRoll + fbm1(t * 9 + 90) * 0.02 * sh;
     this._e.set(fp, fy, fr, 'YXZ');
     cam.quaternion.setFromEuler(this._e);
     const sx = Math.cos(yaw), sz = -Math.sin(yaw);
-    cam.position.set(p.x + sx * bobX, p.y + p.eye + bobY + this.kick * 0.005 + this.extraY, p.z + sz * bobX);
+    cam.position.set(p.x + sx * bobX, p.y + p.eye + bobY + this.kick * 0.005 + this.extraY - this.reach * 0.24, p.z + sz * bobX);
     // fov / zoom
     const fov = lerp(this.baseFov, this.zoomFov, p.zoom);
     if (Math.abs(cam.fov - fov) > 0.01) {

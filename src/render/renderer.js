@@ -34,6 +34,9 @@ export class Renderer {
     this.offscreen = q.has('offscreen');
     this.norender = q.has('norender'); // logic-only playthrough tests
     this.outRT = null;
+    // drawn after the scene with the depth cleared (see Camcorder.renderScene)
+    this.overlay = new THREE.Scene();
+    this.overlay.matrixWorldAutoUpdate = true;
     this.resize();
     window.addEventListener('resize', () => this.resize());
   }
@@ -71,9 +74,13 @@ export class Renderer {
       this.gl.setViewport(this.viewport.x, this.viewport.y, this.viewport.w, this.viewport.h);
       this.gl.clear(true, true, false);
       this.gl.render(scene, camera);
+      if (this.overlay.children.length) {
+        this.gl.clearDepth();
+        this.gl.render(this.overlay, camera);
+      }
       return;
     }
-    this.cam.renderScene(scene, camera);
+    this.cam.renderScene(scene, camera, this.overlay);
     if (this.offscreen) {
       const w = this.viewport.w, h = this.viewport.h;
       if (!this.outRT || this.outRT.width !== w || this.outRT.height !== h) {

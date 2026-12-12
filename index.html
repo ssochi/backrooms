@@ -189,6 +189,32 @@
         margin-top: 1em;
         font-size: calc(var(--vh) * 0.04);
       }
+      /* the text of a held note, typed out (Q): plain, off to one side */
+      #note.transcript {
+        background: rgba(0, 0, 0, 0.35);
+      }
+      #note.transcript .paper {
+        background: rgba(8, 8, 10, 0.82);
+        background-image: none;
+        color: #e8e4d8;
+        border-left: none;
+        transform: none;
+        box-shadow: none;
+        font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        font-size: clamp(12px, min(calc(var(--vh) * 0.024), 2.3vh), 19px);
+        line-height: 1.5em;
+        padding: 1.2em 1.6em;
+      }
+      #readhint {
+        left: 0;
+        right: 0;
+        bottom: 3.5%;
+        text-align: center;
+        font-size: calc(var(--vh) * 0.033);
+        opacity: 0;
+        transition: opacity 0.4s;
+        white-space: pre;
+      }
       #card {
         background: #000;
         z-index: 20;
@@ -252,6 +278,7 @@
       <div id="osd-center" class="osd"></div>
       <div id="hint" class="osd"></div>
       <div id="prompt" class="osd"></div>
+      <div id="readhint" class="osd"></div>
       <div id="battery" class="osd"></div>
     </div>
 

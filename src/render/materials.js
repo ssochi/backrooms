@@ -7,6 +7,8 @@ export class Materials {
     // uniforms shared by every scene material (same objects => one update)
     this.shared = {
       uField: { value: null },
+      uEdges: { value: null }, // walls on the edges of each 1.2 m half-cell
+      uHC: { value: 96 },
       uSize: { value: 115.2 },
       uLampPos: { value: new THREE.Vector3() },
       uLampDir: { value: new THREE.Vector3(0, 0, -1) },
@@ -37,7 +39,7 @@ export class Materials {
       fragmentShader: worldFrag,
       defines: { ['SURF_' + kind.toUpperCase()]: 1 },
       uniforms: {
-        uField: s.uField, uSize: s.uSize, uLampPos: s.uLampPos, uLampDir: s.uLampDir, uLamp: s.uLamp,
+        uField: s.uField, uEdges: s.uEdges, uHC: s.uHC, uSize: s.uSize, uLampPos: s.uLampPos, uLampDir: s.uLampDir, uLamp: s.uLamp,
         uLampColor: s.uLampColor, uFogColor: s.uFogColor, uFogDensity: s.uFogDensity, uCamPos: s.uCamPos,
         uTime: s.uTime, uExtraLight: s.uExtraLight, uLmax: s.uLmax, uFixtures: s.uFixtures, uCells: s.uCells,
         uLensRadiance: s.uLensRadiance, uWallH: s.uWallH,
@@ -65,7 +67,7 @@ export class Materials {
       side: opts.side ?? (src ? src.side : THREE.FrontSide),
       vertexColors: !!(src && src.vertexColors),
       uniforms: {
-        uField: s.uField, uSize: s.uSize, uLampPos: s.uLampPos, uLampDir: s.uLampDir, uLamp: s.uLamp,
+        uField: s.uField, uEdges: s.uEdges, uHC: s.uHC, uSize: s.uSize, uLampPos: s.uLampPos, uLampDir: s.uLampDir, uLamp: s.uLamp,
         uLampColor: s.uLampColor, uFogColor: s.uFogColor, uFogDensity: s.uFogDensity, uCamPos: s.uCamPos,
         uTime: s.uTime, uExtraLight: s.uExtraLight, uProbe: s.uProbe, uLmax: s.uLmax, uWallH: s.uWallH,
         uMap: { value: map },
@@ -114,7 +116,7 @@ export class Materials {
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
       uniforms: {
-        uField: s.uField, uSize: s.uSize, uLampPos: s.uLampPos, uLampDir: s.uLampDir, uLamp: s.uLamp,
+        uField: s.uField, uEdges: s.uEdges, uHC: s.uHC, uSize: s.uSize, uLampPos: s.uLampPos, uLampDir: s.uLampDir, uLamp: s.uLamp,
         uLampColor: s.uLampColor, uFogColor: s.uFogColor, uFogDensity: s.uFogDensity, uCamPos: s.uCamPos,
         uTime: s.uTime, uExtraLight: s.uExtraLight, uProbe: s.uProbe, uLmax: s.uLmax,
         uMap: { value: map },
@@ -134,7 +136,7 @@ export class Materials {
       fragmentShader: paperFrag,
       side: THREE.DoubleSide,
       uniforms: {
-        uField: s.uField, uSize: s.uSize, uLampPos: s.uLampPos, uLampDir: s.uLampDir, uLamp: s.uLamp,
+        uField: s.uField, uEdges: s.uEdges, uHC: s.uHC, uSize: s.uSize, uLampPos: s.uLampPos, uLampDir: s.uLampDir, uLamp: s.uLamp,
         uLampColor: s.uLampColor, uFogColor: s.uFogColor, uFogDensity: s.uFogDensity, uCamPos: s.uCamPos,
         uTime: s.uTime, uExtraLight: s.uExtraLight, uProbe: s.uProbe, uLmax: s.uLmax, uWallH: s.uWallH,
         uMap: { value: map },
@@ -146,6 +148,7 @@ export class Materials {
         uCrease: { value: opts.crease ?? 0.5 },
         uGrainRep: { value: opts.grainRep || new THREE.Vector2(3, 4) },
         uBack: { value: opts.back || new THREE.Color(0.85, 0.83, 0.77) },
+        uLampScale: { value: 1 },
       },
     });
   }
