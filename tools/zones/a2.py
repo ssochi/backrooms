@@ -193,7 +193,8 @@ def arrow_by_door(R, room, d, feats, crossed=False):
     points = 'right' if (side < 0) == (tdir > 0) else 'left'
     feats.append(('scratch_arrow', dict(pos=wall_point(R, axis, line, c, n), normal=list(n),
                                         y=BASE + rng.uniform(1.22, 1.55), dir=points,
-                                        crossed=bool(crossed), seed=rng.randrange(1 << 20))))
+                                        crossed=bool(crossed), seed=rng.randrange(1 << 20),
+                                        door=[d['lo'], d['hi']], axis=axis)))
 
 
 def writing_room(R, wr, hole, feats):
@@ -352,6 +353,28 @@ def main():
     R, vest, wr, hole = lower_rooms(z, feats)
     # the hole: no floor there (re-emit the writing room floor around it)
     for t, kw in feats:
+        if t == 'scratch_arrow':
+            # an arrow run into a corner or a wall that meets this one in
+            # front of it: slide it along its wall until it is clear, or put
+            # it on the door's other side (pointing back at the door)
+            p = L0.on_wall(z, kw['pos'], kw['normal'], 0.42, reach=1.2)
+            if p is None and 'door' in kw:
+                lo, hi = kw['door']
+                along = 0 if kw['axis'] == 'h' else 1
+                c = kw['pos'][along]
+                c2 = hi + 0.7 if c < lo else lo - 0.7
+                q = list(kw['pos'])
+                q[along] = c2
+                p = L0.on_wall(z, q, kw['normal'], 0.42, reach=1.2)
+                if p is not None:
+                    print(f'[a2] arrow at {kw["pos"]} put on the door\'s other side')
+                    kw = dict(kw, dir='left' if kw['dir'] == 'right' else 'right')
+            if p is None:
+                print(f'[a2] arrow at {kw["pos"]}: no clear wall near it, left out')
+                continue
+            if p != kw['pos']:
+                print(f'[a2] arrow moved along its wall {kw["pos"]} -> {p}')
+                kw = dict(kw, pos=p)
         z.feature(t, **kw)
     z.meta.update({'base': BASE})
     z.export(extra={'fixtureGrid': True, 'stepSurface': 'carpet',

@@ -95,7 +95,7 @@ def showroom(z, feats):
     put('sheet_armchair', 4.5, 8.2, math.pi / 2 + 0.3, (0.95, 0.95))
     put('floor_lamp', 10.0, 10.6, 0.0, (0.4, 0.4))
     put('sheet_table', 15.4, 8.0, 0.08, (1.7, 1.0))
-    put('sheet_sofa', 20.8, 15.0, math.pi + 0.05, (2.2, 1.0))
+    put('sheet_sofa', 17.9, 15.0, math.pi + 0.05, (2.2, 1.0))     # clear of the way to the staff door
     put('sheet_armchair', 23.2, 12.4, -math.pi / 2 - 0.2, (0.95, 0.95))
     put('sheet_dresser', SX1 - 0.45, 6.2, -math.pi / 2, (1.25, 0.55))
     put('sheet_dresser', 2.0, 14.0, math.pi / 2, (1.25, 0.55))
@@ -150,7 +150,7 @@ def back(z, feats):
     z.prop('filing_cabinet', (OX1 - 0.4, 0.0, 20.6), yaw=-math.pi / 2, footprint=(0.65, 0.5))
     z.prop('office_chair', (22.0, 0.0, 23.1), yaw=0.4, footprint=(0.5, 0.5))
     z.prop('cardboard_box', (19.9, 0.0, 24.6), yaw=0.2, footprint=(0.55, 0.45))
-    feats.append(('radio', dict(pos=[21.6, 24.25], y=0.745, yaw=math.pi + 0.25)))
+    feats.append(('radio', dict(pos=[21.95, 24.25], y=0.745, yaw=math.pi + 0.25)))   # on the desk, not over its edge
     feats.append(('store_note', dict(pos=[22.9, 23.95], y=0.748, yaw=0.15)))
     # the flyer from 1994 nobody took down
     feats.append(('missing', dict(pos=[OX0 + T / 2, 21.3], normal=[1, 0], y=1.58)))
@@ -158,7 +158,7 @@ def back(z, feats):
     z.light('troffer', (20.4, BACK_CEIL - 0.012, 20.4), size=(1.2, 1.2), circuit='office', power=40.0, state='off', cell=[8, 8])
     z.light('troffer', (18.0, BACK_CEIL - 0.012, 18.0), size=(1.2, 1.2), circuit='back', power=34.0, state='flicker',
             cell=[7, 7])
-    z.sound('radio', (21.6, 0.85, 24.25), kind='beacon', clip='camp_radio', gain=0.9)
+    z.sound('radio', (21.95, 0.85, 24.25), kind='beacon', clip='camp_radio', gain=0.9)
     feats.append(('surface', dict(rect=[CX0, CZ0, CX1, CZ1], surface='concrete')))
     feats.append(('surface', dict(rect=[OX0, OZ0, OX1, OZ1], surface='concrete')))
     feats.append(('district', dict(name='back', rect=[CX0, CZ0, CX1, CZ1])))
@@ -179,7 +179,7 @@ def stockroom(z, feats):
     z.floor(BX0, BZ0, BX1, BZ1, y=BASE, mat='stair_concrete')
     z.ceiling(BX0, BZ0, BX1, BZ1, y=B_CEIL, mat='concrete_soffit')
     z.wall_with_openings(BX0, BZ0, BX1, BZ0, [(STX0 + T / 2 - BX0, STX1 - STX0 - T, B_CEIL)], mat='cmu', thick=0.2,
-                         y1=B_CEIL, mat_b='cmu')
+                         y0=BASE, y1=B_CEIL, mat_b='cmu')
     z.wall(BX1, BZ0, BX1, BZ1, mat='cmu', thick=0.2, y0=BASE, y1=B_CEIL)
     z.wall(BX1, BZ1, BX0, BZ1, mat='cmu', thick=0.2, y0=BASE, y1=B_CEIL)
     z.wall(BX0, BZ1, BX0, BZ0, mat='cmu', thick=0.2, y0=BASE, y1=B_CEIL)
@@ -205,7 +205,8 @@ def stockroom(z, feats):
     z.prop('breaker_panel', (BX0 + 0.11, BASE + 1.2, 26.4), yaw=math.pi / 2, static=True)
     z.prop('bucket', (BX1 - 0.7, BASE, BZ0 + 0.7), yaw=0.6, footprint=(0.35, 0.35))
     # light: one tube in the middle (it buzzes, then goes), a bare bulb at the stair foot
-    z.light('linear', (15.6, B_CEIL - 0.03, 30.2), size=(1.5, 0.18), circuit='tube', power=30.0, state='flicker')
+    z.light('linear', (15.6, B_CEIL - 0.03, 30.2), size=(1.5, 0.18), circuit='tube', power=30.0, state='flicker',
+            ceil=B_CEIL)
     z.light('bulkhead', (STX0 - 0.8, BASE + 2.2, BZ0 + 0.1 + 0.09), size=(0.28, 0.14), dir=(0, 0, 1), circuit='bulb',
             power=12.0, mount=[STX0 - 0.8, BASE + 2.2, BZ0 + 0.1])
     # the seam: faint yellow light from inside the wall

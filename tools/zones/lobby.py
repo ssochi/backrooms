@@ -878,8 +878,11 @@ def on_wall(z, pos, normal, half, reach=8.0):
     nx, nz = normal
     tx, tz = -nz, nx
 
+    steps = max(2, int(math.ceil(2 * half / 0.08)))
+    span = [-half + 2 * half * k / steps for k in range(steps + 1)]
+
     def ok(x, zz):
-        for s in (-half, 0.0, half):
+        for s in span:
             if not solid(x + tx * s - nx * 0.07, zz + tz * s - nz * 0.07):
                 return False
             if solid(x + tx * s + nx * 0.16, zz + tz * s + nz * 0.16):

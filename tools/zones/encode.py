@@ -13,11 +13,14 @@ Encode a zone's baked lightmaps for the game.
 3. Builds the probe map (floor irradiance at 0.3 m) from the up-facing faces.
 4. Writes the lightmap section into public/zones/<zone>/zone.json.
 """
+import base64
 import json
 import math
 import os
+import struct
 import subprocess
 import sys
+import zlib
 
 import numpy as np
 from PIL import Image
@@ -40,6 +43,128 @@ def arg(name, default=None):
 def enc(a):
     s = np.log1p(np.clip(a, 0, LMAX) / A0) / K
     return np.clip(s * 255.0 + 0.5, 0, 255).astype(np.uint8)
+
+
+_EXTENTS = {}
+
+
+def prop_extent(model):
+    """a prop model's bounds (min, max) in its own frame, from its GLB (node
+    translations applied, nothing else)"""
+    if model in _EXTENTS:
+        return _EXTENTS[model]
+    p = os.path.join(ROOT, 'public', 'models', 'props', model + '.glb')
+    ext = None
+    if os.path.exists(p):
+        b = open(p, 'rb').read()
+        n = struct.unpack('<I', b[12:16])[0]
+        j = json.loads(b[20:20 + n])
+        mn, mx = [1e9] * 3, [-1e9] * 3
+        for node in j.get('nodes', []):
+            if 'mesh' not in node:
+                continue
+            t = node.get('translation', [0.0, 0.0, 0.0])
+            for pr in j['meshes'][node['mesh']]['primitives']:
+                acc = j['accessors'][pr['attributes']['POSITION']]
+                if 'min' in acc:
+                    for k in range(3):
+                        mn[k] = min(mn[k], acc['min'][k] + t[k])
+                        mx[k] = max(mx[k], acc['max'][k] + t[k])
+        if mn[0] < 1e8:
+            ext = (mn, mx)
+    _EXTENTS[model] = ext
+    return ext
+
+
+def light_under_props(zone, zj, probe, probe_y, pm, ph, pw):
+    """The probe is the baked floor light, and the floor under a sofa, a
+    counter or a rack is in its shadow: the prop's own top, lit by the room,
+    would read that shadow. Fill the cells under each static prop with the
+    light of the floor round it, in the same room (a straight line to the
+    cell crosses no wall) and on the same level."""
+    ras_p = os.path.join(ROOT, 'public', 'zones', zone, 'rasters.json')
+    if not os.path.exists(ras_p):
+        return
+    r = json.load(open(ras_p))
+    RW, RH, RPX = r['w'], r['h'], r['px']
+    move = np.frombuffer(zlib.decompress(base64.b64decode(r['move'])), np.uint8).reshape(RH, RW)
+    wrap = bool(zj.get('wrap'))
+
+    def solid(x, z):
+        c, rr = int(math.floor(x / RPX)), int(math.floor(z / RPX))
+        if wrap:
+            c, rr = c % RW, rr % RH
+        elif not (0 <= c < RW and 0 <= rr < RH):
+            return True
+        return bool(move[rr, c] & 1)
+
+    def clear(x0, z0, x1, z1, own):
+        """no wall between (x0, z0) and (x1, z1), ignoring the prop's own
+        footprint (own(x, z): inside it)"""
+        L = math.hypot(x1 - x0, z1 - z0)
+        n = max(1, int(L / (RPX * 0.75)))
+        for i in range(1, n):
+            t = i / n
+            px, pz = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t
+            if own(px, pz):
+                continue
+            if solid(px, pz):
+                return False
+        return True
+
+    recs = []
+    for pr in zj.get('props', []):
+        if not pr.get('static', True):
+            continue
+        ext = prop_extent(pr['model'])
+        if not ext:
+            continue
+        (mnx, _, mnz), (mxx, mxy, mxz) = ext
+        s = pr.get('scale', 1.0) or 1.0
+        recs.append((pr, mnx * s, mnz * s, mxx * s, mxz * s, mxy * s))
+    recs.sort(key=lambda t: -(t[3] - t[1]) * (t[4] - t[2]))
+    done = 0
+    for pr, lx0, lz0, lx1, lz1, top in recs:
+        x, y, z = pr['pos']
+        yaw = pr.get('yaw', 0.0)
+        c, sn = math.cos(yaw), math.sin(yaw)
+
+        def local(px, pz):
+            dx, dz = px - x, pz - z
+            # three.js yaw about +y: local x = (cos, -sin), local z = (sin, cos)
+            return dx * c - dz * sn, dx * sn + dz * c
+        def own(px, pz):
+            u, v = local(px, pz)
+            return lx0 - 0.2 <= u <= lx1 + 0.2 and lz0 - 0.2 <= v <= lz1 + 0.2
+        R = math.hypot(max(abs(lx0), abs(lx1)), max(abs(lz0), abs(lz1))) + 0.9
+        c0, c1 = int(math.floor((x - R) / PROBE_M)), int(math.ceil((x + R) / PROBE_M))
+        r0, r1 = int(math.floor((z - R) / PROBE_M)), int(math.ceil((z + R) / PROBE_M))
+        under, ring = [], []
+        for rr in range(r0, r1):
+            zc = (rr + 0.5) * PROBE_M
+            for cc in range(c0, c1):
+                xc = (cc + 0.5) * PROBE_M
+                u, v = local(xc, zc)
+                inside = lx0 - 0.15 <= u <= lx1 + 0.15 and lz0 - 0.15 <= v <= lz1 + 0.15
+                near = lx0 - 0.75 <= u <= lx1 + 0.75 and lz0 - 0.75 <= v <= lz1 + 0.75
+                ri, ci = rr % ph, cc % pw
+                if not wrap and not (0 <= rr < ph and 0 <= cc < pw):
+                    continue
+                if inside:
+                    under.append((ri, ci))
+                elif near and pm[ri, ci] and abs(probe_y[ri, ci] - y) < 0.6 and clear(x, z, xc, zc, own):
+                    ring.append((ri, ci))
+        if not under or len(ring) < 2:
+            continue
+        vals = np.array([probe[i, j] for i, j in ring])
+        lum = vals.mean(axis=1)
+        # the lit side of the ring (the shadow it casts is in the ring too)
+        val = vals[lum >= np.percentile(lum, 50)].mean(axis=0)
+        for i, j in under:
+            if pm[i, j] and abs(probe_y[i, j] - y) < 0.6:
+                probe[i, j] = np.maximum(probe[i, j], val)
+        done += 1
+    print(f'[encode] {zone}: light under {done} props filled from the floor round them')
 
 
 def push_pull(a, mask):
@@ -195,6 +320,7 @@ def main():
     # cells with no floor (inside walls): fill from neighbours so dynamic
     # objects next to walls do not pick up black
     pm = probe_y > -1e8
+    light_under_props(zone, zj, probe, probe_y, pm, ph, pw)
     if pm.any():
         probe = push_pull(probe, pm)
     Image.fromarray(enc(probe)).save(os.path.join(pub, 'probe.webp'), quality=95, method=6)

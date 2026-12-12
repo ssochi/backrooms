@@ -121,7 +121,9 @@ export class Materials {
         uEmFlipY: { value: 0 },
         uOpacity: { value: 1 },
         uBlend: { value: 1 },
-        uProbeOff: { value: opts.probeOff ?? 0 },
+        // (the floor-light probe read a little in front of a face: a poster
+        // on a wall, a cabinet's front, not the black inside the wall)
+        uProbeOff: { value: opts.probeOff ?? 0.25 },
       },
     });
     if (map) map.colorSpace = THREE.SRGBColorSpace;
