@@ -157,6 +157,7 @@ def build():
     rail = [back_point(u, 1.0) + Vector((0, 0.004, 0.004)) for u in [-1.04 + 2.08 * k / 16 for k in range(17)]]
     p.append(L.sweep(rail, 0.016, sides=8, mat=pl, scale_xy=(1.0, 0.8), sharp=60))
     ob = L.join(p, 'plastic_chair')
+    L.deform(ob, lambda v: Vector((v.x, v.y, max(v.z, 0.0))))     # tube end caps flat on the floor
     return {
         'objects': [ob],
         'env': 'floor',

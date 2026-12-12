@@ -12,7 +12,7 @@ Origin: floor, centre. Front (sticker) faces -Y (glTF +Z); the handle is on top.
 Nodes:
   suitcase   the case, the wraps and the knot
   rope_end   the free end of the rope (0.6 m, straight up); its origin is the TOP of the
-             rope, where the game continues it: glTF translation (0.012, 1.1035, 0)
+             rope, where the game continues it: glTF translation (0.012, 1.1085, 0)
 """
 import math
 
@@ -195,6 +195,7 @@ def build():
     p.append(A.rope([(0.004, 0.006, GRIP_Z + 0.018), (END_X, 0.002, GRIP_Z + 0.019), (END_X, 0.0, END_Z0 + 0.02)],
                     RR, rope_m, sides=6, fillet=0.006, name='hitch_out'))
     case = L.join(p, 'suitcase')
+    L.deform(case, lambda v: Vector((v.x, v.y, max(v.z, 0.0))))   # the rope pressed flat under the case
     # free end, straight up from the knot: its own node, origin at the top
     end_pts = [(END_X, 0.0, END_Z0 + END_LEN * k / 8) for k in range(9)]
     fe = A.rope(end_pts, RR, rope_m, sides=6, name='rope_end')

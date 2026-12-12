@@ -204,7 +204,7 @@ def build():
     ctrl = [cord0, cord0 + Vector((-0.012, -0.012, -0.004)), Vector((-0.122, -0.128, 0.022)),
             Vector((-0.142, -0.130, 0.0055)), Vector((-0.170, -0.100, 0.0055)), Vector((-0.172, -0.055, 0.0055)),
             Vector((-0.150, -0.030, 0.0060)), Vector((-0.128, -0.040, 0.010)), Vector((-0.112, -0.044, 0.014))]
-    pts = A.coil_path(ctrl, 0.0042, 0.0062, per_turn=5, fillet=0.02, ends=0.008)
+    pts = A.coil_path(ctrl, 0.0042, 0.0073, per_turn=5, fillet=0.02, ends=0.008)
     p.append(L.lowres(L.sweep(pts, 0.0015, sides=4, mat=cordm, sharp=80), 0.35))
     base = L.join(p, 'desk_phone')
     A.attr_to_uv(base, 'key_uv', ('phone_keys', 'phone_card'))

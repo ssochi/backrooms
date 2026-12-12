@@ -87,8 +87,12 @@ def lens(mat):
     for i in range(1, len(vs) - 1):
         for k in range(seg):
             bm.faces.new((vs[i][k], vs[i][(k + 1) % seg], vs[i + 1][(k + 1) % seg], vs[i + 1][k]))
-    bm.faces.new(vs[-1])                               # the top (hidden in the housing)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    # open at the top (the housing's flat bottom closes it): one bowl facing down, so the
+    # pipeline's per-group UV panel projects it straight from below
+    bm.normal_update()
+    if sum((f.normal.z * f.calc_area() for f in bm.faces), 0.0) > 0:
+        for f in bm.faces:
+            f.normal_flip()
     ob = L.obj_from_bm('lens', bm, mat)
     L.smooth(ob, 60.0)
     return ob
