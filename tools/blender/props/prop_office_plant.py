@@ -27,9 +27,10 @@ SOIL_Z = 0.335
 SEG = 7                         # leaf segments along the length
 
 # canes: base (x, y), top (x, y, z), radius base / top
-CANES = [((-0.050, 0.035), (-0.068, 0.050, 1.035), 0.028, 0.024),
-         ((0.066, 0.020), (0.080, 0.012, 0.770), 0.026, 0.022),
-         ((0.000, -0.066), (0.006, -0.080, 0.575), 0.024, 0.021)]
+CANES = [((-0.045, 0.032), (-0.056, 0.040, 1.150), 0.028, 0.024),
+         ((0.060, 0.018), (0.068, 0.012, 0.870), 0.026, 0.022),
+         ((0.000, -0.060), (0.004, -0.068, 0.640), 0.024, 0.021)]
+R_MAX = 0.285                   # leaves stay inside this radius (a 0.57 m spread)
 # side shoots: (cane, z below the cut, heading deg, length, leaves, seed)
 SHOOTS = [(0, 0.022, 140.0, 0.115, 30, 1), (0, 0.034, -25.0, 0.075, 26, 2), (1, 0.020, 35.0, 0.095, 28, 3),
           (1, 0.030, -120.0, 0.070, 24, 4), (2, 0.020, -75.0, 0.090, 27, 5)]
@@ -52,8 +53,17 @@ def leaf_points(base, az, pitch0, droop, length, curl=0.0):
 
 
 def add_leaf(bm, lay, lay2, base, az, pitch0, droop, length, width, age, tip, rnd, fold=0.22, twist=0.0,
-             curl=0.0, floor_z=None):
+             curl=0.0, floor_z=None, rmax=None):
     pts, dirs = leaf_points(base, az, pitch0, droop, length, curl)
+    for _ in range(12):
+        if rmax is None or max(math.hypot(p.x, p.y) for p in pts) + 0.5 * width <= rmax:
+            break
+        if pitch0 < math.radians(80):
+            pitch0 += math.radians(7)
+            droop *= 0.85
+        else:
+            length *= 0.9
+        pts, dirs = leaf_points(base, az, pitch0, droop, length, curl)
     if floor_z is not None:
         for p in pts:
             p.z = max(p.z, floor_z)
@@ -103,13 +113,13 @@ def build():
         t, s, age = lf
         tip, rnd = l2[0], l2[1]
         a_s = nb.math('ABSOLUTE', s)
-        c = nb.mix(nb.math('MINIMUM', age, 1.0, clamp=True), '#5b8f37', '#2b4f22')
-        c = nb.mix(nb.math('SUBTRACT', age, 1.0, clamp=True), c, '#b3a23c')
-        c = nb.mix(nb.math('SUBTRACT', age, 2.0, clamp=True), c, '#74552f')
+        c = nb.mix(nb.math('MINIMUM', age, 1.0, clamp=True), '#4b7d2b', '#22421a')
+        c = nb.mix(nb.math('SUBTRACT', age, 1.0, clamp=True), c, '#b39a26')
+        c = nb.mix(nb.math('SUBTRACT', age, 2.0, clamp=True), c, '#6a4722')
         # the cultivar's pale stripe down the middle (fades as the leaf yellows)
         green = nb.sub(1.0, nb.math('SUBTRACT', age, 1.2, clamp=True))
-        stripe = nb.mul(nb.mul(nb.remap(a_s, 0.30, 0.12), green), nb.remap(t, 0.0, 0.15, 0.4, 0.8))
-        c = nb.mix(stripe, c, '#a4b453')
+        stripe = nb.mul(nb.mul(nb.remap(a_s, 0.20, 0.07), green), nb.remap(t, 0.0, 0.15, 0.25, 0.6))
+        c = nb.mix(stripe, c, '#7f9a3c')
         # parallel veins and a darker margin
         vein = nb.mul(nb.remap(nb.math('ABSOLUTE', nb.sub(nb.math('FRACT', nb.mul(a_s, 9.0)), 0.5)), 0.1, 0.0), 0.12)
         c = nb.mix(vein, c, '#1d3317')
@@ -117,17 +127,17 @@ def build():
         # yellow halo then dry brown tip (tip burn), length per leaf
         tt = nb.sub(1.0, t)
         halo = nb.mul(nb.math('DIVIDE', nb.sub(nb.add(tip, 0.07), tt), 0.07, clamp=True), nb.math('GREATER_THAN', tip, 0.005))
-        c = nb.mix(nb.mul(halo, 0.8), c, '#a99c45')
+        c = nb.mix(nb.mul(halo, 0.8), c, '#a8922c')
         burn = nb.math('DIVIDE', nb.sub(tip, tt), 0.012, clamp=True)
-        c = nb.mix(burn, c, '#6d5232')
+        c = nb.mix(burn, c, '#5e4123')
         # per-leaf variation
-        return nb.mix(nb.mul(rnd, 0.25), c, '#43662b')
+        return nb.mix(nb.mul(rnd, 0.3), c, '#365a21')
 
-    leafm = L.material('plant_leaf', '#2f5a25', rough=0.42)
+    leafm = L.material('plant_leaf', '#2f5a25', rough=0.36)
     nbl = L.NB(leafm)
     base_c = leaf_colour(nbl)
-    L.wear(leafm, base=base_c, mottle=0.10, mottle_scale=25.0, grime='#22261a', cav_dist=0.08, cav_amt=0.45,
-           speckle=0.25, extra=[B.dust(0.45, scale=30.0, col='#9b9a8a', nz0=0.3, nz1=0.9)])
+    L.wear(leafm, base=base_c, mottle=0.10, mottle_scale=25.0, grime='#18200f', cav_dist=0.08, cav_amt=0.45,
+           speckle=0.2, extra=[B.dust(0.22, scale=30.0, col='#8f8e80', nz0=0.4, nz1=0.95)])
 
     def rings(nb, pos):
         # leaf-scar rings up the canes and shoots, vertical bark fissures
@@ -236,8 +246,8 @@ def build():
         h = math.radians(head)
         hd = Vector((math.cos(h), math.sin(h), 0.0))
         s0 = Vector((tp.x, tp.y, tp.z - dz)) + hd * (rc * 0.7)
-        s1 = s0 + hd * (ln * 0.55) + Vector((0, 0, ln * 0.45))
-        s2 = s1 + hd * (ln * 0.25) + Vector((0, 0, ln * 0.75))
+        s1 = s0 + hd * (ln * 0.40) + Vector((0, 0, ln * 0.60))
+        s2 = s1 + hd * (ln * 0.12) + Vector((0, 0, ln * 0.85))
         spts = [s0 - hd * 0.012, s0, s0.lerp(s1, 0.5), s1, s1.lerp(s2, 0.5), s2]
         parts.append(L.sweep(spts, 0.0125, sides=7, mat=stem, caps=True, name='shoot', sharp=60.0,
                              radius_fn=lambda t, i: 0.0125 - 0.003 * t))
@@ -251,29 +261,29 @@ def build():
             if hh > 0.84:                               # young: upright, narrow, short (still unfurling)
                 age = r.uniform(0.0, 0.25)
                 pitch0, droop = math.radians(r.uniform(68, 84)), r.uniform(0.15, 0.4)
-                length, width = r.uniform(0.13, 0.22) * (1.25 - hh * 0.4), r.uniform(0.022, 0.034)
+                length, width = r.uniform(0.11, 0.18) * (1.25 - hh * 0.4), r.uniform(0.020, 0.030)
             elif hh > 0.24:                             # mature: arching
                 age = r.uniform(0.75, 1.0)
                 pitch0 = math.radians(18 + 55 * (hh - 0.24) / 0.6 + r.uniform(-6, 6))
                 droop = r.uniform(0.7, 1.15) * (1.25 - hh * 0.5)
-                length, width = r.uniform(0.27, 0.36), r.uniform(0.050, 0.064)
+                length, width = r.uniform(0.21, 0.28), r.uniform(0.044, 0.056)
             else:                                       # old: low, drooping, yellowing / dry
                 age = 1.6 + (0.24 - hh) / 0.24 * 1.3 + r.uniform(-0.2, 0.2)
-                pitch0, droop = math.radians(r.uniform(0, 14)), r.uniform(1.0, 1.5)
-                length, width = r.uniform(0.27, 0.34), r.uniform(0.046, 0.058)
+                pitch0, droop = math.radians(r.uniform(4, 18)), r.uniform(1.1, 1.6)
+                length, width = r.uniform(0.20, 0.26), r.uniform(0.042, 0.052)
             tip = r.uniform(0.02, 0.09) if r.random() < 0.55 else 0.0
             if age > 2.0:
                 tip = max(tip, r.uniform(0.15, 0.4))
             add_leaf(lbm, lay, lay2, base, az, pitch0, droop, length, width, min(age, 3.0), tip, r.random(),
                      fold=0.25 if age < 2.0 else 0.4, twist=r.uniform(-0.6, 0.6) + (0.8 if age > 2.4 else 0.0),
-                     curl=r.uniform(-0.25, 0.25))
+                     curl=r.uniform(-0.25, 0.25), rmax=R_MAX)
         # dead leaves hanging down the cane under the rosette
         for k in range(2 if si < 3 else 1):
             az = az0 + r.uniform(0, 2 * math.pi)
             base = s0 + Vector((0, 0, r.uniform(-0.02, 0.01)))
             add_leaf(lbm, lay, lay2, base, az, math.radians(r.uniform(-75, -60)), r.uniform(-0.25, 0.1),
                      r.uniform(0.18, 0.26), r.uniform(0.024, 0.034), 3.0, 0.6, r.random(), fold=0.6,
-                     twist=r.uniform(1.0, 2.0), curl=r.uniform(-0.4, 0.4))
+                     twist=r.uniform(1.0, 2.0), curl=r.uniform(-0.4, 0.4), rmax=R_MAX)
     # fallen leaves curled on the soil
     # (from, to) inside the soil disc, clear of the canes
     for (a, b, age) in (((0.03, 0.125), (-0.13, 0.085), 2.9), ((0.13, -0.02), (0.08, -0.12), 2.6),
