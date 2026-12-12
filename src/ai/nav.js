@@ -106,6 +106,21 @@ export class Nav {
     }
   }
 
+  /** can you walk from a to b over the height raster: no step on the way
+   *  higher than a stair's (a raster pixel climbs ~0.1 m on a flight) */
+  static _ramp(grid, ax, az, bx, bz) {
+    const len = Math.hypot(bx - ax, bz - az);
+    const n = Math.max(1, Math.ceil(len / (grid.px * 0.5)));
+    let h0 = grid.heightAt(ax, az);
+    for (let s = 1; s <= n; s++) {
+      const t = s / n;
+      const h = grid.heightAt(ax + (bx - ax) * t, az + (bz - az) * t);
+      if (Math.abs(h - h0) > 0.25) return false;
+      h0 = h;
+    }
+    return true;
+  }
+
   /** where to stand in cell (i, j) and who can stand there: the cell centre,
    *  or the nearest free spot inside the cell, first for the tall one (0.3 m,
    *  dilated), else for the player (0.2 m, so cracks only it fits through
@@ -140,7 +155,9 @@ export class Nav {
       const mx = cx[k] + (cx[m] - cx[k] - (grid.wrap ? Math.round((cx[m] - cx[k]) / grid.W) * grid.W : 0));
       const mz = cz[k] + (cz[m] - cz[k] - (grid.wrap ? Math.round((cz[m] - cz[k]) / grid.D) * grid.D : 0));
       const dh = Math.abs(grid.heightAt(cx[k], cz[k]) - grid.heightAt(cx[m], cz[m]));
-      if (dh > 0.45) continue;
+      // a stair is a ramp in the height raster: walk it (points nudged off a
+      // wall can sit far apart on a steep flight); a drop is not a ramp
+      if (dh > 0.3 && !Nav._ramp(grid, cx[k], cz[k], mx, mz)) continue;
       const feM = !(bits[m] & 16), fpM = !(bits[m] & 32);
       if (fe && feM && grid.los(cx[k], cz[k], mx, mz, true)) bits[k] |= be;
       if (fp && fpM && grid.los(cx[k], cz[k], mx, mz, 'walk')) bits[k] |= bp;

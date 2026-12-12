@@ -307,7 +307,7 @@ export async function buildGalleryProps(P) {
   const ln = lv.feature('log_note');
   if (ln) {
     const sheet = P.addNote('marta_log', ln.pos[0], ln.pos[1], ln.y ?? 0.6, ln.yaw ?? 0);
-    P.interactables.push({ id: 'marta_log', note: 'marta_log', x: ln.pos[0], z: ln.pos[1], y: ln.y ?? 0.6, r: 1.7, prompt: 'read', sheet });
+    P.interactables.push({ id: 'marta_log', note: 'marta_log', x: ln.pos[0], z: ln.pos[1], y: ln.y ?? 0.6, r: 1.9, prompt: 'read', sheet });
   }
   const bf = lv.feature('battery');
   if (bf) {

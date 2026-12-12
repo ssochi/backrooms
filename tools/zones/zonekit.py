@@ -415,9 +415,9 @@ class Zone:
                 self._add_quad(cm, [(a1[0], y1, a1[1]), (b1[0], y1, b1[1]), (b2[0], y1, b2[1]), (a2[0], y1, a2[1])],
                                (0, 1, 0), 'wall', [(0, 0), (L, 0), (L, thick), (0, thick)])
         if raster:
-            # (thresholds are above the floor the wall stands on, z.vbase; floors
-            # at or below 0 keep the old absolute thresholds, so older zones are unchanged)
-            fl = max(0.0, self.vbase)
+            # (thresholds are above the floor the wall stands on, z.vbase: a
+            # lintel or a shaft over a cellar ceiling does not block walking)
+            fl = self.vbase
             blocks_sight = (y1 - y0 > 1.6 and y0 < fl + 0.5) if sight is None else sight
             if abs(dx) < 1e-6 or abs(dz) < 1e-6:
                 x0, x1 = min(a1[0], a2[0], b1[0], b2[0]), max(a1[0], a2[0], b1[0], b2[0])
@@ -481,7 +481,7 @@ class Zone:
             self.vquad(b, d, b, c, y0, y1, mat, (1, 0), tier=tier)
         if 'w' in faces:
             self.vquad(a, c, a, d, y0, y1, mat, (-1, 0), tier=tier)
-        fl = max(0.0, self.vbase)
+        fl = self.vbase
         if raster and y0 < fl + 1.0:
             self._paint(self.move, a, c, b, d, flags)
             if (y1 > fl + 1.6) if sight is None else sight:

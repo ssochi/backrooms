@@ -18,7 +18,7 @@ page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 page.on('console', (m) => {
   if (m.type() === 'error') console.log('[console.error]', m.text().slice(0, 300));
 });
-await page.goto(base + '?manual&noaudio&norender');
+await page.goto(base + '?manual&noaudio&norender' + (process.env.Q ? '&' + process.env.Q : ''));
 await page.waitForFunction(() => window.__game && window.__game.state === 'title', null, { timeout: 180000 });
 // headless pointer lock is granted and dropped at random, which pauses the game
 await page.evaluate(() => {
@@ -32,7 +32,7 @@ await page.evaluate(([lazy, fromChase, trace]) => {
   const L = g.level, S = L.size;
   const wd = (a, b) => {
     let d = b - a;
-    d -= Math.round(d / S) * S;
+    if (Number.isFinite(S)) d -= Math.round(d / S) * S;
     return d;
   };
   const keys = new Set(), hits = new Set();
@@ -43,8 +43,36 @@ await page.evaluate(([lazy, fromChase, trace]) => {
   const it = (id) => g.props.interactables.find((i) => i.id === id);
   const F = (t) => L.feature(t);
   const goals = [];
-  const lobby = !!g.lobby;
-  if (lobby) {
+  const gallery = g.level.id === 'gallery';
+  const lobby = !!g.lobby || gallery;
+  if (gallery) {
+    // under the writing room: the switch, the tape, up the stair, her notes
+    // and battery, the FIRE EXIT, up the fire stair, through the top door,
+    // the yellow rooms (the chair, the hunt), the split at the far end
+    const sw = it('switch_rec');
+    goals.push({ name: 'switch', x: sw.x, z: sw.z, interact: 'switch_rec', reach: 0.6 });
+    const rec = it('recorder');
+    goals.push({ name: 'recorder', x: rec.x + 0.7, z: rec.z, interact: 'recorder', reach: 0.6 });
+    const st = L.layout.features.find((f) => f.type === 'stair' && f.id === 'cellar');
+    goals.push({ name: 'stair_foot', x: st.bottom[0], z: st.bottom[1], reach: 0.5 });
+    goals.push({ name: 'stair_top', x: st.top[0] + 0.4, z: st.top[1], reach: 0.6 });
+    const ln = it('marta_log');
+    goals.push({ name: 'log', x: ln.x + 0.7, z: ln.z, interact: 'marta_log', reach: 0.9 });
+    const bt = it('battery');
+    goals.push({ name: 'battery', x: bt.x + 0.5, z: bt.z - 0.5, interact: 'battery', reach: 0.9 });
+    const ge = it('door_gexit');
+    goals.push({ name: 'fire_exit', x: ge.x, z: ge.z - 0.2, interact: 'door_gexit', reach: 0.6 });
+    const fs = L.layout.features.find((f) => f.type === 'stair' && f.id === 'fire_up');
+    goals.push({ name: 'fire_stair_foot', x: fs.bottom[0], z: fs.bottom[1] + 0.8, reach: 0.6 });
+    goals.push({ name: 'fire_stair_top', x: fs.top[0] - 0.3, z: fs.top[1], reach: 0.6 });
+    const gt = it('door_gtop');
+    goals.push({ name: 'top_door', x: gt.x - 0.2, z: gt.z, interact: 'door_gtop', reach: 0.6 });
+    const route = F('yellow_route').points;
+    for (let i = 0; i < route.length; i++) goals.push({ name: 'y' + i, x: route[i][0], z: route[i][1], reach: 1.0 });
+    const gp = F('gap');
+    goals.push({ name: 'split_out', x: gp.pos[0] + 0.9, z: gp.pos[1], reach: 0.4 });
+    goals.push({ name: 'split_in', x: gp.pos[0] - 0.6, z: gp.pos[1], reach: 0.3, exit: true });
+  } else if (lobby) {
     // the rebuilt Level 0: camp -> the line -> the cut -> the cord to the TV
     // -> Dan's way through the dark rooms -> the crack -> the door
     const camp = it('camp_note');

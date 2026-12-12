@@ -255,7 +255,7 @@ export class GalleryChapter extends Chapter1 {
       }
     }
     // a while after the chair it comes looking; it hunts by sound
-    if (F.thrown && !F.hunt && this.t - this.throwT > 24 && e.state === 'hidden' && !this.holdT) {
+    if (F.thrown && !F.hunt && this.t - this.throwT > 14 && e.state === 'hidden' && !this.holdT) {
       const spot = this._spotOutOfSight(14, 22);
       if (spot) {
         F.hunt = true;

@@ -441,8 +441,10 @@ def gallery(z, feats):
     prop(z, 'sleeping_mat', ax0 + 1.0, 0.0, az0 + 3.2, math.pi / 2 + 0.1)
     prop(z, 'flight_case', ax0 + 2.3, 0.0, az0 + 1.0, 0.35, (0.7, 0.5))
     prop(z, 'rope_spool', ax0 + 2.8, 0.0, az0 + 4.9, 1.2, (0.4, 0.4))
-    feats.append(('log_note', dict(pos=[ax0 + 2.3, az0 + 1.0], y=0.62, yaw=0.5)))
-    feats.append(('battery', dict(pos=[ax0 + 2.55, az0 + 1.15], y=0.62)))
+    # her notebook open on the mat where she slept; the battery on the case
+    # ("1 battery on the case"), well apart so you pick up the one you aim at
+    feats.append(('log_note', dict(pos=[ax0 + 1.05, az0 + 2.35], y=0.055, yaw=0.3)))
+    feats.append(('battery', dict(pos=[ax0 + 2.38, az0 + 1.02], y=0.252)))
     feats.append(('wall_map', dict(id='gallery', pos=[ax0 + h, (az0 + az1) / 2], normal=[1, 0], y=1.55, w=2.2, h=1.5,
                                    seed=rng.randrange(1 << 20))))
     feats.append(('gallery_camp', dict(pos=[ax0 + 1.8, (az0 + az1) / 2], id='gallery')))
