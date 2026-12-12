@@ -14,6 +14,7 @@ The file has two halves:
     python3 tools/blender/props/props_lib_a4.py keypad OUT.jpg        # desk phone key legends
     python3 tools/blender/props/props_lib_a4.py house_number OUT.jpg  # facade number plate
     python3 tools/blender/props/props_lib_a4.py board_ghost OUT.jpg   # whiteboard ghosting
+    python3 tools/blender/props/props_lib_a4.py mailbox_number OUT.jpg  # stick-on digits
 
   keypad (960 x 448): 6 x 4 cells of 160 x 112 px (cell k: column k % 6, row k // 6 from
     the top), one per key top: 1-9 * 0 # with the old letter groups, HOLD XFER CONF RDL,
@@ -23,6 +24,7 @@ The file has two halves:
     ghosts of old wiped writing (faint words, boxes, arrows, eraser swirls, residue in the
     corners). Stored upside down (row 0 = the board's top), because the board's UVs are
     flipped so that three.js sees v going up (see whiteboard).
+  mailbox_number (512 x 192): four stick-on gold digit tiles 1 4 2 6, 128 px each.
 
 * Blender helpers (imported by the builders): materials (plastics, galvanised steel,
   weathered pine, twisted rope), the scaffold board shared by plank and plank_snap, rope
@@ -225,7 +227,53 @@ def board_ghost(path, W=1024, H=675, seed=31):
     Image.fromarray(img[::-1]).save(path, quality=92)
 
 
-ART = {'keypad': keypad, 'house_number': house_number, 'board_ghost': board_ghost}
+def mailbox_number(path):
+    """four stick-on reflective digit tiles, 128 x 192 px each, left to right 1 4 2 6
+    (gold foil, black digit and border; sun-faded, scratched, a corner lifting on each)"""
+    from PIL import Image, ImageDraw, ImageFilter
+    import numpy as np
+    S = 2
+    TW, TH = 128 * S, 192 * S
+    im = Image.new('RGB', (TW * 4, TH), (38, 36, 33))
+    dr = ImageDraw.Draw(im)
+    f = _font(FONT_B, int(TH * 0.70))
+    for k, d in enumerate('1426'):
+        x0 = k * TW
+        dr.rectangle([x0 + 2 * S, 2 * S, x0 + TW - 3 * S, TH - 3 * S], fill=(198, 162, 66))
+        dr.rectangle([x0 + 9 * S, 9 * S, x0 + TW - 10 * S, TH - 10 * S], outline=(28, 26, 22), width=4 * S)
+        dr.text((x0 + TW // 2, TH // 2 + 6 * S), d, font=f, fill=(26, 24, 21), anchor='mm')
+    im = im.filter(ImageFilter.GaussianBlur(0.6 * S)).resize((TW * 4 // S, TH // S), Image.LANCZOS)
+    a = np.asarray(im).astype(np.float32)
+    H, W = a.shape[:2]
+    rng = np.random.default_rng(11)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    gold = (a[..., 0] - a[..., 2]) > 60
+    # sun fade (stronger at the top), grime from below, fine noise
+    fade = 0.25 + 0.2 * (1.0 - yy / H)
+    a = np.where(gold[..., None], a * (1 - fade[..., None]) + np.array([182, 166, 128]) * fade[..., None], a)
+    a *= (1.0 - 0.18 * (yy / H) ** 3)[..., None]
+    a += rng.normal(0, 5, (H, W))[..., None]
+    # scratches
+    for _ in range(26):
+        x, y = rng.uniform(0, W), rng.uniform(0, H)
+        ang, ln = rng.uniform(-0.6, 0.6), rng.uniform(6, 30)
+        for t in np.linspace(0, ln, int(ln * 2)):
+            px, py = int(x + t * math.cos(ang)), int(y + t * math.sin(ang))
+            if 0 <= px < W and 0 <= py < H:
+                a[py, px] = a[py, px] * 0.6 + 0.4 * np.array([210, 200, 170])
+    # a lifted corner per tile: the box's dark paint shows, with a pale curled edge
+    for k in range(4):
+        cx = k * 128 + (1 if k % 2 else 126)
+        cy = 190 if k != 2 else 1
+        r = rng.uniform(12, 18)
+        d = np.abs(xx - cx) + np.abs(yy - cy)
+        inside = (xx >= k * 128) & (xx < k * 128 + 128)
+        a[(d < r) & inside] = np.array([38, 36, 33])
+        a[(d >= r) & (d < r + 2.5) & inside] = np.array([215, 205, 170])
+    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(path, quality=93)
+
+
+ART = {'keypad': keypad, 'house_number': house_number, 'board_ghost': board_ghost, 'mailbox_number': mailbox_number}
 
 if __name__ == '__main__':
     ART[sys.argv[1]](sys.argv[2])

@@ -69,6 +69,7 @@ NUM_W, NUM_H = 0.28, 0.112
 PIPE_Y = 0.15                  # downpipe (left side wall)
 LAP = 0.02                     # the siding runs this far on behind the trim round the openings
 BACK_Y = (0.045, 0.065)        # dark backing behind the siding (safety net for any slit)
+WELL_Y = 0.19                  # back of the dark wells behind the windows (curtains at ~0.14)
 
 
 def zu(x):
@@ -124,7 +125,7 @@ def siding(mat):
             xa0, xb0 = -xm, xm
         # split the row at the openings' sides; over each piece keep what is outside them
         # (a row that only reaches into an opening keeps its part below / above it)
-        xs = sorted({xa0, xb0} | {c for o in ops for c in o[:2] if xa0 < c < xb0})
+        xs = sorted({xa0, xb0} | {c for o in ops if o[3] > zb and o[2] < zt for c in o[:2] if xa0 < c < xb0})
         for xa, xb in zip(xs[:-1], xs[1:]):
             xc = (xa + xb) / 2
             keep = [(zb, zt)]
@@ -190,7 +191,13 @@ def backing(mat):
     cutter = L.join(holes, 'back_holes')
     A.boolean(ob, cutter, 'DIFFERENCE', transfer=True, sharp=30.0)
     bpy.data.objects.remove(cutter, do_unlink=True)
-    return ob
+    # behind each window a dark well (open to the front) round the curtains, so no line of
+    # sight through the glass gets past them
+    parts = [ob]
+    for (x0, x1, z0, z1, _) in WINDOWS:
+        parts.append(L.open_box(x0 + 0.005, x1 - 0.005, BACK_Y[1] - 0.005, WELL_Y, z0 - 0.03, z1 - 0.005, mat,
+                                open_face='FRONT'))
+    return L.join(parts, 'backing')
 
 
 def rect_frame(x0, x1, z0, z1, ya, yb, wt, mat, wb=None):
