@@ -129,8 +129,11 @@ def build():
                           seg=1))
     p.append(L.box_mm(-0.07, 0.07, -HB - 0.04, -HB + 0.005, z0 - 0.03, z0, dark, bev=0.003, seg=1))
     # ------------------------------------------------------------------ bottle and the water in it
-    p.append(L.lathe(bottle_profile(), segs=28, mat=glass, sharp=60))
-    p.append(L.lathe(water_profile(), segs=28, mat=water, sharp=60))
+    # each as a front and a back half-shell: the pipeline's flat-colour UV panels are made per
+    # connected group from its average normal, which a closed shell does not have
+    for prof, mat in ((bottle_profile(), glass), (water_profile(), water)):
+        for a0 in (math.pi, 0.0):
+            p.append(L.lathe(prof, segs=14, mat=mat, sharp=60, arc=(a0, a0 + math.pi)))
     # ------------------------------------------------------------------ cup dispenser on the right side
     tx, ty, tz0, tz1, tr = TUBE
     ri = tr - 0.003
