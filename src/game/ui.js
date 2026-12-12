@@ -8,7 +8,7 @@ export class UI {
   constructor() {
     this.lang = detectLang();
     this.frame = $('frame');
-    this.screens = ['boot', 'title', 'pause', 'settings', 'credits', 'note', 'card'];
+    this.screens = ['boot', 'title', 'pause', 'settings', 'credits', 'note', 'card', 'levels'];
     this.settings = this._loadSettings();
     this._osdTimers = {};
     this.hintT = 0;

@@ -58,6 +58,17 @@
         font-size: calc(var(--vh) * 0.062);
         text-align: right;
       }
+      /* a zone loading in the background: so a wait at a door is not taken for a hang */
+      #loading {
+        right: 6.5%;
+        top: 15%;
+        font-size: calc(var(--vh) * 0.042);
+        text-align: right;
+        display: none;
+      }
+      #loading.on {
+        display: block;
+      }
       #osd-center {
         left: 0;
         right: 0;
@@ -305,6 +316,7 @@
     <div id="frame">
       <div id="osd-tl" class="osd"></div>
       <div id="osd-tr" class="osd"></div>
+      <div id="loading" class="osd"></div>
       <div id="osd-center" class="osd"></div>
       <div id="hint" class="osd"></div>
       <div id="prompt" class="osd"></div>
@@ -321,6 +333,7 @@
       <div class="big-title osd" id="t-title">BACKROOMS</div>
       <div class="sub-title osd" id="t-sub">LOST TAPE</div>
       <div class="menu">
+        <button id="b-continue" style="display: none"></button>
         <button id="b-play">▶ PLAY TAPE</button>
         <button id="b-lang">LANGUAGE</button>
         <button id="b-settings">SETTINGS</button>
@@ -328,6 +341,11 @@
       </div>
       <div class="small" id="t-controls"></div>
       <div class="small" id="t-warn"></div>
+    </div>
+
+    <div id="levels" class="screen">
+      <div class="sub-title osd" id="l-title">SELECT A PLACE</div>
+      <div class="menu" id="levels-menu"></div>
     </div>
 
     <div id="pause" class="screen">

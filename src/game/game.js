@@ -28,6 +28,9 @@ import { clamp } from '../core/util.js';
 /** the haze's colour in the lit yellow rooms (zones may tint their own) */
 const FOG_TINT = [0.42, 0.38, 0.22];
 
+// the places of the tape, in order (the save and the test menu)
+const PLACES = ['store', 'lobby', 'a2', 'gallery', 'house', 'pits', 'copy'];
+
 export class Game {
   constructor() {
     this.canvas = document.getElementById('view');
@@ -126,6 +129,7 @@ export class Game {
     const q = new URLSearchParams(location.search);
     const zoneId = q.get('zone') || 'store';
     this.startZone = zoneId;
+    this.urlZone = zoneId;
     // the stair at the end of Level 0 goes on down to A2 (?noa2: the tape
     // ends at its door, as it did before A2 was built)
     this.devA2 = !q.has('noa2');
@@ -199,8 +203,28 @@ export class Game {
 
   _wireMenus() {
     const $ = (id) => document.getElementById(id);
-    $('b-play').onclick = () => this.startGame();
-    $('b-lang').onclick = () => this.ui.setLang(this.ui.lang === 'zh' ? 'en' : 'zh');
+    // PLAY starts the tape where the page says (the store); CONTINUE at the
+    // start of the last place you reached
+    $('b-play').onclick = () => {
+      this.startZone = this.urlZone || 'store';
+      this.startGame();
+    };
+    $('b-continue').onclick = () => {
+      const z = this._savedZone();
+      if (!z) return;
+      this.startZone = z;
+      this.startGame();
+    };
+    $('b-lang').onclick = () => {
+      this.ui.setLang(this.ui.lang === 'zh' ? 'en' : 'zh');
+      this._refreshContinue();
+    };
+    // the continue button follows the save whenever the title comes up
+    const show0 = this.ui.show.bind(this.ui);
+    this.ui.show = (name) => {
+      show0(name);
+      if (name === 'title') this._refreshContinue();
+    };
     $('b-settings').onclick = () => {
       this._settingsBack = 'title';
       this.ui.show('settings');
@@ -235,7 +259,17 @@ export class Game {
     const cur = this.ui.current;
     if (this.state !== 'play') {
       // Esc backs out of the title's sub-screens
-      if (e.code === 'Escape' && !e.repeat && this.state === 'title' && (cur === 'credits' || cur === 'settings')) this.ui.show('title');
+      if (e.code === 'Escape' && !e.repeat && this.state === 'title' && (cur === 'credits' || cur === 'settings' || cur === 'levels')) this.ui.show('title');
+      // for testing: E five times on the title opens the place select
+      if (e.code === 'KeyE' && !e.repeat && this.state === 'title' && cur === 'title') {
+        const now = performance.now();
+        this._eTaps = (this._eTaps || []).filter((t) => now - t < 3000);
+        this._eTaps.push(now);
+        if (this._eTaps.length >= 5) {
+          this._eTaps = [];
+          this._showLevels();
+        }
+      }
       return;
     }
     if (this.modal) {
@@ -275,6 +309,75 @@ export class Game {
   _scrollNote(dy) {
     const paper = document.querySelector('#note .paper');
     if (paper) paper.scrollTop += dy;
+  }
+
+  /** the test menu: start the tape at the top of any place */
+  _showLevels() {
+    const $ = (id) => document.getElementById(id);
+    const s = this.ui.s;
+    $('l-title').textContent = s.levels;
+    const menu = $('levels-menu');
+    menu.textContent = '';
+    for (const id of PLACES) {
+      const b = document.createElement('button');
+      b.textContent = '▶ ' + ((s.places && s.places[id]) || id);
+      b.onclick = () => {
+        this.startZone = id;
+        this.startGame();
+      };
+      menu.appendChild(b);
+    }
+    const back = document.createElement('button');
+    back.textContent = '◀ ' + s.levelsBack;
+    back.onclick = () => this.ui.show('title');
+    menu.appendChild(back);
+    this.ui.show('levels');
+  }
+
+  /** the save: the last place reached (a run continues from its start) */
+  _savedZone() {
+    try {
+      const v = JSON.parse(localStorage.getItem('br_save') || 'null');
+      return v && PLACES.includes(v.zone) ? v.zone : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  _save(id) {
+    this._saveId = id;
+    if (!PLACES.includes(id)) return;
+    try {
+      localStorage.setItem('br_save', JSON.stringify({ zone: id }));
+    } catch (e) {
+      /* storage refused: the tape just starts from the top */
+    }
+  }
+
+  _refreshContinue() {
+    const b = document.getElementById('b-continue');
+    if (!b) return;
+    const z = this._savedZone();
+    const s = this.ui.s;
+    b.style.display = z && z !== 'store' ? '' : 'none';
+    if (z) b.textContent = '▶ ' + s.cont + ' · ' + ((s.places && s.places[z]) || z);
+  }
+
+  /** a zone loading in the background: a corner label, so a door that waits
+   *  for it does not look like a hang */
+  _loadingLabel(now) {
+    const nx = this.world && this.world.next;
+    const on = this.state === 'play' && !!nx && !nx.done && !nx.error && performance.now() - nx.t0 > 800;
+    const el = this._loadingEl || (this._loadingEl = document.getElementById('loading'));
+    if (!el) return;
+    if (on !== this._loadingOn) {
+      this._loadingOn = on;
+      el.classList.toggle('on', on);
+    }
+    if (on) {
+      const txt = this.ui.s.loading + '.'.repeat(1 + (Math.floor(now / 450) % 3));
+      if (el.textContent !== txt) el.textContent = txt;
+    }
   }
 
   showTitle() {
@@ -628,9 +731,11 @@ export class Game {
     const dt = Math.min(0.05, Math.max(0.001, (now - this.last) / 1000));
     this.last = now;
     this.time += dt;
+    this._loadingLabel(now);
     if (this.state === 'play' && !this.paused && !this.modal) {
       const p = this.player;
       this.chapter.update(dt);
+      if (this.level.id !== this._saveId) this._save(this.level.id);
       const reader = this.reader;
       if (reader.active) {
         // the page takes the mouse; E puts it back down
