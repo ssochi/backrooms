@@ -53,6 +53,16 @@ export const KITS = {
   paver: { variant: 'generic', albedo: 'textures/paver_albedo.jpg', normal: 'textures/paver_normal.jpg', tile: 1.2, grime: 0.45 },
   // an overcast sky: self-lit, no texture (seen through a courtyard's roof opening)
   sky: { variant: 'generic', tint: [0, 0, 0], emit: [2.9, 3.0, 3.2] },
+  // the house (A3): beige plaster over a white skirting, beige carpet, the
+  // pale corridor behind the keyhole door
+  wall_beige: { variant: 'wall', albedo: 'textures/white_wall_albedo.jpg', tile: 2.4, tint: [0.95, 0.85, 0.68], base: [0.84, 0.83, 0.8], baseH: 0.1 },
+  carpet_beige: { variant: 'floor', albedo: 'textures/l0_carpet_albedo.jpg', normal: 'textures/l0_carpet_normal.jpg', tile: 1.6, tint: [0.98, 0.84, 0.62] },
+  wall_pale: { variant: 'wall', albedo: 'textures/white_wall_albedo.jpg', tile: 2.4, tint: [0.93, 0.93, 0.9], base: [0.4, 0.28, 0.19], baseH: 0.08 },
+  // the pool: glazed tiles; the basin walls carry a scum line at the water
+  pool_wall: { variant: 'wall', albedo: 'textures/pool_tile_albedo.jpg', normal: 'textures/pool_tile_normal.jpg', tile: 1.2, damp: [0, 0.75, 1.15] },
+  pool_tile: { variant: 'generic', albedo: 'textures/pool_tile_albedo.jpg', normal: 'textures/pool_tile_normal.jpg', tile: 1.2, grime: 0.35 },
+  deck_tile: { variant: 'generic', albedo: 'textures/pool_tile_albedo.jpg', normal: 'textures/pool_tile_normal.jpg', tile: 1.2, tint: [0.84, 0.88, 0.88], grime: 0.6 },
+  pool_floor: { variant: 'generic', albedo: 'textures/pool_tile_albedo.jpg', normal: 'textures/pool_tile_normal.jpg', tile: 1.2, tint: [0.62, 0.7, 0.62], grime: 0.8 },
 };
 
 /** sRGB 0-255 -> linear 0-1 */

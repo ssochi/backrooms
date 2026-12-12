@@ -138,9 +138,11 @@ export class AudioEngine {
     await Promise.all(jobs);
   }
 
-  _pick(id, variant) {
+  _pick(id, variant, file) {
     const list = this.buffers.get(id);
     if (!list || !list.length) return null;
+    // one exact recording (variants decode in any order, so not by index)
+    if (file) return list.find((b) => b._meta && b._meta.file === file) || null;
     if (variant !== undefined) return list[variant % list.length];
     // avoid immediate repeats
     let i = Math.floor(Math.random() * list.length);
@@ -152,7 +154,7 @@ export class AudioEngine {
   /** non-positional one-shot (heard by the mic) */
   play(id, opts = {}) {
     if (!this.enabled) return null;
-    const buf = this._pick(id, opts.variant);
+    const buf = this._pick(id, opts.variant, opts.file);
     if (!buf) return null;
     const c = this.ctx;
     const src = c.createBufferSource();
@@ -175,7 +177,7 @@ export class AudioEngine {
   /** positional one-shot at map coordinates (wrap-aware) */
   play3D(id, x, y, z, opts = {}) {
     if (!this.enabled) return null;
-    const buf = this._pick(id, opts.variant);
+    const buf = this._pick(id, opts.variant, opts.file);
     if (!buf) return null;
     const c = this.ctx;
     const src = c.createBufferSource();
@@ -244,7 +246,7 @@ export class AudioEngine {
   loop(name, id, opts = {}) {
     if (!this.enabled) return null;
     if (this.loops.has(name)) return this.loops.get(name);
-    const buf = this._pick(id, opts.variant);
+    const buf = this._pick(id, opts.variant, opts.file);
     if (!buf) return null;
     const c = this.ctx;
     const src = c.createBufferSource();

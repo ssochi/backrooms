@@ -844,3 +844,495 @@ ceiling tile); the Note of each such entry says so.
 - Note: Renovation work in the apartment upstairs (X/Y stereo, Zoom H5); the excerpt is one object dropped on the floor.
 - Used for:
   - `amb/thud_far_4` (sound id `thud_far`): trimmed to 8.117-8.72 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +19.41 dB)
+
+
+## Lower rooms, house and pool (Tape 1 v2)
+
+Every file below is an edited excerpt of a real recording downloaded from [Freesound](https://freesound.org)
+(the HQ MP3 preview of each sound). Nothing was synthesized or generated. The license of each recording was
+checked on its own Freesound page. Editing used ffmpeg only: trim, resample to 44.1 kHz (where the preview
+was 48 kHz), mono (average of both channels, or the single channel of a mono preview), 10 ms linear fade-in
+and 50-80 ms linear fade-out on one-shots, a crossfade of the excerpt's end into its start for the two loops
+(no fades on loops), linear gain so that the decoded MP3 peaks at -6 dBFS (within 0.2 dB; for a few files the
+gain was trimmed after a first encode because MP3 coding moved the peak, and the gain listed is the one
+applied), MP3 encode (LAME VBR `-q:a 3`). No EQ, reverb, pitch shift, time stretch, noise reduction,
+compression/limiting or other effects were added. Excerpt times are positions in the preview as decoded by
+ffmpeg. Some recordings are stand-ins for the exact thing a sound id names (for example bathroom tiles for
+a pool deck, or a sow for a horse); the Note of each such entry says so.
+
+### Public domain (CC0 1.0)
+
+#### "Footsteps Walking On Wooden Floor Medium Pace.wav" by ralph.whitehead
+
+- Source: https://freesound.org/people/ralph.whitehead/sounds/565716/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Walking at a medium pace on a wooden floor (the type of wood is not stated), recorded with a Sennheiser MKH 416 into a Tascam DR-100 MKII. The steps are close and dry over a very quiet background. Each excerpt is one step (heel and toe). Both channels of the preview are identical.
+- Used for:
+  - `player/step_wood_walk_1` (sound id `step_wood_walk`): trimmed to 2.0596-2.4796 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +6.26 dB)
+  - `player/step_wood_walk_2` (sound id `step_wood_walk`): trimmed to 3.8706-4.2906 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +7.00 dB)
+  - `player/step_wood_walk_3` (sound id `step_wood_walk`): trimmed to 5.1066-5.5266 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +4.44 dB)
+  - `player/step_wood_walk_4` (sound id `step_wood_walk`): trimmed to 13.5976-14.0176 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +6.54 dB)
+  - `player/step_wood_walk_5` (sound id `step_wood_walk`): trimmed to 22.3126-22.7326 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +5.30 dB)
+  - `player/step_wood_walk_6` (sound id `step_wood_walk`): trimmed to 25.3886-25.8086 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +6.44 dB)
+  - `player/step_wood_walk_7` (sound id `step_wood_walk`): trimmed to 27.9246-28.3446 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +5.93 dB)
+  - `player/step_wood_walk_8` (sound id `step_wood_walk`): trimmed to 42.8796-43.2996 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +6.44 dB)
+
+#### "Footsteps Running On Wooden Floor Fast Pace.wav" by ralph.whitehead
+
+- Source: https://freesound.org/people/ralph.whitehead/sounds/565713/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Running at a fast pace on the same wooden floor, with the same microphone and recorder. Each excerpt is one running step.
+- Used for:
+  - `player/step_wood_run_1` (sound id `step_wood_run`): trimmed to 4.3296-4.6296 s; 10 ms fade-in / 50 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +5.62 dB)
+  - `player/step_wood_run_2` (sound id `step_wood_run`): trimmed to 6.2086-6.5086 s; 10 ms fade-in / 50 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +7.73 dB)
+  - `player/step_wood_run_3` (sound id `step_wood_run`): trimmed to 8.4907-8.7907 s; 10 ms fade-in / 50 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +6.38 dB)
+  - `player/step_wood_run_4` (sound id `step_wood_run`): trimmed to 11.5256-11.8256 s; 10 ms fade-in / 50 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +6.39 dB)
+  - `player/step_wood_run_5` (sound id `step_wood_run`): trimmed to 13.8996-14.1996 s; 10 ms fade-in / 50 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +2.17 dB)
+  - `player/step_wood_run_6` (sound id `step_wood_run`): trimmed to 15.0716-15.3716 s; 10 ms fade-in / 50 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +3.27 dB)
+
+#### "basement-stairs.aif" by alienistcog
+
+- Source: https://freesound.org/people/alienistcog/sounds/125292/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: The author walking and then running up and down creaky wooden basement stairs, with the microphone on a stand a few feet from the middle of the stairwell. Each excerpt is one step on the stairs. The preview's left channel clips for a moment in the running part (around 61 s), which is not used; the excerpts peak at -9 to -18.5 dBFS.
+- Used for:
+  - `player/step_wood_stair_1` (sound id `step_wood_stair`): trimmed to 4.6476-5.0676 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono; peak normalized to -6 dBFS (gain +12.67 dB)
+  - `player/step_wood_stair_2` (sound id `step_wood_stair`): trimmed to 5.9147-6.3647 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono; peak normalized to -6 dBFS (gain +8.82 dB)
+  - `player/step_wood_stair_3` (sound id `step_wood_stair`): trimmed to 49.8237-50.2737 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono; peak normalized to -6 dBFS (gain +3.06 dB)
+  - `player/step_wood_stair_4` (sound id `step_wood_stair`): trimmed to 52.0165-52.4665 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono; peak normalized to -6 dBFS (gain +4.85 dB)
+  - `player/step_wood_stair_5` (sound id `step_wood_stair`): trimmed to 53.7176-54.1676 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono; peak normalized to -6 dBFS (gain +11.57 dB)
+
+#### "ceramic_16a_trekkingshoes_walk.wav" by sturmankin
+
+- Source: https://freesound.org/people/sturmankin/sounds/272151/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Walking on ceramic tiles in trekking shoes, recorded with a Zoom H2 in a bathroom of a house and normalized by the author (same recordist and shoes as the existing concrete steps). Stand-in: a small, dry tiled room, not a big, wet pool deck. No usable CC0 recording of shoe steps on a pool deck was found.
+- Used for:
+  - `player/step_tile_walk_1` (sound id `step_tile_walk`): trimmed to 2.0666-2.5166 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain +3.79 dB)
+  - `player/step_tile_walk_2` (sound id `step_tile_walk`): trimmed to 4.6566-5.1066 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain +4.51 dB)
+  - `player/step_tile_walk_3` (sound id `step_tile_walk`): trimmed to 7.0176-7.4676 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain +3.12 dB)
+  - `player/step_tile_walk_4` (sound id `step_tile_walk`): trimmed to 12.4846-12.9346 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain +6.48 dB)
+  - `player/step_tile_walk_5` (sound id `step_tile_walk`): trimmed to 17.1606-17.6106 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain +3.56 dB)
+  - `player/step_tile_walk_6` (sound id `step_tile_walk`): trimmed to 22.6056-23.0556 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain +3.29 dB)
+
+#### "ceramic_16c_trekkingshoes_run.wav" by sturmankin
+
+- Source: https://freesound.org/people/sturmankin/sounds/272122/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Running on ceramic tiles in trekking shoes (same recordist, room and recorder as the walk). Stand-in for steps on a pool deck, as above.
+- Used for:
+  - `player/step_tile_run_1` (sound id `step_tile_run`): trimmed to 3.1547-3.4547 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain -0.56 dB)
+  - `player/step_tile_run_2` (sound id `step_tile_run`): trimmed to 5.1206-5.4206 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain -0.72 dB)
+  - `player/step_tile_run_3` (sound id `step_tile_run`): trimmed to 8.6157-8.9157 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain +1.73 dB)
+  - `player/step_tile_run_4` (sound id `step_tile_run`): trimmed to 15.5247-15.8047 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain +1.96 dB)
+
+#### "Wading in Shallow Water.wav" by ryansitz
+
+- Source: https://freesound.org/people/ryansitz/sounds/342932/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Wading through shallow water, lifting the feet out and putting them back in (Zoom H4n with a directional microphone; the author suggests a beach or wetland). Each excerpt is one step. Stand-in: shallow water, not specifically shin-deep water indoors. The preview reaches full scale at 0.26 s, a part not used; the excerpts peak at -2.6 to -8.9 dBFS.
+- Used for:
+  - `player/step_water_wade_1` (sound id `step_water_wade`): trimmed to 12.4186-13.22 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain -3.44 dB)
+  - `player/step_water_wade_2` (sound id `step_water_wade`): trimmed to 13.466-14.255 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +2.93 dB)
+  - `player/step_water_wade_3` (sound id `step_water_wade`): trimmed to 16.5906-17.42 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +0.97 dB)
+  - `player/step_water_wade_4` (sound id `step_water_wade`): trimmed to 18.8736-19.4 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain -0.59 dB)
+  - `player/step_water_wade_5` (sound id `step_water_wade`): trimmed to 24.2716-24.86 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain -1.55 dB)
+
+#### "Pull Chain Light Switch on/off (variations)" by ericnorcross81
+
+- Source: https://freesound.org/people/ericnorcross81/sounds/573222/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: A pull-chain light switch pulled on and off, recorded in the basement of a New York City apartment building (on-board X-Y microphone of a Zoom H4n Pro). Each excerpt is one pull: the switch click and the chain's release. The loudest pulls (around 22, 25.5 and 32.8 s) reach full scale in the preview and were not used.
+- Used for:
+  - `misc/light_pull_1` (sound id `light_pull`): trimmed to 16.657-17.322 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +0.91 dB)
+  - `misc/light_pull_2` (sound id `light_pull`): trimmed to 35.045-35.766 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +0.59 dB)
+  - `misc/light_pull_3` (sound id `light_pull`): trimmed to 48.4746-49.0946 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +1.51 dB)
+
+#### "light switch wall on off various.flac" by kyles
+
+- Source: https://freesound.org/people/kyles/sounds/455797/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: A wall toggle light switch flipped on and off. Each excerpt is one flip.
+- Used for:
+  - `misc/light_switch_1` (sound id `light_switch`): trimmed to 2.2496-2.5496 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +2.14 dB)
+  - `misc/light_switch_2` (sound id `light_switch`): trimmed to 9.8586-10.1586 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +0.30 dB)
+  - `misc/light_switch_3` (sound id `light_switch`): trimmed to 19.2286-19.5286 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain -1.82 dB)
+
+#### "tape cassette machine Marantz pmd-222 play stop.wav" by AviZiv
+
+- Source: https://freesound.org/people/AviZiv/sounds/504509/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Play and stop buttons of a Marantz PMD-222 portable cassette recorder (Line Audio CM3 microphone into an RME Fireface UFX; 96 kHz/24-bit original). Each excerpt is one button press with its mechanism clunk.
+- Used for:
+  - `misc/cassette_button_1` (sound id `cassette_button`): trimmed to 6.146-6.842 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain +13.74 dB)
+  - `misc/cassette_button_2` (sound id `cassette_button`): trimmed to 9.443-9.963 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain +2.95 dB)
+  - `misc/cassette_button_4` (sound id `cassette_button`): trimmed to 3.578-4.098 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain +2.30 dB)
+
+#### "tape cassette machine Marantz pmd-222 insert eject.wav" by AviZiv
+
+- Source: https://freesound.org/people/AviZiv/sounds/504510/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Cassette insert and eject on the same Marantz PMD-222. The excerpt is one eject press.
+- Used for:
+  - `misc/cassette_button_3` (sound id `cassette_button`): trimmed to 5.955-6.575 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain +4.36 dB)
+
+#### "Angel Fly Fish Reel Slow Wind_2.wav" by paulprit
+
+- Source: https://freesound.org/people/paulprit/sounds/507077/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: A Hardy Angel fly-fishing reel winding in line slowly (ratchet clicks). The excerpt starts with the wind and is faded out while the wind goes on.
+- Used for:
+  - `misc/line_reel_1` (sound id `line_reel`): trimmed to 0.604-2.904 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +2.17 dB)
+
+#### "Angel Fly Fish Reel Medium Wind_1.wav" by paulprit
+
+- Source: https://freesound.org/people/paulprit/sounds/507072/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: The same reel winding in line at medium speed. The excerpt starts on a ratchet click in the middle of the wind and runs to its natural end.
+- Used for:
+  - `misc/line_reel_2` (sound id `line_reel`): trimmed to 4.993-7.56 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +0.60 dB)
+
+#### "Angel Fly Fish Reel Fast Wind_1.wav" by paulprit
+
+- Source: https://freesound.org/people/paulprit/sounds/507068/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: The same reel winding in line fast. The excerpt is the whole wind.
+- Used for:
+  - `misc/line_reel_3` (sound id `line_reel`): trimmed to 0.066-2.25 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +0.69 dB)
+
+#### "Foldable metal chair falling.wav" by happy_boozer
+
+- Source: https://freesound.org/people/happy_boozer/sounds/411525/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: A folding metal chair falling on a hard surface. The author's clip is cut to silence about 1.48 s in; the excerpt ends before that.
+- Used for:
+  - `misc/chair_crash_1` (sound id `chair_crash`): trimmed to 0.88-1.45 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain -3.95 dB)
+
+#### "Novomax hall 01.wav" by johntrap
+
+- Source: https://freesound.org/people/johntrap/sounds/534016/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Chairs falling on the floor of a hall with natural reverb (the chairs' material is not stated). Each excerpt is one chair hitting the floor and clattering.
+- Used for:
+  - `misc/chair_crash_2` (sound id `chair_crash`): trimmed to 50.17-51.45 s; 10 ms fade-in / 80 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono; peak normalized to -6 dBFS (gain -0.53 dB)
+  - `misc/chair_crash_3` (sound id `chair_crash`): trimmed to 30.669-32.3 s; 10 ms fade-in / 80 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono; peak normalized to -6 dBFS (gain -0.08 dB)
+
+#### "German Grandfather Clock Tick & Chime x12.wav" by 3bagbrew
+
+- Source: https://freesound.org/people/3bagbrew/sounds/609763/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: An antique German grandfather clock ticking and then striking twelve, recorded from inside the clock. The tick loop uses the ticking before the strike warning. The chime excerpt is the last two strikes with their natural decay, with the ticking audible underneath.
+- Used for:
+  - `amb/clock_tick_loop_1` (sound id `clock_tick_loop`): excerpt 3.1587-19.3467 s made into a seamless 16.04 s loop by crossfading the excerpt's 0.15 s tail into its head (equal-power (qsin) crossfade); both ends of the excerpt lie in the quiet gap just before a tick, exactly 28 tick intervals (14 tick-tock pairs) apart, so the tick-tock rhythm runs on unchanged across the seam; 44.1 kHz preview (no resampling); downmixed to mono; no fades; peak normalized to -6 dBFS (gain +15.73 dB)
+  - `amb/clock_chime_1` (sound id `clock_chime`): trimmed to 53.068-64.7 s; 10 ms fade-in / 80 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono; peak normalized to -6 dBFS (gain -3.67 dB)
+
+#### "Pendulum clock.flac" by janacp
+
+- Source: https://freesound.org/people/janacp/sounds/253997/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: The author's 1913 pendulum wall clock (Dexon MC100 condenser microphone, Lexicon Alpha; no processing, per the author). The excerpt is the single strike at one o'clock with its natural decay, ending just before a tick; the ticking is audible underneath. This is a wall clock, not a grandfather clock.
+- Used for:
+  - `amb/clock_chime_2` (sound id `clock_chime`): trimmed to 122.978-129.39 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain +0.19 dB)
+
+#### "Empty swimming pool. Ambient. Water" by ReflektWave
+
+- Source: https://freesound.org/people/ReflektWave/sounds/832010/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: A steady recording of water noise at an empty swimming pool (Zoom H1 E), with a steady low hum and no voices or people. The page does not say whether the pool is indoors.
+- Used for:
+  - `amb/pool_loop_1` (sound id `pool_loop`): excerpt 77-103.9889 s made into a seamless 24.99 s loop by crossfading the excerpt's 2 s tail into its head (equal-power (qsin) crossfade); end point fine-tuned (moved 0.011 s earlier) for the best waveform match with the head; 44.1 kHz preview (no resampling); downmixed to mono; no fades; peak normalized to -6 dBFS (gain +21.81 dB)
+
+#### "Foley_Natural_Water_Jump_Mono.wav" by Nox_Sound
+
+- Source: https://freesound.org/people/Nox_Sound/sounds/585744/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Three jumps into water (the title calls it natural water), recorded with a Tascam DR-05; the author left digital silence between the jumps. Each excerpt is one jump: the entry splash and the water settling. The page does not say where it was recorded; it is not stated to be a pool.
+- Used for:
+  - `misc/splash_1` (sound id `splash`): trimmed to 0.046-4.5 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain -4.77 dB)
+  - `misc/splash_2` (sound id `splash`): trimmed to 5.204-9.05 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain -1.42 dB)
+  - `misc/splash_3` (sound id `splash`): trimmed to 9.653-13.9 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain -4.88 dB)
+
+#### "metal ladder.wav" by alec_mackay
+
+- Source: https://freesound.org/people/alec_mackay/sounds/463649/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Metal ladder foley. Each excerpt is one clank of the ladder with its ring. Stand-in: a generic metal ladder, not specifically a pool ladder.
+- Used for:
+  - `misc/ladder_metal_1` (sound id `ladder_metal`): trimmed to 19.4296-19.9496 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +10.85 dB)
+  - `misc/ladder_metal_2` (sound id `ladder_metal`): trimmed to 22.7597-23.2797 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +12.50 dB)
+  - `misc/ladder_metal_3` (sound id `ladder_metal`): trimmed to 87.4726-87.9926 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +13.15 dB)
+  - `misc/ladder_metal_4` (sound id `ladder_metal`): trimmed to 12.2406-12.7606 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +21.08 dB)
+
+#### "Pig Preagnant Snores" by gibarroule
+
+- Source: https://freesound.org/people/gibarroule/sounds/365142/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: A big pregnant sow snoring and breathing heavily in a barn in Kuhhorst, Germany (shotgun microphone, Zoom H4n). Stand-in for a horse or cow: no clean CC0 recording of a horse or cow breathing slowly in its sleep was found (those found were chewing, snorting or had birds and other noise). The recording is quiet, so the gain is large and also raises its low background noise.
+- Used for:
+  - `entity/breath_large_1` (sound id `breath_large`): trimmed to 14.6-18.7 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain +16.70 dB)
+  - `entity/breath_large_2` (sound id `breath_large`): trimmed to 32.814-34.94 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain +29.26 dB)
+  - `entity/breath_large_3` (sound id `breath_large`): trimmed to 35.894-38.33 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain +30.72 dB)
+
+## Voices, pits, offices and the store copy (Tape 1 v2)
+
+Every file below is an edited excerpt of a real recording downloaded from [Freesound](https://freesound.org)
+(the HQ MP3 preview of each sound). Nothing was synthesized or generated: no text-to-speech, no voice
+generator, no AI audio. The license of each recording was checked on its own Freesound page. Editing used
+ffmpeg only: trim, resample to 44.1 kHz (where the preview was 48 kHz), mono (average of both channels, or one
+channel where noted), linear fade-in and fade-out on one-shots, seamless loops made by crossfading the end of
+the excerpt into its start, linear gain so that the decoded MP3 peaks at -6 dBFS (within 0.2 dB; the gain
+listed is the one applied), MP3 encode (LAME VBR `-q:a 3`). No EQ, reverb, pitch shift, time stretch, noise
+reduction, compression/limiting or other effects were added. Excerpt times are positions in the preview as
+decoded by ffmpeg. The voice of Marta (`voice/marta_*`) is one person throughout: the voice actor
+AmeAngelofSin. Her lines come from several of her uploads (2012-2017 sessions); each entry names its
+recording. Transcripts are in the `text` field of each manifest entry.
+
+### Attribution required (CC BY 4.0 / CC BY 3.0)
+
+#### "I need your help" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/382012/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_call_1` (sound id `marta_call`) "Hello?": trimmed to 2.466-2.971 s (0.50 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +11.62 dB)
+  - `voice/marta_call_2` (sound id `marta_call`) "Hello!": trimmed to 32.196-33.077 s (0.88 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain -0.06 dB)
+  - `voice/marta_call_3` (sound id `marta_call`) "Is anyone there?": trimmed to 3.807-4.725 s (0.92 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +6.60 dB)
+  - `voice/marta_call_4` (sound id `marta_call`) "Hello, is anyone there?": trimmed to 19.333-21.423 s (2.09 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain -0.50 dB)
+  - `voice/marta_call_5` (sound id `marta_call`) "Hurry!": trimmed to 27.898-28.463 s (0.56 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain -2.18 dB)
+  - `voice/marta_call_6` (sound id `marta_call`) "Guys!": trimmed to 46.474-47.175 s (0.70 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain -3.22 dB)
+  - `voice/marta_call_7` (sound id `marta_call`) "Please.": trimmed to 27.081-27.62 s (0.54 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +10.76 dB)
+  - `voice/marta_line_1` (sound id `marta_line`) "If you receive this, I need your help!": trimmed to 22.271-24.506 s (2.24 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +2.51 dB)
+
+#### "come on" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/382017/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_call_8` (sound id `marta_call`) "Come on!": trimmed to 4.62-5.334 s (0.71 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +2.59 dB)
+
+#### "Female horror cries: crying mom" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/394611/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_call_9` (sound id `marta_call`) "Mom?": trimmed to 2.48-2.981 s (0.50 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +15.65 dB)
+  - `voice/marta_call_10` (sound id `marta_call`) "Mom!": trimmed to 9.317-9.948 s (0.63 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +9.27 dB)
+  - `voice/marta_breath_6` (sound id `marta_breath`) "(short scream)": trimmed to 35.45-36.205 s (0.76 s); 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +0.50 dB)
+
+#### "batlle shouts: Come over, this way, hey, over here" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/362665/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_call_11` (sound id `marta_call`) "Over here!": trimmed to 1.998-2.773 s (0.77 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +5.18 dB)
+  - `voice/marta_call_12` (sound id `marta_call`) "Hey! Over here!": trimmed to 8.671-10.169 s (1.50 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +0.98 dB)
+  - `voice/marta_call_13` (sound id `marta_call`) "Hey!": trimmed to 6.548-6.907 s (0.36 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +3.39 dB)
+  - `voice/marta_call_14` (sound id `marta_call`) "This way.": trimmed to 5.789-6.266 s (0.48 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +11.59 dB)
+  - `voice/marta_call_15` (sound id `marta_call`) "Come over!": trimmed to 3.185-3.803 s (0.62 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +3.31 dB)
+  - `voice/marta_line_4` (sound id `marta_line`) "I need you over here.": trimmed to 10.72-11.645 s (0.93 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +6.21 dB)
+  - `voice/marta_line_5` (sound id `marta_line`) "What are you doing?": trimmed to 12.204-13.176 s (0.97 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +5.21 dB)
+  - `voice/marta_line_6` (sound id `marta_line`) "Wrong way.": trimmed to 14.141-15.482 s (1.34 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +5.57 dB)
+
+#### "Over there" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/339265/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_call_16` (sound id `marta_call`) "Over there!": trimmed to 3.472-4.178 s (0.71 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +6.29 dB)
+  - `voice/marta_call_17` (sound id `marta_call`) "Look over there!": trimmed to 6.395-7.182 s (0.79 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +9.66 dB)
+
+#### "startled/scared/quiet: I'm here. Why." by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/168685/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_call_18` (sound id `marta_call`) "I'm here.": trimmed to 1.696-2.835 s (1.14 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono (average of both channels); peak normalized to -6 dBFS (gain +14.11 dB)
+
+#### "where?" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/181980/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_call_19` (sound id `marta_call`) "Where?": trimmed to 5.01-5.826 s (0.82 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono (average of both channels); peak normalized to -6 dBFS (gain +11.45 dB)
+
+#### "scream, cry, emotional-where are you" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/207860/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_call_20` (sound id `marta_call`) "Where are you?": trimmed to 2.546-3.989 s (1.44 s); 10 ms fade-in / 50 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain +0.44 dB)
+
+#### "scared: come on lets go" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/234035/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_call_21` (sound id `marta_call`) "Come on, let's go!": trimmed to 2.542-3.933 s (1.39 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +1.75 dB)
+
+#### "lets go!" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/234040/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_call_22` (sound id `marta_call`) "Let's go!": trimmed to 1.717-2.367 s (0.65 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +2.60 dB)
+
+#### "yelling scared "I didn't No I don't Stop Wait no no NO"" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/165597/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_call_23` (sound id `marta_call`) "Wait!": trimmed to 34.619-34.976 s (0.36 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono (average of both channels); peak normalized to -6 dBFS (gain +10.89 dB)
+
+#### "Female screaming for help" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/326893/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_call_24` (sound id `marta_call`) "Help!": trimmed to 13.273-13.825 s (0.55 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +4.77 dB)
+
+#### "lost & confused- hello?" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/207861/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_call_25` (sound id `marta_call`) "Hello?": trimmed to 3.626-4.262 s (0.61 s); 10 ms fade-in / 50 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain +20.32 dB)
+
+#### "Where am I what is this place" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/339269/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_line_2` (sound id `marta_line`) "Where am I?": trimmed to 11.404-12.52 s (1.12 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +4.25 dB)
+  - `voice/marta_line_3` (sound id `marta_line`) "What is this place?": trimmed to 4.252-5.381 s (1.13 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +4.56 dB)
+
+#### "Oh my gosh" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/394609/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_line_9` (sound id `marta_line`) "Oh my gosh.": trimmed to 7.522-9.224 s (1.70 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +14.97 dB)
+
+#### "oh boy" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/382015/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_line_10` (sound id `marta_line`) "Oh boy.": trimmed to 0.416-1.064 s (0.65 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +9.39 dB)
+
+#### "I can't believe i made it" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/345046/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_line_11` (sound id `marta_line`) "I can't believe I made it!": trimmed to 10.492-12.405 s (1.91 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +13.40 dB)
+
+#### ""what are they?" - questioning, slightly puzzled" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/167226/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_line_12` (sound id `marta_line`) "What are they?": trimmed to 0.201-1.151 s (0.95 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono (average of both channels); peak normalized to -6 dBFS (gain +5.93 dB)
+
+#### ""They're here!" - Scared, whispered" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/167228/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_line_13` (sound id `marta_line`) "They're here.": trimmed to 0.403-1.672 s (1.27 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono (average of both channels); peak normalized to -6 dBFS (gain +14.57 dB)
+
+#### "whats happening" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/253458/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_line_14` (sound id `marta_line`) "What's happening?": trimmed to 5.155-6.022 s (0.87 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +1.63 dB)
+
+#### "what's wrong" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/253457/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_line_15` (sound id `marta_line`) "What's wrong?": trimmed to 6.959-8.049 s (1.09 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +2.54 dB)
+
+#### "why are you here" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/253456/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_line_16` (sound id `marta_line`) "Why are you here?": trimmed to 3.088-4.461 s (1.37 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +6.85 dB)
+
+#### "yelling scared "who are you get away from me NO"" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/165596/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_line_17` (sound id `marta_line`) "Who are you?": trimmed to 7.343-8.429 s (1.09 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono (average of both channels); peak normalized to -6 dBFS (gain +9.66 dB)
+
+#### "it's you" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/181981/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_line_18` (sound id `marta_line`) "It's you.": trimmed to 5.728-6.954 s (1.23 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono (average of both channels); peak normalized to -6 dBFS (gain +20.23 dB)
+
+#### "Scared: What is that" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/191714/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_line_19` (sound id `marta_line`) "What is that?": trimmed to 11.593-12.81 s (1.22 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono (average of both channels); peak normalized to -6 dBFS (gain +8.01 dB)
+
+#### "scared: Don't leave me here" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/326884/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_line_20` (sound id `marta_line`) "Don't leave me here!": trimmed to 4.12-5.247 s (1.13 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +11.32 dB)
+
+#### "Scared: omg he's right behind you" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/326894/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_line_21` (sound id `marta_line`) "He's right behind you!": trimmed to 20.913-22.805 s (1.89 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +18.03 dB)
+  - `voice/marta_breath_5` (sound id `marta_breath`) "(gasp)": trimmed to 23.404-23.723 s (0.32 s); 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +9.49 dB)
+
+#### "horror: whispers and heavy breathing" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/326895/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_line_22` (sound id `marta_line`) "Please help.": trimmed to 4.355-5.227 s (0.87 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +23.80 dB)
+
+#### "I told you" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/382011/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_line_23` (sound id `marta_line`) "What's this?": trimmed to 6.992-7.926 s (0.93 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +16.33 dB)
+
+#### "Female Running Scared" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/350313/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_breath_1` (sound id `marta_breath`) "(fast frightened panting)": trimmed to 18.48-21.42 s (2.94 s); 10 ms fade-in / 80 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +18.33 dB)
+  - `voice/marta_breath_2` (sound id `marta_breath`) "(slower shaky breathing)": trimmed to 28.598-32.35 s (3.75 s); 10 ms fade-in / 80 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +18.70 dB)
+  - `voice/marta_breath_3` (sound id `marta_breath`) "(panting with whimpers)": trimmed to 15.335-18.47 s (3.14 s); 10 ms fade-in / 80 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +0.16 dB)
+
+#### "Horror: Locked in, scared female" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/364797/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Used for:
+  - `voice/marta_breath_4` (sound id `marta_breath`) "(gasp)": trimmed to 34.797-35.403 s (0.61 s); 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +5.44 dB)
+
+### Public domain (CC0 1.0)
+
+#### "Oh no Oh crap" by AmeAngelofSin
+
+- Source: https://freesound.org/people/AmeAngelofSin/sounds/369469/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Used for:
+  - `voice/marta_line_7` (sound id `marta_line`) "Oh no...": trimmed to 3.409-4.645 s (1.24 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +8.95 dB)
+  - `voice/marta_line_8` (sound id `marta_line`) "Oh, crap.": trimmed to 13.841-15.568 s (1.73 s); 10 ms fade-in / 50 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +9.26 dB)

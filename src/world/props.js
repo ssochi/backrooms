@@ -27,8 +27,8 @@ const PROP_FILES = {
 };
 
 // light fixture kinds -> model key (see tools/blender/props/README.md)
-const FIXTURE_MODELS = { bulkhead: 'bulkhead', round: 'ceiling_dish', linear: 'linear_strip', work_lamp: 'work_lamp', bulb: 'bulb_socket' };
-const FIXTURE_GAIN = { bulkhead: 2.2, round: 2.0, linear: 2.4, work_lamp: 6.0, bulb: 4.0 };
+const FIXTURE_MODELS = { bulkhead: 'bulkhead', round: 'ceiling_dish', linear: 'linear_strip', work_lamp: 'work_lamp', bulb: 'bulb_socket', lamp: 'floor_lamp' };
+const FIXTURE_GAIN = { bulkhead: 2.2, round: 2.0, linear: 2.4, work_lamp: 6.0, bulb: 4.0, lamp: 1.6 };
 
 /** three.js yaw so that local +Z (model front) faces direction (dx,dz) */
 export const faceYaw = (dx, dz) => Math.atan2(dx, dz);
@@ -154,6 +154,11 @@ export class Props {
     }
     if (this.gallery) {
       for (const k of ['bulb_socket', 'light_switch', 'recorder', 'kitchen_chair']) files[k] = `models/props/${k}.glb`;
+    }
+    // the models of the zone's light fixtures (a floor lamp, a bulb socket...)
+    for (const L of (this.level.layout && this.level.layout.lights) || []) {
+      const m = FIXTURE_MODELS[L.fixture || L.kind];
+      if (m && !files[m]) files[m] = `models/props/${m}.glb`;
     }
     // the zone's own library props (furniture...), by model name
     for (const r of (this.level.layout && this.level.layout.props) || []) {
@@ -628,7 +633,9 @@ export class Props {
       if (!model) continue;
       const obj = model.scene.clone(true);
       const emit = new THREE.Color(0, 0, 0);
-      this.mats.convert(obj, { lens: (m) => this.mats.dynamic(m, { emissive: emit }) });
+      // (a floor lamp: its shade and bulb glow with the light)
+      const glow = (m) => this.mats.dynamic(m, { emissive: emit });
+      this.mats.convert(obj, { lens: glow, shade: glow, lamp_bulb: glow });
       const c = L.color || [1, 0.95, 0.85];
       const gain = FIXTURE_GAIN[kind] || 2;
       if (L.mount) {
@@ -636,6 +643,9 @@ export class Props {
         this.add(obj, L.mount[0], L.mount[2], L.mount[1], faceYaw(d[0], d[2]));
       } else if (kind === 'work_lamp') {
         this.add(obj, L.pos[0] - d[0] * 0.1, L.pos[2] - d[2] * 0.1, 0, faceYaw(d[0], d[2]));
+      } else if (kind === 'lamp') {
+        // stands on the floor under its light
+        this.add(obj, L.pos[0], L.pos[2], L.floor ?? 0, L.yaw || 0);
       } else {
         // ceiling-mounted (on the ceiling it hangs from; zones with several
         // floors say which)

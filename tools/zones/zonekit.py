@@ -62,6 +62,8 @@ LIGHT_KINDS = {
     'seam': {'shape': 'rect', 'power': 3.0, 'color': (1.0, 0.86, 0.48)},            # the yellow through a wall
     'sky': {'shape': 'rect', 'power': 12000.0, 'color': (0.86, 0.90, 1.0)},         # overcast sky over a courtyard
     'pilot': {'shape': 'point', 'power': 2.5, 'color': (1.0, 0.45, 0.12)},          # furnace flame window
+    'lamp': {'shape': 'point', 'power': 26.0, 'color': (1.0, 0.76, 0.5)},           # floor lamp under its shade
+    'pool_light': {'shape': 'rect', 'power': 14.0, 'color': (0.55, 0.95, 0.8)},     # in a pool wall, under water
 }
 BAKED_STATES = ('on', 'flicker')
 

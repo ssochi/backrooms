@@ -343,10 +343,53 @@ def tex_paver():
     save('paver_normal', normal_from_height(h, 3.0))
 
 
+def tex_pool_tile():
+    """an indoor pool: 15 cm white glazed tiles (8 x 8 per 1.2 m repeat), 3 mm
+    grey grout gone darker low down, tile-to-tile tone and glaze waviness, a
+    few chipped corners and hairline crazing"""
+    px = N / 1.2
+    t = 0.15 * px
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float64)
+    sx, sy = xx % t, yy % t
+    d = np.minimum(np.minimum(sx, t - sx), np.minimum(sy, t - sy))
+    gw = 0.0015 * px
+    grout = np.clip(1 - (d - gw) / (0.0012 * px), 0, 1)
+    # the glaze rounds over at the tile edge
+    edge = np.clip(1 - (d - gw) / (0.006 * px), 0, 1) * (1 - grout)
+    tid = (xx // t).astype(int) + 8 * (yy // t).astype(int)
+    r = np.random.default_rng(733)
+    tones = r.normal(0, 1, 64)
+    tint = r.normal(0, 1, (64, 3))
+    wav = fbm([20, 60], [0.6, 0.4], 734)
+    craze = (np.abs(pnoise(1.2, 735)) < 0.03).astype(np.float64) * (pnoise(80, 736) > 0.8)
+    img = colour((226, 230, 226)) * (1 + 0.018 * tones[tid][..., None] + 0.006 * tint[tid])
+    img = img * (1 + 0.012 * wav[..., None]) * (1 - 0.06 * craze[..., None])
+    img = img * (1 - 0.08 * edge[..., None])
+    # chipped corners: a few tiles lose a corner (the grey body shows)
+    chips = np.zeros((N, N))
+    for k in range(9):
+        c = r.integers(0, 64)
+        cx, cy = (c % 8) * t, (c // 8) * t
+        ox, oy = cx + r.choice([0, t]), cy + r.choice([0, t])
+        rr = (0.008 + r.random() * 0.012) * px
+        dd = np.sqrt((xx - ox) ** 2 + (yy - oy) ** 2) + pnoise(2, 737 + k) * 0.002 * px
+        chips = np.maximum(chips, (dd < rr).astype(np.float64))
+    chips *= (1 - grout)
+    img = img * (1 - chips[..., None]) + colour((150, 148, 140)) * chips[..., None]
+    # grout: grey, mottled
+    gm = fbm([4, 16], [0.5, 0.5], 738)
+    gc = colour((128, 130, 126)) * (1 + 0.12 * gm[..., None])
+    img = img * (1 - grout[..., None]) + gc * grout[..., None]
+    save('pool_tile_albedo', srgb(img))
+    h = -grout * 1.0 - 0.35 * edge - 0.4 * chips + 0.03 * wav
+    save('pool_tile_normal', normal_from_height(h, 4.0))
+
+
 ALL = {
     'wall_stripe': tex_wall_stripe, 'white_wall': tex_white_wall, 'lino': tex_lino, 'vct': tex_vct,
     'wood': tex_wood, 'laminate': tex_laminate, 'counter': tex_counter, 'cmu': tex_cmu,
     'carpet_store': tex_carpet_store, 'oak_floor': tex_oak_floor, 'panel': tex_panel, 'paver': tex_paver,
+    'pool_tile': tex_pool_tile,
 }
 
 if __name__ == '__main__':

@@ -19,15 +19,18 @@ import { Beacons } from '../audio/beacons.js';
 const inRect = (x, z, r) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
 const rand = (a, b) => a + Math.random() * (b - a);
 
-/** what Marta's tape plays, in seconds from PLAY (clip, gain, options) */
+/** what Marta's tape plays, in seconds from PLAY: [time, clip, gain, recording]
+ *  (her breathing, the line reeling in, her calling for Dan, who does not answer) */
 const TAPE = [
-  [0.7, 'marta_breath', 0.75],
-  [3.6, 'line_reel', 0.7],
-  [6.9, 'marta_breath', 0.7],
-  [9.2, 'marta_call', 0.85],
-  [12.6, 'line_reel', 0.6],
-  [15.4, 'marta_call', 0.7],
-  [18.8, 'marta_breath', 0.6],
+  [0.7, 'marta_breath', 0.7, 'voice/marta_breath_2'],
+  [3.9, 'line_reel', 0.65, null],
+  [6.4, 'marta_call', 0.8, 'voice/marta_call_20'],
+  [9.0, 'line_reel', 0.55, null],
+  [11.3, 'marta_call', 0.55, 'voice/marta_call_25'],
+  [13.4, 'marta_breath', 0.7, 'voice/marta_breath_4'],
+  [14.6, 'marta_line', 0.75, 'voice/marta_line_7'],
+  [17.1, 'marta_breath', 0.65, 'voice/marta_breath_1'],
+  [20.6, 'marta_call', 0.45, 'voice/marta_call_23'],
 ];
 const TAPE_END = 23.5;
 
@@ -516,10 +519,12 @@ export class GalleryChapter extends Chapter1 {
     if (!tp) return;
     tp.t += dt;
     while (tp.next < TAPE.length && tp.t >= TAPE[tp.next][0]) {
-      const [, id, gain] = TAPE[tp.next];
+      const [, id, gain, file] = TAPE[tp.next];
       const clip = g.audio.has(id) ? id : id === 'line_reel' ? null : 'voice_whisper';
       if (clip) {
-        const v = g.audio.play3D(clip, tp.x, tp.y, tp.z, { gain, ref: 0.9, pitchVar: 0, muffle: 0.35 });
+        const opts = { gain, ref: 0.9, pitchVar: 0, muffle: 0.35 };
+        if (clip === id && file) opts.file = file;
+        const v = g.audio.play3D(clip, tp.x, tp.y, tp.z, opts);
         (tp.voices = tp.voices || []).push(v);
       }
       tp.next++;

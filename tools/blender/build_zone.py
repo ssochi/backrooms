@@ -449,7 +449,7 @@ def make_light(L, x, z):
     kind = L['kind']
     shape = {'troffer': 'rect', 'troffer_2x4': 'rect', 'linear': 'rect', 'bulkhead': 'rect', 'exit_sign': 'rect',
              'red_window': 'rect', 'green_crack': 'rect', 'tv': 'rect', 'round': 'disk', 'recessed': 'disk',
-             'bulb': 'point', 'pilot': 'point', 'work_lamp': 'spot'}.get(kind, 'rect')
+             'bulb': 'point', 'pilot': 'point', 'lamp': 'point', 'work_lamp': 'spot'}.get(kind, 'rect')
     y = L['pos'][1]
     if shape == 'point':
         ld = bpy.data.lights.new('l', 'POINT')

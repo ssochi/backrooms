@@ -151,7 +151,8 @@ export class Soundscape {
         const hard = surf !== 'carpet';
         // a floor whose steps are not loaded sounds like the nearest one that is
         const want = `step_${surf}_${gait}`, alt = `step_${hard ? 'concrete' : 'carpet'}_${gait}`;
-        const id = a.has(want) ? want : a.has(alt) ? alt : `step_carpet_${gait}`;
+        // (a surface with one set for both gaits, e.g. a wooden stair: step_wood_stair)
+        const id = a.has(want) ? want : a.has(`step_${surf}`) ? `step_${surf}` : a.has(alt) ? alt : `step_carpet_${gait}`;
         if (st.run) a.play(id, { gain: hard ? 0.7 : 0.8 });
         else a.play(id, { gain: (st.crouch ? 0.22 : 0.5) * (hard ? 0.85 : 1) });
       }

@@ -315,7 +315,7 @@ def cellar(z, feats):
     z.slope(a + 0.1, d - T / 2 - 0.07, c - 0.1, d - T / 2 - 0.02, BASE + hr + 0.0625, hr + 0.0625 - 0.0, 'x', 'trim', up=True)
     z.block(a, b, c, d, NOENTITY | NOSPAWN, sight=False)
     feats.append(('stair', dict(rect=list(STAIR), top=[c + 0.4, (b + d) / 2], bottom=[a - 0.5, (b + d) / 2],
-                                y0=BASE, y1=0.0, id='cellar')))
+                                y0=BASE, y1=0.0, id='cellar', surface='wood_stair')))
     for r in (REC, STORE, LAUNDRY, FURNACE):
         z.block(*r, NOSPAWN, sight=False)
         feats.append(('surface', dict(rect=list(r), surface='concrete' if r != REC else 'carpet')))
