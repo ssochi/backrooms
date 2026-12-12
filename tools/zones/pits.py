@@ -691,7 +691,7 @@ def street(z, feats):
         prop(z, 'street_lamp', lxp, y + KERB, WALK_N[1] - 0.45, 0.0, (0.3, 0.3))
         z.light('sodium', (lxp, y + 7.35, WALK_N[1] - 0.45 + 1.75), size=(0.5, 0.25), dir=(0.0, -1.0, 0.0),
                 state='on' if k != 2 else 'off', circuit='street', power=70.0)
-    prop(z, 'mailbox', 26.0, y + KERB, WALK_S[1] - 0.4, 0.0, (0.3, 0.3))
+    prop(z, 'mailbox', 26.0, y + KERB, WALK_S[1] - 0.4, math.pi, (0.3, 0.3))     # its door to the road
     # the sky gives a little light of its own
     z.light('sky', ((x0 + x1) / 2, SKY_Y - 0.05, (z0 + z1) / 2), size=(x1 - x0 - 1.0, z1 - z0 - 1.0), state='on',
             circuit='sky', power=900.0, color=(1.0, 0.16, 0.09))

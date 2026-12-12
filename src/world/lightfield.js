@@ -89,7 +89,9 @@ export class LightField {
     this.lensGrid = zone.kind === 'lobby' || zone.fixtureGrid;
     this.cells = Math.round(this.W / 2.4);
     this.byCell = new Int32Array(this.cells * Math.round(this.D / 2.4)).fill(-1);
-    if (this.lensGrid) for (const f of this.fixtures) this.byCell[mod(f.cy, this.cells) * this.cells + mod(f.cx, this.cells)] = f.i;
+    // (only troffers sit in the ceiling grid: an exit sign, a bulkhead, a
+    // pendant or a TV in a cell is not a lens there)
+    if (this.lensGrid) for (const f of this.fixtures) if (f.kind === 'troffer') this.byCell[mod(f.cy, this.cells) * this.cells + mod(f.cx, this.cells)] = f.i;
 
     // field texture: r = M / 2, g = open to +x, b = open to +z
     const nx = this.resX, nz = this.resZ;
@@ -392,7 +394,7 @@ export class LightField {
       sd[f.i * 4 + 1] = f.present ? 255 : 0;
       sd[f.i * 4 + 2] = Math.round(f.tint * 255);
       sd[f.i * 4 + 3] = 255;
-      if (this.lensGrid) {
+      if (this.lensGrid && f.kind === 'troffer') {
         const o = (mod(f.cy, c) * c + mod(f.cx, c)) * 4;
         d[o] = sv;
         d[o + 1] = f.present ? 255 : 128;

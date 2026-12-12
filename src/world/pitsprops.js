@@ -14,7 +14,7 @@ const gauss = (R) => (R() + R() + R() - 1.5) / 1.5;
 const RED = [0.55, 0.04, 0.03];
 
 /** a length of rope through 3D points (slack between them) */
-function ropeMesh(mats, pts, r = 0.011, seed = 1) {
+function ropeMesh(mats, pts, r = 0.006, seed = 1) {
   const R = rng(seed);
   const v = pts.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
   const c = new THREE.Vector3();
@@ -190,7 +190,7 @@ export function buildPitsProps(P) {
   // --- Marta's rope over the edge of pit 12 ------------------------------------------
   const rf = lv.feature('marta_rope');
   if (rf) {
-    const { mesh, centre } = ropeMesh(mats, rf.points, 0.011, 7);
+    const { mesh, centre } = ropeMesh(mats, rf.points, 0.006, 7);
     P.add(mesh, centre.x, centre.z, centre.y, 0);
   }
 
@@ -209,7 +209,7 @@ export function buildPitsProps(P) {
     const pts = sc.rope.map((p) => p.slice());
     if (top) pts.push([top.x, top.y, top.z]);
     else pts.push([sc.pos[0], sc.y + 0.5, sc.pos[1]]);
-    const { mesh, centre } = ropeMesh(mats, pts, 0.011, 11);
+    const { mesh, centre } = ropeMesh(mats, pts, 0.006, 11);   // (12 mm, as the suitcase's knotted end)
     P.add(mesh, centre.x, centre.z, centre.y, 0);
     P.interactables.push({ id: 'suitcase', suitcase: sc, x: sc.pos[0], z: sc.pos[1], y: sc.y + 0.35, r: 1.7, prompt: 'open' });
     const ch = lv.feature('chute');
