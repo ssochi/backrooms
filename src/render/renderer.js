@@ -17,7 +17,12 @@ export class Renderer {
     this.gl.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.gl.toneMapping = THREE.NoToneMapping;
     this.gl.autoClear = false;
-    this.gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // three.js runs at pixel ratio 1 and the drawing buffer is sized in device
+    // pixels by resize(): every viewport in this renderer is in device pixels.
+    // (setViewport() scales by the pixel ratio, so a ratio of 2 on a Retina
+    // screen used to double the 4:3 area and push it off to the right.)
+    this.gl.setPixelRatio(1);
+    this.dpr = 1;
     this.cam = new Camcorder(this.gl);
     this.viewport = { x: 0, y: 0, w: 1, h: 1 };
     const q = new URLSearchParams(location.search);
@@ -34,8 +39,9 @@ export class Renderer {
   }
 
   resize() {
-    const w = window.innerWidth, h = window.innerHeight;
-    this.gl.setSize(w, h, false);
+    const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.gl.setSize(Math.round(w * this.dpr), Math.round(h * this.dpr), false);
     this.canvas.style.width = w + 'px';
     this.canvas.style.height = h + 'px';
     const dw = this.gl.domElement.width, dh = this.gl.domElement.height;
@@ -46,7 +52,7 @@ export class Renderer {
       vw = Math.round((dh * 4) / 3);
     }
     this.viewport = { x: Math.floor((dw - vw) / 2), y: Math.floor((dh - vh) / 2), w: vw, h: vh };
-    const r = window.devicePixelRatio || 1;
+    const r = this.dpr;
     this.cssViewport = {
       x: this.viewport.x / r,
       y: this.viewport.y / r,
@@ -58,6 +64,8 @@ export class Renderer {
 
   render(scene, camera, dt) {
     if (this.norender) return;
+    // moving the window to another screen changes the ratio without a resize event
+    if (Math.min(window.devicePixelRatio || 1, 2) !== this.dpr) this.resize();
     if (this.nopost) {
       this.gl.setRenderTarget(null);
       this.gl.setViewport(this.viewport.x, this.viewport.y, this.viewport.w, this.viewport.h);
