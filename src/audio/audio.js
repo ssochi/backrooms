@@ -5,6 +5,10 @@
 import { url } from '../core/assets.js';
 import { clamp, wrapDelta } from '../core/util.js';
 
+// occlusion steps: a voice behind 0..4 walls (or muffled as much)
+const OCC_FREQ = [20000, 2600, 1300, 750, 480];
+const OCC_GAIN = [1, 0.62, 0.42, 0.28, 0.2];
+
 export class AudioEngine {
   constructor() {
     this.ctx = null;
@@ -293,17 +297,25 @@ export class AudioEngine {
     const dz = wrap ? wrapDelta(L.z, v.z, S) : v.z - L.z;
     const t = this.ctx.currentTime;
     const tc = immediate ? 0.001 : 0.08;
-    v.pan.positionX.setTargetAtTime(L.x + dx, t, tc);
-    v.pan.positionY.setTargetAtTime(v.y, t, tc);
-    v.pan.positionZ.setTargetAtTime(L.z + dz, t, tc);
+    const px = L.x + dx, pz = L.z + dz;
+    // (an audio param throws on NaN, and a throw here would stop the game:
+    // a sound with no good position keeps the last one it had)
+    if (Number.isFinite(px) && Number.isFinite(v.y) && Number.isFinite(pz)) {
+      v.pan.positionX.setTargetAtTime(px, t, tc);
+      v.pan.positionY.setTargetAtTime(v.y, t, tc);
+      v.pan.positionZ.setTargetAtTime(pz, t, tc);
+    }
     if (this.level && !v.fixedOcc && (immediate || v.needsOcc)) {
       const walls = this.level.grid.wallsBetween(L.x, L.z, L.x + dx, L.z + dz, 4);
-      v.occK = walls;
+      v.occK = Number.isFinite(walls) ? walls : 0;
       v.needsOcc = false;
     }
-    const k = Math.min(v.occK + v.muffle, 4);
-    const freq = [20000, 2600, 1300, 750, 480][k];
-    const g = [1, 0.62, 0.42, 0.28, 0.2][k];
+    // walls between and any muffling asked for: a fraction (a muffle of 0.35,
+    // a recorder in a cupboard) falls between two steps of the table
+    const k = Math.max(0, Math.min((v.occK || 0) + (v.muffle || 0), 4));
+    const i = Math.min(Math.floor(k), 3), f = k - i;
+    const freq = OCC_FREQ[i] * Math.pow(OCC_FREQ[i + 1] / OCC_FREQ[i], f);
+    const g = OCC_GAIN[i] + (OCC_GAIN[i + 1] - OCC_GAIN[i]) * f;
     v.occ.frequency.setTargetAtTime(freq, t, immediate ? 0.001 : 0.15);
     v.occG.gain.setTargetAtTime(g, t, immediate ? 0.001 : 0.15);
   }

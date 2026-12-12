@@ -12,13 +12,17 @@ const lazy = process.argv.includes('--lazy');
 const fromChase = process.argv.includes('--from-chase');
 const trace = process.argv.includes('--trace');
 const base = process.env.URL || 'http://127.0.0.1:5173/';
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+// AUDIO=1: with sound on (the audio code only runs then), started without a click
+const audio = !!process.env.AUDIO;
+const browser = await chromium.launch({
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...(audio ? ['--autoplay-policy=no-user-gesture-required'] : [])],
+});
 const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 page.on('console', (m) => {
   if (m.type() === 'error') console.log('[console.error]', m.text().slice(0, 300));
 });
-await page.goto(base + '?manual&noaudio&norender' + (process.env.Q ? '&' + process.env.Q : ''));
+await page.goto(base + '?manual&norender' + (audio ? '' : '&noaudio') + (process.env.Q ? '&' + process.env.Q : ''));
 await page.waitForFunction(() => window.__game && window.__game.state === 'title', null, { timeout: 180000 });
 // headless pointer lock is granted and dropped at random, which pauses the game
 await page.evaluate(() => {
