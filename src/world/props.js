@@ -611,6 +611,13 @@ export class Props {
     const S = this.level.size;
     for (const it of this.interactables) {
       if (it.disabled) continue;
+      // a door's handle on the far side of the leaf is not yours to use: up
+      // close and at an angle it was nearer the centre of the picture than
+      // the push bar in front of you (and the far side may be the locked one)
+      if (it.plane) {
+        const [cx, cz, nx, nz] = it.plane;
+        if (wrapDelta(cx, px, S) * nx + wrapDelta(cz, pz, S) * nz < 0) continue;
+      }
       const dx = wrapDelta(px, it.x, S), dz = wrapDelta(pz, it.z, S);
       const dy = it.y - camPos.y;
       const d = Math.hypot(dx, dy, dz);

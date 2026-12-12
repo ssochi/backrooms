@@ -148,6 +148,8 @@ export class FireDoors {
       // a handle on each side (the push bar in front, a pull handle behind)
       const front = { id: 'door_' + f.id, door: f.id, side: 1, x: d.x + nx * 0.45, z: d.z + nz * 0.45, y: y + 1.0, r: 1.5, prompt: 'open', prompt0: 'open' };
       const back = { id: 'door_' + f.id, door: f.id, side: -1, x: d.x - nx * 0.6, z: d.z - nz * 0.6, y: y + 1.0, r: 1.5, prompt: 'open', prompt0: 'open' };
+      // (each handle is only for the side of the door it is on: see Props.pick)
+      for (const h of [front, back]) h.plane = [d.x, d.z, nx * h.side, nz * h.side];
       P.interactables.push(front, back);
       d.handles = [front, back];
     }
