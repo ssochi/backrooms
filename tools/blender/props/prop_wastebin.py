@@ -74,8 +74,8 @@ def build():
     ball = B.crumple(0.050, paper, seed=3, squash=(1.05, 0.95, 0.85), folds=8)
     L.place(ball, (-0.035, 0.03, T + 0.0045 + 0.040), (12, -20, 30))
     p.append(ball)
-    sheet = B.crumple(0.075, paper, seed=8, squash=(1.2, 0.85, 0.6), amt=0.34, folds=9)
-    L.place(sheet, (0.012, 0.004, 0.268), (-28, 22, 70))
+    sheet = B.crumple(0.082, paper, seed=8, squash=(1.2, 0.85, 0.6), amt=0.34, folds=9)
+    L.place(sheet, (0.006, 0.012, 0.192), (-28, 22, 70))
     p.append(sheet)
     ob = L.join(p, 'wastebin')
 
