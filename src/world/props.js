@@ -256,13 +256,18 @@ export class Props {
     // draw per mesh of the model, not one per copy)
     const bulk = new Map();
     for (const r of (lv.layout && lv.layout.props) || []) {
-      if (BULK_MODELS.has(r.model) && this.models[r.model] && (!r.scale || r.scale === 1)) {
+      if (BULK_MODELS.has(r.model) && this.models[r.model] && (!r.scale || r.scale === 1) && !r.tilt) {
         if (!bulk.has(r.model)) bulk.set(r.model, []);
         bulk.get(r.model).push({ x: r.pos[0], z: r.pos[2], y: r.pos[1], yaw: r.yaw || 0 });
         continue;
       }
       const obj = this.make(r.model, [0.6, 0.8, 0.6, 0x8a8478]);
       if (r.scale && r.scale !== 1) obj.scale.setScalar(r.scale);
+      // a tilt: about the model's own x after its yaw (the bake does the same)
+      if (r.tilt) {
+        obj.rotation.order = 'YXZ';
+        obj.rotation.x = r.tilt;
+      }
       const it = this.add(obj, r.pos[0], r.pos[2], r.pos[1], r.yaw || 0);
       it.zoneProp = r;
     }

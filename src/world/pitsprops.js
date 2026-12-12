@@ -99,7 +99,7 @@ function boardTexture(L, lang) {
     line(g, R, [[760, 290], [800, 340]], 5, RED_I);
     line(g, R, [[800, 290], [760, 340]], 5, RED_I);
     marker(g, R, L.pits, 640, 150, 48, { family: fam });
-    marker(g, R, L.door, 905, 300, 40, { family: fam, color: [40, 120, 50] });
+    marker(g, R, L.door, 914, 348, 40, { family: fam, color: [40, 120, 50] });
     // the chute: a long arrow down the board
     line(g, R, [[760, 470], [780, 560], [820, 620]], 7);
     line(g, R, [[820, 620], [790, 612], [812, 590], [820, 620]], 5);
@@ -115,8 +115,8 @@ function boardTexture(L, lang) {
     marker(g, R, L.house, 1040, 950, 52, { family: fam, color: RED_I, under: 2 });
     line(g, R, [[1030, 930], [710, 930]], 5, RED_I);
     // and in the corner, smaller, later
-    marker(g, R, L.rope, 1060, 230, 38, { family: fam, color: BLUE });
-    marker(g, R, L.rope2, 1060, 280, 38, { family: fam, color: BLUE });
+    marker(g, R, L.rope, 1070, 196, 38, { family: fam, color: BLUE });
+    marker(g, R, L.rope2, 1070, 246, 38, { family: fam, color: BLUE });
   });
 }
 

@@ -439,8 +439,11 @@ def warped_room(z, feats):
     prop(z, 'kitchen_chair', 62.6, 1.35, z1 - T / 2 - 0.05, math.pi)               # in the south wall, up high
     prop(z, 'bookshelf', x1 - T / 2 - 0.05, 0.0, 11.6, -math.pi / 2)              # half in the east wall
     prop(z, 'wall_clock', 64.8, 3.2, z0 + T / 2, 0.0)
-    # the vent: its grille on the floor in front of it
-    prop(z, 'vent_grille', x1 - 0.7, 0.0, 19.0, 0.4)
+    # the vent: its grille taken off and leant against the wall beside it
+    # (stood up on its long edge, face to the room, top resting on the wall)
+    lean = 0.25
+    prop(z, 'vent_grille', x1 - T / 2 - 0.062, 0.23 * math.cos(lean), VENT_Z[0] - 0.62, -math.pi / 2,
+         tilt=round(math.pi / 2 - lean, 4))
     feats.append(('vent', dict(pos=[x1, (VENT_Z[0] + VENT_Z[1]) / 2], z=list(VENT_Z), x=x1, h=0.45,
                                rect=[x1 - 0.8, VENT_Z[0] - 0.2, x1, VENT_Z[1] + 0.2])))
     z.block(x1 - T / 2 - 0.2, VENT_Z[0], x1 + 0.1, VENT_Z[1], CROUCH, sight=False)

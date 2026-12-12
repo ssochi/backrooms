@@ -399,7 +399,10 @@ def make_prop(rec, cx, cz):
     x = wrapd(x - ccx, W) + ccx
     z = wrapd(z - ccz, D) + ccz
     s = rec.get('scale', 1.0)
-    M = Matrix.Translation(bl(x, y, z)) @ Matrix.Rotation(rec.get('yaw', 0.0), 4, 'Z') @ Matrix.Scale(s, 4)
+    # yaw about the vertical, then an optional tilt about the model's own x
+    # (three.js rotation order 'YXZ', as the game places it)
+    M = (Matrix.Translation(bl(x, y, z)) @ Matrix.Rotation(rec.get('yaw', 0.0), 4, 'Z')
+         @ Matrix.Rotation(rec.get('tilt', 0.0), 4, 'X') @ Matrix.Scale(s, 4))
     out = []
     for me, mw in prop_template(rec['model']):
         ob = bpy.data.objects.new('prop', me)
