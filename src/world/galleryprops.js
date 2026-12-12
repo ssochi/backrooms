@@ -13,7 +13,7 @@ const yawOf = (nx, nz) => Math.atan2(nx, nz);
 const gauss = (R) => (R() + R() + R() - 1.5) / 1.5;
 
 /** finger smears and dust on old glass (white on transparent) */
-function glassTexture(seed) {
+export function glassTexture(seed) {
   return canvasTex(256, 256, (g, w, h) => {
     const R = rng(seed);
     g.clearRect(0, 0, w, h);
@@ -78,9 +78,29 @@ function frameMarkTexture(seed, wm, hm) {
   });
 }
 
-const INK = [26, 28, 40];
+/** panes of old glass in every 'glass' feature (a, b along the wall, y0..y1) */
+export function addGlass(P, lv, opts = {}) {
+  const glassMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(...(opts.color || [0.55, 0.6, 0.62])),
+    map: glassTexture(opts.seed || 17),
+    transparent: true,
+    opacity: opts.opacity ?? 0.16,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  for (const f of lv.features('glass')) {
+    const [ax, az] = f.a, [bx, bz] = f.b;
+    const len = Math.hypot(bx - ax, bz - az);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, f.y1 - f.y0), glassMat);
+    // the pane faces across the wall (normal perpendicular to a->b)
+    P.add(m, (ax + bx) / 2, (az + bz) / 2, (f.y0 + f.y1) / 2, yawOf(bz - az, -(bx - ax)));
+  }
+  return glassMat;
+}
+
+export const INK = [26, 28, 40];
 /** text written with a fat marker, glyph by glyph */
-function marker(g, R, text, x, y, size, opts = {}) {
+export function marker(g, R, text, x, y, size, opts = {}) {
   const fam = opts.family || 'Caveat';
   const col = opts.color || INK;
   let cx = x;
@@ -111,7 +131,7 @@ function marker(g, R, text, x, y, size, opts = {}) {
   return cx;
 }
 
-function line(g, R, pts, width, col = INK) {
+export function line(g, R, pts, width, col = INK) {
   g.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},0.88)`;
   g.lineWidth = width;
   g.lineCap = 'round';
@@ -125,7 +145,7 @@ function line(g, R, pts, width, col = INK) {
 }
 
 /** a wobbly freehand rectangle (corners overshoot) */
-function box(g, R, x0, y0, x1, y1, width) {
+export function box(g, R, x0, y0, x1, y1, width) {
   const o = () => gauss(R) * 5;
   line(g, R, [[x0 - 6 + o(), y0 + o()], [x1 + 8 + o(), y0 + o()]], width);
   line(g, R, [[x1 + o(), y0 - 6 + o()], [x1 + o(), y1 + 8 + o()]], width);
@@ -283,22 +303,7 @@ export async function buildGalleryProps(P) {
   };
 
   // --- glass in the courtyard windows -----------------------------------------
-  const glassTex = glassTexture(17);
-  const glassMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(0.55, 0.6, 0.62),
-    map: glassTex,
-    transparent: true,
-    opacity: 0.16,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  for (const f of lv.features('glass')) {
-    const [ax, az] = f.a, [bx, bz] = f.b;
-    const len = Math.hypot(bx - ax, bz - az);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, f.y1 - f.y0), glassMat);
-    // the pane faces across the wall (normal perpendicular to a->b)
-    P.add(m, (ax + bx) / 2, (az + bz) / 2, (f.y0 + f.y1) / 2, yawOf(bz - az, -(bx - ax)));
-  }
+  addGlass(P, lv);
 
   // --- where the frames were --------------------------------------------------
   for (const f of lv.features('frame_mark')) wallDecal(frameMarkTexture(f.seed, f.w, f.h), f.w + 0.2, f.h + 0.2, f, f.y);

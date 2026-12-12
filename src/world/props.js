@@ -8,6 +8,8 @@ import { buildLobbyProps, LOBBY_MODELS } from './lobbyprops.js';
 import { buildA2Props } from './a2props.js';
 import { buildStoreProps } from './storeprops.js';
 import { buildGalleryProps } from './galleryprops.js';
+import { buildHouseProps } from './houseprops.js';
+import { buildPitsProps } from './pitsprops.js';
 import { FireDoors } from './doors.js';
 
 const PROP_FILES = {
@@ -134,6 +136,8 @@ export class Props {
     this.a2 = !!(level && level.id === 'a2');
     this.store = !!(level && level.id === 'store');
     this.gallery = !!(level && level.id === 'gallery');
+    this.house = !!(level && level.id === 'house');
+    this.pits = !!(level && level.id === 'pits');
     this.noteIds = this.lobby ? { camp: 'lobby_camp', cut: 'lobby_cut' } : { camp: 'camp_note', cut: 'cut_note' };
     this.ready = Promise.resolve();
   }
@@ -201,6 +205,7 @@ export class Props {
     const notes = strings[lang].notes;
     if (this.writeWallMap && strings[lang].wallMap) this.writeWallMap(strings[lang].wallMap);
     if (this.writeGalleryMap && strings[lang].galleryMap) this.writeGalleryMap(strings[lang].galleryMap, lang);
+    if (this.writeBoardMap && strings[lang].boardMap) this.writeBoardMap(strings[lang].boardMap, lang);
     if (this.writeMissing && strings[lang].missing) this.writeMissing(strings[lang].missing);
     const jobs = Object.values(this.notes).map((n) => n.write(lang, notes[n.id] ? notes[n.id].hand : ''));
     if (this.writeWallWriting) jobs.push(this.writeWallWriting(strings[lang].wallWriting, lang));
@@ -423,6 +428,8 @@ export class Props {
     if (this.a2) this.ready = buildA2Props(this);
     if (this.store) buildStoreProps(this);
     if (this.gallery) this.ready = buildGalleryProps(this);
+    if (this.house) this.ready = buildHouseProps(this);
+    if (this.pits) buildPitsProps(this);
   }
 
   _instanced(kind, list) {
@@ -630,6 +637,34 @@ export class Props {
         this.fixtures.push({ f, emit, color: [c[0] * 4, c[1] * 4, c[2] * 4] });
         continue;
       }
+      if (!model && (kind === 'recessed' || kind === 'pool_light')) {
+        // no model: a flush downlight (steel ring, frosted lens) or a round
+        // lens set in a pool wall
+        const emit = new THREE.Color(0, 0, 0);
+        const g = new THREE.Group();
+        const r = kind === 'recessed' ? 0.095 : 0.13;
+        const ringMat = this.mats.dynamic(null, { rough: 0.35, metal: 0.7 });
+        ringMat.uniforms.uColor.value.setRGB(0.72, 0.72, 0.7);
+        const ring = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.025, 24), ringMat);
+        const lensMat = this.mats.dynamic(null, { emissive: emit, rough: 0.2 });
+        lensMat.uniforms.uColor.value.setRGB(0.55, 0.57, 0.56);
+        const lens = new THREE.Mesh(new THREE.CircleGeometry(r, 24), lensMat);
+        lens.position.z = -0.002;
+        g.add(ring, lens);
+        const c = L.color || [1, 1, 1];
+        const gain = kind === 'recessed' ? 3.0 : 2.4;
+        if (kind === 'recessed') {
+          g.rotation.x = Math.PI / 2;
+          const holder = new THREE.Group();
+          holder.add(g);
+          this.add(holder, L.pos[0], L.pos[2], (L.ceil ?? lv.wallH) - 0.004, 0);
+        } else {
+          const m = L.mount || L.pos;
+          this.add(g, m[0] + d[0] * 0.006, m[2] + d[2] * 0.006, m[1], faceYaw(d[0], d[2]));
+        }
+        this.fixtures.push({ f, emit, color: [c[0] * gain, c[1] * gain, c[2] * gain] });
+        continue;
+      }
       if (!model) continue;
       const obj = model.scene.clone(true);
       const emit = new THREE.Color(0, 0, 0);
@@ -657,6 +692,9 @@ export class Props {
 
   update(dt, player) {
     if (this.doors) this.doors.update(dt, player);
+    this.time = (this.time || 0) + dt;
+    if (this.houseUpdate) this.houseUpdate(dt, this.time);
+    if (this.zoneUpdate) this.zoneUpdate(dt, this.time);
     for (const x of this.fixtures) {
       const s = (x.f.present === false ? 0 : x.f.s) * (x.mod ?? 1);
       x.emit.setRGB(x.color[0] * s, x.color[1] * s, x.color[2] * s);

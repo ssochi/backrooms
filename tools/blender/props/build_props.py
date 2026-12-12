@@ -10,14 +10,17 @@ Each prop lives in prop_<name>.py and exposes build() -> spec dict:
   keep_uv      material names whose UVs the builder set itself (no atlas, no AO)
   uv_fixed     material names whose UV layout the builder set (e.g. a cloth's flat sheet):
                packed into the atlas as is (scaled to its texel density), baked like the rest
-  env          'floor' | 'ceiling' | 'wall' | 'door'  (AO occluders + preview staging)
+  env          'floor' | 'ceiling' | 'wall' | 'door' | 'boxes'  (AO occluders + preview staging)
   hole         opening in the ceiling/wall occluder: (xmin, xmax, ymin|zmin, ymax|zmax)
+  env_boxes    for env 'boxes': [(xmin, xmax, ymin, ymax, zmin, zmax, 'floor'|'wall'|'ceiling'), ...]
+               (e.g. a pool deck edge, a room corner, a wall / ceiling junction)
   ao_dist      AO ray distance (m)
   ao_size      AO atlas size (px), default 512
   uv_margin    island gap as a fraction of the atlas (default: 3 px of the smaller bake)
   albedo_size  bake procedural base colours (wear/grime) into an atlas of this size
   preview      {'views': [{'az': deg, 'el': deg, 'zoom': 1, 'target': (x,y,z),
-                            'emit': {mat: ('#hex', strength)}}], 'floor_z': float}
+                            'emit': {mat: ('#hex', strength)}}], 'floor_z': float,
+                'world': strength, 'light_below': bool (key/fill from below, as for 'ceiling')}
 
 Pipeline per prop: build -> smart-UV atlas -> albedo bake -> AO bake -> GLB export
 (public/models/props/<name>.glb) -> the GLB is re-imported into a small studio
@@ -47,7 +50,13 @@ OUT_DIR = os.path.join(ROOT, 'public', 'models', 'props')
 
 ALL = ['troffer_1200', 'exit_door', 'exit_sign', 'tripod_camcorder', 'flight_case', 'rope_spool',
        'office_chair', 'cardboard_box', 'air_vent', 'wall_outlet', 'breaker_panel', 'portal_frame',
-       'desk_crt']
+       'desk_crt',
+       # store prologue (Halvorsen Home Furnishings)
+       'sheet_sofa', 'sheet_armchair', 'sheet_table', 'sheet_dresser', 'floor_lamp', 'price_tag', 'sign_closing',
+       'wall_poster_closing', 'shelf_rack', 'checkout_counter', 'radio_portable', 'filing_cabinet',
+       # A3 "the house"
+       'grandfather_clock', 'bookshelf', 'tv_stand', 'sideboard', 'armchair', 'rug', 'portrait', 'backpack',
+       'pool_ladder', 'interior_door', 'growth_a', 'growth_b', 'growth_c']
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 
@@ -120,6 +129,10 @@ def build_env(spec, mats=None):
         fz = spec.get('preview', {}).get('floor_z', 0.0 if env == 'door' else None)
         if fz is not None:
             slab('z', fz - 0.05, fz, 6.0, None, mats.get('floor'))
+    elif env == 'boxes':
+        # custom staging: spec['env_boxes'] = [(xmin, xmax, ymin, ymax, zmin, zmax, 'floor'|'wall'|'ceiling'), ...]
+        for b in spec.get('env_boxes', ()):
+            L.env_box(*b[:6], mats.get(b[6]) if len(b) > 6 else None)
 
 
 # -----------------------------------------------------------------------------
@@ -321,7 +334,7 @@ def preview(name, spec, glb):
         fdir = Matrix.Rotation(math.radians(70), 3, 'Z') @ cdir
         fdir.z = 0
         fdir.normalize()
-        if env == 'ceiling':
+        if env == 'ceiling' or pv.get('light_below'):
             kpos = target + (kdir * 0.8 + Vector((0, 0, -1.2))).normalized() * ld
             fpos = target + (fdir * 0.8 + Vector((0, 0, -0.6))).normalized() * ld
         else:

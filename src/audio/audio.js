@@ -83,7 +83,26 @@ export class AudioEngine {
     flut.start();
     this.master = c.createGain();
     this.master.gain.value = this.volume;
-    this.input.connect(hp).connect(lp).connect(pres).connect(comp).connect(makeup).connect(sat).connect(this.tape).connect(this.master);
+    // --- the room: what the mic hears comes back off the walls. Convolution
+    // with real impulse responses recorded in rooms like these (downloaded,
+    // see AUDIO_CREDITS.md); two convolvers so one room can fade into the next
+    this.pre = c.createGain();
+    this.input.connect(this.pre);
+    this.verbIn = c.createGain();
+    this.verbIn.gain.value = 0;
+    this.input.connect(this.verbIn);
+    this.verbs = [];
+    for (let i = 0; i < 2; i++) {
+      const cv = c.createConvolver();
+      cv.normalize = true;
+      const g = c.createGain();
+      g.gain.value = 0;
+      this.verbIn.connect(cv).connect(g).connect(this.pre);
+      this.verbs.push({ cv, g, id: null });
+    }
+    this.verbK = 0;
+    this.verbId = null;
+    this.pre.connect(hp).connect(lp).connect(pres).connect(comp).connect(makeup).connect(sat).connect(this.tape).connect(this.master);
     this.master.connect(c.destination);
     // tape bus (hiss etc.) bypasses the mic but goes through the tape
     this.tapeBus = c.createGain();
@@ -94,6 +113,33 @@ export class AudioEngine {
     this.comp = comp;
     this.lp = lp;
     this.enabled = true;
+  }
+
+  /** the room the mic is in: an impulse response id (see the manifest's ir_*)
+   *  and how much of it comes back; a room without one is dry */
+  space(id, wet, tc = 0.7) {
+    if (!this.enabled || !this.verbs) return;
+    const c = this.ctx, t = c.currentTime;
+    if (!id || !this.has(id)) {
+      this.verbIn.gain.setTargetAtTime(0, t, tc);
+      return;
+    }
+    if (id !== this.verbId) {
+      // the idle convolver takes the new room and fades in over the old one
+      const k = this.verbs[this.verbK].id === null ? this.verbK : 1 - this.verbK;
+      const nv = this.verbs[k], ov = this.verbs[1 - k];
+      if (nv.id !== id) {
+        // (the first listed recording is the chosen one; decodes finish in any order)
+        const first = this.manifest && this.manifest[id] && this.manifest[id][0];
+        nv.cv.buffer = (first && this._pick(id, undefined, first.file)) || this._pick(id, 0);
+        nv.id = id;
+      }
+      nv.g.gain.setTargetAtTime(1, t, tc);
+      if (ov !== nv) ov.g.gain.setTargetAtTime(0, t, tc);
+      this.verbK = k;
+      this.verbId = id;
+    }
+    this.verbIn.gain.setTargetAtTime(wet, t, tc);
   }
 
   setVolume(v) {

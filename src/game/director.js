@@ -127,7 +127,8 @@ export class Director {
   update(dt) {
     const g = this.g, e = g.entity, p = g.player;
     const lv = g.level;
-    const out = e.state !== 'hidden';
+    // (asleep in its corner it is part of the room, not an encounter)
+    const out = e.state !== 'hidden' && e.state !== 'sleep';
     this.phaseT += dt;
 
     // progress: somewhere new (4.8 m cells)
@@ -199,7 +200,7 @@ export class Director {
     const g = this.g, e = g.entity, ss = g.soundscape;
     // a beat may have raised (or the kitchen lowered) fear since last frame
     let I = Math.abs(ss.fear - this.wrote) > 1e-4 ? ss.fear : this.intensity;
-    const out = e.state !== 'hidden';
+    const out = e.state !== 'hidden' && e.state !== 'sleep';
     const d = out ? e.distToPlayer ?? 99 : 99;
     if (out && e.root.visible) {
       const onScreen = g.isOnScreen(e.x, (e.fy || 0) + 2.0, e.z);
@@ -219,7 +220,7 @@ export class Director {
   _tells(dt) {
     const g = this.g, e = g.entity, ss = g.soundscape;
     let duck = 0, itf = 0;
-    if (e.state !== 'hidden' && e.root.visible) {
+    if (e.state !== 'hidden' && e.state !== 'sleep' && e.root.visible) {
       const d = e.distToPlayer ?? 99;
       g.level.lights.sag(e.x, e.z, 4.8, 1);
       duck = d < 6 ? 0.75 : d < 15 ? 0.5 : 0; // -12 dB / -6 dB

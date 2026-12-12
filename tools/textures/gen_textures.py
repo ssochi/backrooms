@@ -385,11 +385,133 @@ def tex_pool_tile():
     save('pool_tile_normal', normal_from_height(h, 4.0))
 
 
+def tex_carpet_tile():
+    """office carpet tiles: 50 cm squares (2.4 m repeat = 4.8 x 4.8 tiles is
+    not whole, so 1.5 m = 3 x 3), grey-blue loop pile laid in quarter turns
+    (each tile's rows run the other way, so the floor reads as a faint
+    checker), darker seams, flecks, a traffic-worn path and an old stain"""
+    px = N / 1.5
+    t = 0.5 * px
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float64)
+    ix, iy = (xx // t).astype(int), (yy // t).astype(int)
+    turn = (ix + iy) % 2
+    a = np.where(turn == 0, yy, xx)
+    b = np.where(turn == 0, xx, yy)
+    rows = 0.5 + 0.5 * np.cos(2 * np.pi * a / N * 300 + 0.5 * pnoise(3, 901))
+    loops = 0.5 + 0.5 * np.cos(2 * np.pi * b / N * 300 + 1.8 * pnoise(2, 902))
+    pile = rows * loops
+    fibre = pnoise(0.7, 903) * 0.6 + pnoise(1.6, 904) * 0.4
+    r = np.random.default_rng(905)
+    fleck = (r.random((N, N)) < 0.01).astype(float)
+    fleck = np.real(np.fft.ifft2(np.fft.fft2(fleck) * np.exp(-(np.fft.fftfreq(N)[:, None] ** 2 + np.fft.fftfreq(N)[None, :] ** 2) * 1.5e4)))
+    fleck = fleck / (fleck.max() + 1e-9)
+    tile_tone = r.normal(0, 1, 9)[(ix % 3) + 3 * (iy % 3)]
+    sx, sy = xx % t, yy % t
+    d = np.minimum(np.minimum(sx, t - sx), np.minimum(sy, t - sy))
+    seam = np.clip(1 - d / (0.004 * px), 0, 1)
+    wear = np.clip(fbm([90, 260], [0.6, 0.4], 906) * 0.8 + 0.1, 0, 1)
+    stain = np.clip(pnoise(90, 907) - 2.1, 0, 1) * 1.2
+    base = colour((84, 94, 108))
+    img = base * (1 + 0.14 * (pile[..., None] - 0.25) + 0.05 * fibre[..., None] + 0.035 * tile_tone[..., None]
+                  + 0.05 * (turn[..., None] - 0.5))
+    img = img * (1 - 0.3 * fleck[..., None])
+    img = img * (1 - 0.16 * seam[..., None])
+    # traffic: the pile flattens and goes a little paler and greyer
+    img = img * (1 - 0.08 * wear[..., None]) + colour((120, 122, 124)) * 0.08 * wear[..., None]
+    img = img * (1 - stain[..., None] * 0.35) + colour((70, 58, 44)) * 0.35 * stain[..., None]
+    save('carpet_tile_albedo', srgb(img))
+    h = pile * 1.0 + fibre * 0.3 - seam * 1.2
+    save('carpet_tile_normal', normal_from_height(h, 2.0))
+
+
+def tex_asphalt():
+    """old street asphalt (4.8 m repeat): dark grey binder worn back to fine
+    pale aggregate, a few long sealed cracks, a rectangular patch, a couple
+    of soft oil stains"""
+    px = N / 4.8
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float64)
+    r = np.random.default_rng(1201)
+    fine = r.random((N, N))
+    grit = (fine > 0.86).astype(np.float64) * (0.5 + 0.5 * r.random((N, N)))
+    stones = np.clip(pnoise(0.6, 1202) - 1.2, 0, 1) * 1.5
+    mott = fbm([10, 50, 200], [0.3, 0.4, 0.3], 1204)
+    img = colour((70, 70, 68)) * (1 + 0.09 * mott[..., None])
+    img = img * (1 - 0.1 * grit[..., None]) + colour((150, 146, 138)) * 0.16 * grit[..., None]
+    img = img * (1 - 0.2 * stones[..., None]) + colour((160, 156, 148)) * 0.2 * stones[..., None]
+    # a few long cracks: one isoline of a large-scale noise, only where a
+    # second noise allows it, filled with black sealer a little wider
+    c = np.abs(pnoise(150, 1205) + 0.25 * pnoise(20, 1206))
+    allow = np.clip(pnoise(180, 1207) * 0.8 + 0.2, 0, 1)
+    crack = np.clip(1 - c / 0.012, 0, 1) * allow
+    seal = np.clip(1 - c / 0.04, 0, 1) * allow
+    img = img * (1 - 0.6 * seal[..., None]) + colour((22, 22, 22)) * 0.6 * seal[..., None]
+    img = img * (1 - 0.35 * crack[..., None])
+    # a patch: a darker, smoother rectangle with a hard edge
+    x0, y0, x1, y1 = 1.3 * px, 2.6 * px, 2.5 * px, 3.5 * px
+    inside = ((xx > x0) & (xx < x1) & (yy > y0) & (yy < y1)).astype(np.float64)
+    img = img * (1 - 0.22 * inside[..., None]) + colour((46, 46, 46)) * 0.22 * inside[..., None]
+    # oil: soft and rare
+    oil = np.clip(pnoise(110, 1209) - 2.0, 0, 1) * 1.4
+    img = img * (1 - 0.4 * oil[..., None])
+    save('asphalt_albedo', srgb(img))
+    h = 0.35 * grit + 0.5 * stones + 0.1 * mott - 1.0 * crack - 0.2 * seal + 0.15 * inside
+    save('asphalt_normal', normal_from_height(h, 2.5))
+
+
+def tex_wall_stretch():
+    """the Level 0 paper pulled sideways (the warped room, A4): one 1.2 m
+    repeat of l0_wall stretched over 2.4 m, dragged left and right by
+    different amounts at different heights, smeared where it pulled hardest,
+    with a few horizontal creases (kit tile 2.4 m)"""
+    src = np.asarray(Image.open(os.path.join(OUT, 'l0_wall_albedo.jpg')).convert('RGB'), dtype=np.float64) / 255.0
+    n = src.shape[0]
+    y = np.arange(N)[:, None].astype(np.float64)
+    x = np.arange(N)[None, :].astype(np.float64)
+    # sideways drag by height (periodic over the repeat), and an uneven stretch along x
+    yy = y / N * 2 * np.pi
+    drag = 150 * np.sin(yy + 0.6) + 60 * np.sin(2 * yy + 1.9) + 22 * np.sin(5 * yy + 0.3)
+    xx = x / N * 2 * np.pi
+    uneven = 70 * np.sin(xx + 0.4) + 18 * np.sin(3 * xx + 2.2)
+    xs = (x + drag + uneven) * (n / N)
+    ys = (2 * y) % N * (n / N)
+    xi = np.floor(xs).astype(int)
+    fx = (xs - xi)[..., None]
+    xi0, xi1 = xi % n, (xi + 1) % n
+    yi = np.broadcast_to(ys.astype(int) % n, xs.shape)
+    img = src[yi, xi0] * (1 - fx) + src[yi, xi1] * fx
+    # where it pulled hardest the print smears: a horizontal blur weighted by the drag's slope
+    pull = np.abs(np.gradient(drag[:, 0]))
+    pull = (pull / pull.max())[:, None]
+    blur = img.copy()
+    for k in (3, 7, 13, 21):
+        blur = (blur + np.roll(blur, k, 1) + np.roll(blur, -k, 1)) / 3.0
+    wsm = np.clip(pull * 1.3 - 0.25, 0, 1)[..., None]
+    img = img * (1 - wsm) + blur * wsm
+    # creases: thin horizontal folds where the paper bunched (dark line, light lip)
+    h = np.zeros((N, N))
+    for (cy, w, depth, seed) in ((0.18, 2.2, 1.0, 3), (0.47, 1.6, 0.7, 5), (0.71, 2.8, 0.9, 7), (0.9, 1.4, 0.5, 9)):
+        wob = pnoise(260, seed, aniso=(1.0, 0.05))[0:1, :] * 9
+        d = (y - cy * N - wob)
+        d = (d + N / 2) % N - N / 2
+        line = np.exp(-(d / w) ** 2) * depth
+        # fades out along its length
+        fade = np.clip(0.55 + 0.6 * pnoise(180, seed + 1, aniso=(1.0, 0.05))[0:1, :], 0, 1)
+        h -= line * fade
+        img = img * (1 - 0.22 * (line * fade)[..., None]) + 0.05 * (np.exp(-((d + w * 1.6) / w) ** 2) * fade * depth)[..., None]
+    # damp and age the stretched paper a little more than the rest
+    blot = fbm([80, 220], [0.6, 0.4], 61)
+    img *= (1 - 0.035 * np.clip(blot, 0, None)[..., None])
+    save('l0_wall_stretch_albedo', srgb(img))
+    lum = img.mean(-1)
+    save('l0_wall_stretch_normal', normal_from_height(lum * 4.0 + h * 2.0, 1.6))
+
+
 ALL = {
+    'carpet_tile': tex_carpet_tile, 'asphalt': tex_asphalt,
     'wall_stripe': tex_wall_stripe, 'white_wall': tex_white_wall, 'lino': tex_lino, 'vct': tex_vct,
     'wood': tex_wood, 'laminate': tex_laminate, 'counter': tex_counter, 'cmu': tex_cmu,
     'carpet_store': tex_carpet_store, 'oak_floor': tex_oak_floor, 'panel': tex_panel, 'paver': tex_paver,
-    'pool_tile': tex_pool_tile,
+    'pool_tile': tex_pool_tile, 'wall_stretch': tex_wall_stretch,
 }
 
 if __name__ == '__main__':

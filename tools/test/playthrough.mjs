@@ -65,7 +65,7 @@ await page.evaluate(([lazy, fromChase, trace]) => {
     }
     const gallery = g.level.id === 'gallery';
     const store = g.level.id === 'store';
-    const lobby = g.level.id === 'lobby' || gallery || store;
+    const lobby = g.level.id === 'lobby' || gallery || store || g.level.id === 'house';
     if (store) {
       // the prologue: through the staff door, the note in the office, down to
       // the stockroom, back into the seam (the zone then becomes Level 0)
@@ -106,6 +106,38 @@ await page.evaluate(([lazy, fromChase, trace]) => {
       const gp = F('gap');
       goals.push({ name: 'split_out', x: gp.pos[0] + 0.9, z: gp.pos[1], reach: 0.4 });
       goals.push({ name: 'split_in', x: gp.pos[0] - 0.6, z: gp.pos[1], reach: 0.3, exit: true });
+    } else if (g.level.id === 'house') {
+      // the house: through the furnished rooms (the TV comes on behind you),
+      // the keyhole, the household, up the split level, along the upper hall
+      // into the nest, her pack; out again (the clock strikes, it wakes); run
+      // back to the hole; up out of the pool; the passage
+      const route = F('house_route').points;
+      for (let i = 0; i < route.length; i++) goals.push({ name: 'f' + (i + 1), x: route[i][0], z: route[i][1], reach: 1.0 });
+      const kh = it('keyhole');
+      goals.push({ name: 'keyhole', x: kh.x, z: kh.z - 0.35, interact: 'keyhole', reach: 0.5 });
+      goals.push({ name: 'front_hall', x: 33.0, z: 18.0, reach: 0.8 });
+      const sp = L.layout.features.find((f) => f.type === 'stair' && f.id === 'split');
+      goals.push({ name: 'steps_foot', x: sp.bottom[0], z: sp.bottom[1], reach: 0.5 });
+      goals.push({ name: 'steps_top', x: sp.top[0], z: sp.top[1], reach: 0.5 });
+      goals.push({ name: 'upper_door', x: 48.7, z: 8.4, reach: 0.6 });
+      goals.push({ name: 'upper_turn', x: 54.0, z: 8.6, reach: 0.6 });
+      goals.push({ name: 'nest_door', x: 54.0, z: 14.9, reach: 0.5 });
+      const pk = it('marta_pack');
+      goals.push({ name: 'pack', x: pk.x + 0.6, z: pk.z - 0.6, interact: 'marta_pack', reach: 0.8 });
+      goals.push({ name: 'nest_out', x: 54.0, z: 12.6, reach: 0.6, until: 'awake' });
+      goals.push({ name: 'flee_turn', x: 54.0, z: 8.6, reach: 0.8, run: true });
+      goals.push({ name: 'flee_door', x: 48.7, z: 8.4, reach: 0.7, run: true });
+      goals.push({ name: 'flee_top', x: sp.top[0], z: sp.top[1], reach: 0.6, run: true });
+      goals.push({ name: 'flee_foot', x: sp.bottom[0], z: sp.bottom[1], reach: 0.6, run: true });
+      goals.push({ name: 'flee_hall', x: 33.0, z: 18.0, reach: 0.9, run: true });
+      const hole = F('floor_hole');
+      goals.push({ name: 'hole', x: (hole.rect[0] + hole.rect[2]) / 2, z: (hole.rect[1] + hole.rect[3]) / 2, reach: 0.25, run: true, until: 'poolFell' });
+      const lad = L.layout.features.filter((f) => f.type === 'pool_ladder');
+      goals.push({ name: 'pool_ladder', x: lad[0].top[0], z: lad[0].top[1], reach: 0.5, run: true });
+      const el = F('exit_ladder');
+      goals.push({ name: 'alcove', x: el.rect[0] + 0.3, z: (el.rect[1] + el.rect[3]) / 2, reach: 0.4, run: true, until: 'poolOut' });
+      const pe = F('passage_end');
+      goals.push({ name: 'passage_end', x: pe.rect[0] + 0.6, z: pe.pos[1], reach: 0.4 });
     } else if (lobby) {
       // the rebuilt Level 0: camp -> the line -> the cut -> the cord to the TV
       // -> Dan's way through the dark rooms -> the crack -> the door
@@ -247,6 +279,15 @@ await page.evaluate(([lazy, fromChase, trace]) => {
     }
     const goal = goals[bot.gi];
     if (!goal) return;
+    // what this goal waits for already happened on the way (fell in before
+    // the middle of the hole, it woke before you were out of the room)
+    if (goal.until && goal.skip !== false && g.chapter.flags[goal.until]) {
+      say('passed ' + goal.name + ' (' + goal.until + ')');
+      bot.gi++;
+      bot.path = null;
+      bot.untilSaid = false;
+      return;
+    }
     // like a person: the camera light on in the dark, off again in the light
     const lit = g.level.lights.sample(p.x, p.z);
     if ((lit < 0.18 && !p.lampOn) || (lit > 0.5 && p.lampOn)) hits.add('KeyF');
@@ -409,13 +450,20 @@ await page.evaluate(([lazy, fromChase, trace]) => {
 }, [lazy, fromChase, trace]);
 
 const t0 = Date.now();
-let res;
+const LIMIT = +(process.env.WALL || 900) * 1000;
+let res, printed = 0;
+const flush = async () => {
+  const lines = await page.evaluate((n) => window.__bot.log.slice(n), printed);
+  printed += lines.length;
+  if (lines.length) console.log(lines.join('\n'));
+};
 for (let k = 0; k < 4000; k++) {
   res = await page.evaluate(() => window.__bot.run(600));
-  if (res.done || Date.now() - t0 > 900000) break;
+  await flush();
+  if (res.done || Date.now() - t0 > LIMIT) break;
   if (res.loading) await page.waitForTimeout(250);
 }
-const out = await page.evaluate(() => ({ log: window.__bot.log, minDist: window.__bot.minDist, captures: window.__game.chapter.captures }));
-console.log(out.log.join('\n'));
+await flush();
+const out = await page.evaluate(() => ({ minDist: window.__bot.minDist, captures: window.__game.chapter.captures }));
 console.log('result', JSON.stringify(res), 'min chase distance', out.minDist.toFixed(2), 'captures', out.captures, 'wall', ((Date.now() - t0) / 1000).toFixed(1) + 's');
 await browser.close();

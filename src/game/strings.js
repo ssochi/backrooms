@@ -31,6 +31,8 @@ export const STRINGS = {
     hintZoom: 'RIGHT MOUSE  zoom',
     wallMap: { line: 'LINE', tv: 'TV?', dark: 'DARK', door: 'DOOR?', here: 'camp' },
     galleryMap: { yard: 'YARD', noway: 'no way in', cellar: 'cellar', hole: 'hole', me: 'me', exit: 'FIRE EXIT', dont: "don't", up: 'goes UP' },
+    boardMap: { hall: 'PILLARS (dark)', sticks: 'my sticks', pits: 'PITS', door: 'green door?', chute: 'chute', offices: 'OFFICES',
+      you: 'you are here', street: 'street', house: 'NOT THEM', rope: 'rope = mine', rope2: "can't climb it" },
     missing: ['MISSING', 'THEO LINDQVIST', "24 · 6'1\" · brown hair · glasses", 'Last seen at work on the night shift,', 'Halvorsen Home Furnishings,', 'Tuesday March 8, 1994', 'If you know ANYTHING please call', '555-0143'],
     hintFrame: 'RIGHT MOUSE  zoom  (frame your shot)',
     // the writing room (A2): one person, a long time, a marker and a key
@@ -60,6 +62,12 @@ export const STRINGS = {
     play: 'PLAY',
     stop: 'STOP',
     watch: 'WATCH',
+    look: 'LOOK',
+    search: 'SEARCH',
+    grab: 'GRAB',
+    crawl: 'CRAWL IN',
+    unlatch: 'OPEN',
+    study: 'LOOK',
     close: 'E / ESC  close',
     readHint: 'E  put it down      MOUSE  move it      RIGHT MOUSE  closer      Q  text',
     transcriptClose: 'Q  hide text',
@@ -220,7 +228,7 @@ I'm going on past the end of the line. I'll tape arrows down so you can find me
 — D`,
       },
       marta_log: {
-        head: 'her notebook, left open on a flight case',
+        head: 'her notebook, left open by her sleeping bag',
         hand: `day 4?? watch is stuck at 2:10
 
 - fell through the floor in the writing room. 3m? landed on a mattress. somebody dragged it under the hole. the stains on it are old
@@ -245,6 +253,64 @@ fire exit at the end of the south hall. it goes UP, not out. it's yellow again u
 no other door. Dan must have gone through. so I'm going
 
 D - 1 battery on the case. it's yours`,
+      },
+      marta_house: {
+        head: 'a page torn out of a book, folded small, in the top of her pack',
+        hand: `D
+
+out of paper, this is out of one of their books. none of the books have anything written in them. I checked like 20
+
+the big clock in the living room is the only one here that goes. I think it's even right
+
+there's a keyhole in the brown door. a hall and little stairs behind it. somebody went up the stairs while I was looking. **not you**, you don't walk like that
+
+it sleeps in the ~~back~~ room at the end. I got about 3m from it. it didn't move
+
+the pack's too loud so I'm leaving it. going down the hole by the brown door, there's water down there I can hear it
+
+__don't wake it up__
+>>M.`,
+        body: `D
+
+out of paper, this is out of one of their books. none of the books have anything written in them. I checked like 20
+
+the big clock in the living room is the only one here that goes. I think it's even right
+
+there's a keyhole in the brown door. a hall and little stairs behind it. somebody went up the stairs while I was looking. not you, you don't walk like that
+
+it sleeps in the room at the end. I got about 3m from it. it didn't move
+
+the pack's too loud so I'm leaving it. going down the hole by the brown door, there's water down there I can hear it
+
+don't wake it up
+— M.`,
+      },
+      marta_t4: {
+        head: 'a sheet of copier paper from the offices, folded in four, on top of a camcorder tape in the suitcase',
+        hand: `D
+
+pit 9's plank cracked under me on the way back across. if you're reading this down here, that's why. sorry
+
+the rope's mine. it's tied round a cabinet on the far side, I came down it to look around. I can't get back up it, I tried till my hands gave out. ~~once~~ something pulled me up it halfway once and let go. I didn't see what
+
+the window isn't a window. there's a street out there and nobody on it. somebody calls from the house in the middle. it does voices. **don't go over there**
+
+the phones ring for you. let them
+
+my last tape's in here. it's for you. I'm going to try the rope again
+>>M.`,
+        body: `D
+
+pit 9's plank cracked under me on the way back across. if you're reading this down here, that's why. sorry
+
+the rope's mine. it's tied round a cabinet on the far side, I came down it to look around. I can't get back up it, I tried till my hands gave out. something pulled me up it halfway once and let go. I didn't see what
+
+the window isn't a window. there's a street out there and nobody on it. somebody calls from the house in the middle. it does voices. don't go over there
+
+the phones ring for you. let them
+
+my last tape's in here. it's for you. I'm going to try the rope again
+— M.`,
       },
     },
     endCard: `This tape was recovered in March 1997 from the sub-basement stairwell of a vacant office building, 40 km from where its owner was last seen.
@@ -285,6 +351,8 @@ The owner of the camera has not been found.`,
     hintZoom: '鼠标右键  变焦',
     wallMap: { line: '红绳', tv: '电视?', dark: '黑', door: '门?', here: '营地' },
     galleryMap: { yard: '院子', noway: '进不去', cellar: '地下室', hole: '洞', me: '我', exit: '安全出口', dont: '别走', up: '往上的' },
+    boardMap: { hall: '柱子（黑）', sticks: '我的荧光棒', pits: '坑', door: '绿门？', chute: '滑道', offices: '办公室',
+      you: '你在这', street: '街', house: '不是他们', rope: '绳子是我的', rope2: '爬不上去' },
     missing: ['寻人', '西奥·林德奎斯特', '24岁 · 185cm · 棕发 · 戴眼镜', '最后一次出现：上夜班时，', 'Halvorsen家居店，', '1994年3月8日 星期二', '有任何消息请致电', '555-0143'],
     hintFrame: '鼠标右键  变焦（取景）',
     wallWriting: {
@@ -312,6 +380,12 @@ The owner of the camera has not been found.`,
     play: '播放',
     stop: '停',
     watch: '看',
+    look: '往里看',
+    search: '翻找',
+    grab: '抓住',
+    crawl: '钻进去',
+    unlatch: '打开',
+    study: '看看',
     close: 'E / ESC  关闭',
     readHint: 'E  放下      鼠标  移动纸张      右键  拿近      Q  文字',
     transcriptClose: 'Q  收起文字',
@@ -472,7 +546,7 @@ The owner of the camera has not been found.`,
 —— 丹`,
       },
       marta_log: {
-        head: '她的笔记本，摊开放在一个器材箱上',
+        head: '她的笔记本，摊开放在睡袋旁边',
         hand: `第4天？？表卡在2点10分不走了
 
 - 在写满字那屋从地板掉下来的。3米？摔在一张床垫上。有人把床垫拖到洞底下的，上面的印子都是旧的
@@ -497,6 +571,64 @@ The owner of the camera has not been found.`,
 没别的门了。阿丹肯定是从那走的。我也走
 
 阿丹 - 箱子上留了1块电池，给你的`,
+      },
+      marta_house: {
+        head: '从书上撕下来的一页，折得很小，塞在她背包最上面',
+        hand: `阿丹
+
+本子用完了，这页是从他们书上撕的。这儿的书里一个字都没有，我翻了得有20本
+
+客厅那个大钟是这儿唯一走着的钟。我觉得连钟点都是准的
+
+那扇棕色的门有个锁眼。里面是条走廊，还有一小段楼梯。我在看的工夫有人从楼梯上去了。**不是你**，你走路不是那个样子
+
+它在~~后面~~最里头那间屋里睡觉。我走到离它3米左右。它没动
+
+包太响了，我不要了。我从棕色门前那个洞下去，下面有水，我听得见
+
+__别把它弄醒__
+>>M.`,
+        body: `阿丹
+
+本子用完了，这页是从他们书上撕的。这儿的书里一个字都没有，我翻了得有20本
+
+客厅那个大钟是这儿唯一走着的钟。我觉得连钟点都是准的
+
+那扇棕色的门有个锁眼。里面是条走廊，还有一小段楼梯。我在看的工夫有人从楼梯上去了。不是你，你走路不是那个样子
+
+它在最里头那间屋里睡觉。我走到离它3米左右。它没动
+
+包太响了，我不要了。我从棕色门前那个洞下去，下面有水，我听得见
+
+别把它弄醒
+—— M.`,
+      },
+      marta_t4: {
+        head: '一张办公室的复印纸，折成四折，压在手提箱里一盘录像带上面',
+        hand: `阿丹
+
+我往回走的时候，9号坑上那块板子被我踩裂了。你要是在下面看到这张纸，就是因为这个。对不起
+
+绳子是我的，拴在对面那个柜子上，我顺着它下来看看。爬不回去，试到手都没劲了也上不去。~~有一~~有一回有什么东西把我往上拽了一半，又松手了。我没看见是什么
+
+那扇窗不是窗。外面有条街，一个人都没有。中间那栋房子里一直有人喊。它会学声音。**别过去**
+
+电话是冲你响的。随它响去
+
+我最后一盘带子在里面，给你的。我再去试试那根绳子
+>>M.`,
+        body: `阿丹
+
+我往回走的时候，9号坑上那块板子被我踩裂了。你要是在下面看到这张纸，就是因为这个。对不起
+
+绳子是我的，拴在对面那个柜子上，我顺着它下来看看。爬不回去，试到手都没劲了也上不去。有一回有什么东西把我往上拽了一半，又松手了。我没看见是什么
+
+那扇窗不是窗。外面有条街，一个人都没有。中间那栋房子里一直有人喊。它会学声音。别过去
+
+电话是冲你响的。随它响去
+
+我最后一盘带子在里面，给你的。我再去试试那根绳子
+—— M.`,
       },
     },
     endCard: `这盘录像带于 1997 年 3 月，在一栋空置办公楼的地下二层楼梯间被发现，距离它的主人最后一次被目击的地点 40 公里。

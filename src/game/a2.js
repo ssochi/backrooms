@@ -15,6 +15,7 @@ const rectDist = (x, z, r) => Math.hypot(Math.max(r[0] - x, 0, x - r[2]), Math.m
 export class A2Chapter extends Chapter1 {
   constructor(game) {
     super(game);
+    this.ownsBlackout = false;
     this.rattleT = 0;
     this.knockdown = true;
   }

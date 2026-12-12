@@ -205,40 +205,110 @@ One 115 m wrap-around map, now laid out as districts [V2 wayfinding §5]:
    back into yellow, a sector you have never seen. Turning a corner, a chair
    comes flying past (the tall one acting on the world). A gap → A3.
 
-### A3 · The house (55–74 min)
-1. **Furnished rooms.** Yellow rooms with domestic objects that grow more
-   domestic room by room: a lamp, a rug, a TV on a stand (off), a clock.
-   A locked brown interior door with a **keyhole**: through it (zoom) a pale
-   corridor and small brown stairs. A jagged hole in the floor in front of it
-   (seeded escape).
-2. **Household.** Through an open doorway: a space that is trying to be a
-   house. Beige walls, small round ceiling lights (many off), oak and beige
-   carpet, a split level with a white banister, bookshelves, a grandfather
-   clock ticking (the beacon). A drag trail.
-3. **The nest · Set piece.** The last room is overgrown with black growth; a
-   portrait (ours) on the wall; Marta's pack. The tall one is here, folded
-   into a corner, **asleep**. Light or noise wakes it. Chase back to the hole
-   by the brown door; drop.
-4. **Tiled pool · Mark.** A white-tiled hall, murky green water, recessed
-   lights (two dead), long reverb. The chase continues on the deck; water
-   slows you; ladder up; a narrow passage; a gap jump into yellow → A4.
+### A3 · The house (55–74 min) — as built (zone `house`, `src/game/house.js`)
+0. **Crawl.** The split at the end of the gallery's yellow rooms lets you out
+   into a low panelled crawl under one bare bulb; it opens into yellow rooms.
+1. **Furnished rooms (F1–F5).** Five yellow rooms in a row that get more
+   domestic as you go: a lamp plugged into the wall and on (F2); a rug and an
+   armchair turned to face a corner (F3); a TV on a stand, armchair, sideboard,
+   wall clock and floor lamp (F4); a doormat (F5). Side rooms hold odd single
+   things (a kitchen chair facing the wall, a lamp, a rug). **The TV:** once
+   you have been in F4 and are 5–14 m away with the set off screen, it comes
+   on by itself (static, its light on the walls); look at it from inside the
+   room and it is off again. The grandfather clock's tick carries this far
+   (beacon, 48 m) and pulls you on.
+2. **The brown door.** A locked panelled door in F5's south wall. E at the
+   keyhole: you bend down and look through (keyhole mask, narrow lens) into a
+   pale hall with a short brown stair. The first look: a light comes on at the
+   top, seven footsteps come down, a door shuts, the light goes out. In front
+   of it, a **jagged hole** in the floor (torn carpet, snapped joists, water
+   somewhere below). While it is asleep the hole is only a hole.
+3. **Household.** A doorway in the yellow rooms' east wall opens into a front
+   hall (oak boards, beige walls, a sideboard, a light switch), then a big
+   living room (3.5 m ceiling, beige carpet) with a **split level**: four steps
+   up to an oak platform behind a white banister. Bookshelves along the north
+   wall, a reading chair, a sofa and armchair round a rug and a second TV, the
+   **grandfather clock** on the platform. Small round ceiling lights, most of
+   them off, one flickering. A **drag trail** runs from the doorway across
+   the room, up the steps and along the upper hall.
+4. **The nest · Set piece.** The last room, a step up off the upper hall.
+   Black growth in the south-west corner, up the walls, along the ceiling.
+   The tall one asleep, folded into that corner, breathing (a long breath
+   every 4–5 s). Marta's pack where the trail ends: at the top of it, a page
+   torn out of a book (flyleaf note, "don't wake it up"). Her headlamp on the
+   floor, still on, pointed at it; a camcorder on a tripod pointed at it; a
+   rope spool; a portrait with the faces rubbed out. **It wakes** if your
+   light is on it from within 8.5 m for 1.7 s, if you run within 12 m of it,
+   or when the clock strikes after you have left the nest (or a minute after
+   you first saw it): 2.4 s later it is up, knocks the headlamp aside,
+   screams, and comes.
+5. **The chase back.** Down the steps, through the front hall, back through
+   the yellow rooms to the hole by the brown door: now you fall through it.
+6. **Tiled pool · Mark.** Green murk, then you surface standing in water to
+   the chest. A white-tiled hall (deck 3 m below the house, basin 1.2 m
+   deeper, shallow steps at the west end, a ladder at each long side),
+   24 recessed lights (two dead) and six underwater lights. **Water slows
+   you** (to about 40 % in deep water, no running past waist depth, no
+   crouching). 4.5–6 s after you land it drops through the same hole in the
+   ceiling, stands up in the water and comes. The way out is an alcove in the
+   east wall: a rung ladder under a bulb, up into a narrow service passage;
+   at its end a split in the wall with yellow light behind it (→ A4; for now
+   the end of the tape).
+7. **Failure.** The first time it reaches you here it knocks you down and
+   walks off (in the pool it comes back 16–24 s later if you are still in the
+   water); after that, a catch rewinds to the last checkpoint (house,
+   household, where you were when it woke, pool, passage). The Director keeps
+   its own scares out of the crawl, the nest, the pool and the passage.
 
-### A4 · The pits (74–92 min)
-1. **Pillar array** (dark; lamp) → a boarded opening.
-2. **Pit room.** A grid of square pits in a yellow room, a plank walkway the
-   expedition laid, floor-tape pit numbers, a far wooden door with green
-   light at its cracks. Halfway across, the plank gives: you fall into **pit
-   9**, a chute.
-3. **Offices · Rest 3.** Office-like rooms: grey-blue carpet tiles, cubicles,
-   CRT desks, phones that ring one after another, a whiteboard (wall map 3).
-   A long window looks out on a red-lit street that never moves. Voices
-   calling for help draw you to a house on the street (a mimic lure). Chase
-   back to the chute; Marta's rope is hanging there with a suitcase tied to it
-   as a weight (**T4**, her last camcorder cassette). You are pulled up —
-   by something. **Set piece.**
-4. **Warped room.** Through the green-lit door: wallpaper stretched sideways,
-   a ceiling too high and uneven, a hill of carpet with one plastic chair on
-   top, furniture fused into the walls. A screech. A vent → A5.
+### A4 · The pits (74–92 min) — build plan (zone `pits`)
+Zone 76.8 × 76.8 m. Levels never overlap in plan (2D collision): the pillar
+hall, the pit room and the warped room at y = 0 in the north half; the offices
+and the street at y = −6 in the south half; the chute is a sequence, not a
+place.
+
+1. **Pillar hall** (x 0–38.4, z 0–28.8; ceiling 3.0). You squeeze out of the
+   house's split into a hall of square papered pillars on a 4.8 m grid. Nearly
+   all of it is dark; three fixtures still burn far off. **Guidance:** the
+   expedition's green glow sticks on the floor every 6–8 m (some dimmer than
+   others), one short false branch that ends at a dropped glove and a spare
+   battery. **Fear:** footsteps that keep pace in the dark and stop when you
+   stop; halfway, the camera light catches something tall between two pillars
+   at the edge of its reach, and it steps behind one. Nothing comes.
+2. **Boarded opening.** Planks nailed across a doorway, one missing at the
+   bottom: crouch through. Light and hum behind.
+3. **Pit room** (x 38.4–57.6, z 4.8–24). Lit, humming, ten seconds of relief,
+   then the floor: a grid of square black pits, a strip of floor too narrow to
+   walk between them, the expedition's floor tape and marker numbers beside
+   each one. Their plank walkway zigzags across, a work lamp and a rope coil at
+   its start. Across the room a wooden door with green light at its cracks.
+   From the pits: moving air, and now and then a phone ringing far below.
+   Halfway, the plank over **pit 9** creaks, then snaps.
+4. **The chute** (sequence, ~3 s): dark, a steel chute, scraping, a hard
+   landing on carpet tiles in a supply closet whose door stands open.
+5. **Offices · Rest 3** (x 0–28.8, z 38.4–57.6, y −6; dropped ceiling 2.7).
+   Grey-blue carpet tiles, cubicles, CRT desks, cooler light, some tubes out.
+   **Guidance:** a desk phone rings somewhere ahead; when you get near it
+   stops and another starts further on (four in a row), leading through the
+   cubicles to **Marta's whiteboard** (wall map 3: the pits, the offices, the
+   street; "the house across the street is not them"). At the chute's foot a
+   red rope comes down out of the dark with an old suitcase tied to its end as
+   a weight; in it, her last camcorder cassette (**T4**). The rope will not
+   take your weight. A long window wall looks out on a **red street**.
+6. **The street** (x 0–28.8, z 57.6–72, y −6; open to 12 m). Indoor and
+   wrong: kerbs, asphalt, three house fronts, street lamps, a sky that is a
+   dark red ceiling. Nothing moves. **The lure:** while you read the board,
+   voices from outside ("Hello? Is anyone there?" — the mimic using the
+   expedition's voices); the middle house's door is open. Inside, a short dark
+   hall, the voice once more right in front of you, then the scream. **Set
+   piece chase:** back across the street, through the lobby doors, through
+   the cubicles (phones all ringing at once) to the rope. E on the rope: it
+   goes taut and you are pulled up the chute by something you never see.
+7. **Warped room** (x 57.6–76.8, z 0–28.8; ceiling 4–7 m, uneven). You come
+   up on the far side of the pit room, by the green door; through it, a room
+   that went wrong: wallpaper stretched sideways, a ceiling too high and
+   sagging, a hill of carpet with one white plastic chair on top, furniture
+   half sunk into the walls. A screech from somewhere behind the walls. A wall
+   vent with its grille on the floor → A5.
 
 ### A5 · The copy (92–107 min) — finale
 1. **Sign wall.** A room of identical CLOSING DOWN signs, two sunk into the

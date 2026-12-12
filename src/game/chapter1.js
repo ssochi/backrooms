@@ -17,6 +17,9 @@ export class Chapter1 {
     this.captures = 0;
     this.checkpoint = null;
     this.blackoutList = null;
+    // the lobby's blackout (its flag goes on with you into later chapters,
+    // whose lights it never touched)
+    this.ownsBlackout = true;
   }
 
   // ---------------------------------------------------------------- helpers
@@ -570,8 +573,9 @@ export class Chapter1 {
     g.rig.extraY = g.rig.extraRoll = g.rig.extraPitch = 0;
     // the hum belongs to the lights: silent only if the mark is after the
     // blackout (and it creeps back later, as it did the first time)
-    g.soundscape.silence = this.flags.blackout ? 1 : 0;
-    if (this.flags.blackout) this.after(40, () => (g.soundscape.silence = Math.min(g.soundscape.silence, 0.6)));
+    const bo = this.flags.blackout && this.ownsBlackout;
+    g.soundscape.silence = bo ? 1 : 0;
+    if (bo) this.after(40, () => (g.soundscape.silence = Math.min(g.soundscape.silence, 0.6)));
     if (cp.id === 'chase') {
       // a breath before it comes again (wherever you are by then); after two
       // failures, point the way

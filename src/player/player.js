@@ -79,10 +79,15 @@ export class Player {
       fx /= len;
       fz /= len;
     }
-    const wantRun = !this.frozen && (input.down('ShiftLeft') || input.down('ShiftRight')) && fz < 0 && len > 0;
+    // wading: the deeper the water, the slower; no running once it is past the knees
+    const wd = lv.waterDepth ? lv.waterDepth(this.x, this.z) : 0;
+    this.wade = damp(this.wade || 0, wd, 5, dt);
+    const wantRun = !this.frozen && (input.down('ShiftLeft') || input.down('ShiftRight')) && fz < 0 && len > 0 && this.wade < 0.45;
     if (wantRun && this.crouching) this.crouching = false;
+    if (this.wade > 0.5) this.crouching = false;
     this.running = wantRun && !this.exhausted && this.stamina > 0;
     let target = this.crouching ? CROUCH : this.running ? RUN : WALK;
+    if (this.wade > 0.03) target *= 1 - 0.58 * clamp(this.wade / 0.9, 0, 1);
     // squeezing through narrow wall gaps
     const clr = lv.grid.clearance(this.x, this.z, 0.5);
     this.squeeze = damp(this.squeeze, clr < 0.62 ? 1 : 0, 8, dt);
@@ -156,8 +161,9 @@ export class Player {
     this.stepPhase += (moved / stepLen) * Math.PI;
     if (this.stepDist >= stepLen) {
       this.stepDist -= stepLen;
-      const loud = this.crouching ? 0.08 : this.running ? 1.0 : 0.32;
-      this.steps.push({ loud, run: this.running, crouch: this.crouching });
+      const wading = this.wade > 0.12;
+      const loud = wading ? 0.55 : this.crouching ? 0.08 : this.running ? 1.0 : 0.32;
+      this.steps.push({ loud, run: this.running, crouch: this.crouching, wade: wading ? this.wade : 0 });
       this.lastNoise = Math.max(this.lastNoise, loud);
     }
     this.lastNoise = Math.max(0, this.lastNoise - dt * 0.8);
@@ -269,6 +275,24 @@ export class CameraRig {
     cam.quaternion.setFromEuler(this._e);
     const sx = Math.cos(yaw), sz = -Math.sin(yaw);
     cam.position.set(p.x + sx * bobX, p.y + p.eye + bobY + this.kick * 0.005 + this.extraY - this.reach * 0.24, p.z + sz * bobX);
+    if (this.override) {
+      // a scripted eye somewhere else (looking through a keyhole): it keeps
+      // a little of the hand's drift and breathing
+      const o = this.override;
+      this._e.set(o.pitch + swayP * 0.6 + breath * 0.5, o.yaw + swayY * 0.6, swayR * 0.4, 'YXZ');
+      cam.quaternion.setFromEuler(this._e);
+      cam.position.copy(o.pos);
+      const ofov = o.fov || this.baseFov;
+      if (Math.abs(cam.fov - ofov) > 0.01) {
+        cam.fov = ofov;
+        cam.updateProjectionMatrix();
+      }
+      cam.updateMatrixWorld();
+      this.prevYaw = fy;
+      this.prevPitch = fp;
+      this.blur.set(0, 0);
+      return;
+    }
     // fov / zoom
     const fov = lerp(this.baseFov, this.zoomFov, p.zoom);
     if (Math.abs(cam.fov - fov) > 0.01) {

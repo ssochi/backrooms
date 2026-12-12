@@ -37,6 +37,7 @@ const TAPE_END = 23.5;
 export class GalleryChapter extends Chapter1 {
   constructor(game) {
     super(game);
+    this.ownsBlackout = false;
     this.rattleT = 0;
     this.knockdown = true;
   }
@@ -221,6 +222,8 @@ export class GalleryChapter extends Chapter1 {
     if (w === 'yellow' && !F.yellow) {
       F.yellow = true;
       this.setCheckpoint('yellow');
+      // the rooms past the split load while you are in these
+      g.world.prefetch('house').catch(() => {});
       const D = g.props.doors, d = D && D.get('gtop');
       if (d) {
         this.after(1.2, () => {
@@ -411,19 +414,40 @@ export class GalleryChapter extends Chapter1 {
     g.player.frozen = true;
     if (g.entity.state !== 'hidden') g.entity.setState('walkoff');
     this.chase = null;
+    g.world.prefetch('house').catch(() => {});
   }
 
-  /** squeezed into the gap: the clock, warm light, then the tape runs out
-   *  (the rooms beyond are the next part of the tape) */
+  /** through the split: the picture tears as you come out the other side,
+   *  and the house (tools/zones/house.py, which carries these metres of
+   *  crawl) is swapped in under the tear */
   _gapEnd(dt) {
     const g = this.g, s = this.seq;
     s.t += dt;
-    if (this.clock) this.clock.gain = 0.7 + Math.min(0.6, s.t * 0.2);
-    g.cam.mCamera.uniforms.uFade.value = smoothstep(2.5, 5.0, s.t);
-    if (s.t > 5.4 && !s.end) {
-      s.end = 1;
-      g.ending();
+    if (this.clock) this.clock.gain = 0.7 + Math.min(0.6, s.t * 0.5);
+    if (s.t > 0.3 && !s.tear) {
+      s.tear = 1;
+      g.cam.glitchTarget = 0.85;
+      g.cam.trackingTarget = 0.6;
+      g.audio.play('static_burst', { gain: 0.45, bus: 'tape' });
     }
+    if (s.t < 0.75 || s.end) return;
+    const nx = g.world.next;
+    const ready = nx && nx.id === 'house' && nx.done;
+    // (still loading: the tape keeps breaking up until it is there)
+    if (!ready && nx && nx.id === 'house' && !nx.error && s.t < 90) return;
+    s.end = 1;
+    if (ready && g.world.swap('gallery_house')) {
+      this.dispose();
+      this.timers.length = 0;
+      const ch = g._makeChapter();
+      ch.enter('gallery_house', this);
+      g.chapter = ch;
+      g.entity.onCapture = () => g.chapter.capture();
+      return;
+    }
+    // (it did not load: the tape ends here)
+    g.cam.mCamera.uniforms.uFade.value = 1;
+    g.ending();
   }
 
   // ---------------------------------------------------------------- interaction

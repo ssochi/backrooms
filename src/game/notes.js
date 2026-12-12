@@ -21,6 +21,10 @@ export const NOTE_SPECS = {
   store_note: { paper: 'notebook', hand: 'g', seed: 71, crease: 0.08 },
   // under the writing room
   marta_log: { paper: 'notebook', hand: 'm', seed: 83, crease: 0.15 },
+  // the house
+  marta_house: { paper: 'flyleaf', hand: 'm', seed: 97, crease: 0.55 },
+  // the pits (the offices)
+  marta_t4: { paper: 'office', hand: 'm', seed: 113, crease: 0.4 },
 };
 
 let detailP = null;

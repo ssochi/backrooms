@@ -95,6 +95,33 @@ export const PAPERS = {
     folds: null,
     tape: true,
   },
+  // a sheet of copier paper from an office, folded in four
+  office: {
+    w: 0.216,
+    h: 0.279,
+    px: 1100,
+    color: [240, 240, 235],
+    edge: 'clean',
+    pitch: 0.0106,
+    textTop: 0.024,
+    textLeft: 0.022,
+    textRight: 0.016,
+    folds: 'quarter',
+  },
+  // the blank first page of a hardback, torn out along the binding: book
+  // paper, no lines, cut clean on three sides
+  flyleaf: {
+    w: 0.152,
+    h: 0.228,
+    px: 1100,
+    color: [233, 225, 204],
+    edge: 'torn_left',
+    pitch: 0.0094,
+    textTop: 0.02,
+    textLeft: 0.019,
+    textRight: 0.011,
+    folds: 'quarter',
+  },
 };
 
 const loading = new Map();
@@ -317,6 +344,21 @@ function paperMask(g, P, W, H, ppm, R) {
     }
     g.lineTo(W, H);
     g.lineTo(0, H);
+  } else if (P.edge === 'torn_left') {
+    // torn out of a book along the gutter: a soft fibrous tear down the left
+    // side that wanders in and out, a corner that went with it
+    let wander = 0;
+    const base = 0.004 * ppm;
+    g.moveTo(base, 0);
+    g.lineTo(W, 0);
+    g.lineTo(W, H);
+    for (let y = H; y >= 0; y -= 1.5) {
+      wander += (R() - 0.5) * 1.1;
+      wander *= 0.982;
+      const fibre = (R() - 0.5) * 2.4 + (R() < 0.05 ? R() * 5 : 0);
+      const bite = y > H * 0.86 ? (y - H * 0.86) / (H * 0.14) * 0.012 * ppm : 0;
+      g.lineTo(base + wander + fibre + bite + Math.sin(y * 0.004) * 3, y);
+    }
   } else {
     // card: square corners, slightly rounded by handling
     const r = 0.0012 * ppm;

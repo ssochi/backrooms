@@ -21,7 +21,11 @@ import inspect_glb  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 ORDER = ['troffer_1200', 'exit_door', 'exit_sign', 'tripod_camcorder', 'flight_case', 'rope_spool',
-         'office_chair', 'cardboard_box', 'air_vent', 'wall_outlet', 'breaker_panel', 'portal_frame', 'desk_crt']
+         'office_chair', 'cardboard_box', 'air_vent', 'wall_outlet', 'breaker_panel', 'portal_frame', 'desk_crt',
+         'sheet_sofa', 'sheet_armchair', 'sheet_table', 'sheet_dresser', 'floor_lamp', 'price_tag', 'sign_closing',
+         'wall_poster_closing', 'shelf_rack', 'checkout_counter', 'radio_portable', 'filing_cabinet',
+         'grandfather_clock', 'bookshelf', 'tv_stand', 'sideboard', 'armchair', 'rug', 'portrait', 'backpack',
+         'pool_ladder', 'interior_door', 'growth_a', 'growth_b', 'growth_c']
 
 
 def main():

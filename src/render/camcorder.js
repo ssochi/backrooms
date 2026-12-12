@@ -167,6 +167,9 @@ uniform float uDefocus;
 uniform float uGainBoost;   // extra gain (dark scenes) for noise
 uniform float uE0;          // exposure of a normally lit room (gain 1)
 uniform float uFade;        // fade to black (0..1)
+uniform float uMask;        // 0..1 looking through a keyhole
+uniform float uMurk;        // 0..1 under green water
+uniform vec2 uMaskOff;      // where the keyhole sits on the screen (4:3 units)
 ${hashGLSL}
 varying vec2 vUv;
 
@@ -212,6 +215,24 @@ void main() {
   // vignette (cos^4-ish)
   vec2 d = (vUv - 0.5) * vec2(1.333, 1.0);
   c *= 1.0 - uVignette * smoothstep(0.25, 0.95, dot(d, d) * 1.6);
+  if (uMurk > 0.0) {
+    // under the water: everything goes green and dim and soft
+    float yv = dot(c, vec3(0.3, 0.5, 0.2));
+    vec3 m = vec3(0.05, 0.16, 0.11) * e * (0.6 + 0.4 * sin(uFrame * 0.05 + vUv.y * 9.0)) + vec3(0.25, 0.75, 0.55) * yv * 0.5;
+    c = mix(c, m, uMurk);
+  }
+  if (uMask > 0.0) {
+    // a keyhole: a round top over a slot that flares a little toward the
+    // bottom; the back of the door is black, its cut edge catches a little light
+    vec2 q = d - uMaskOff;
+    float circ = length(q - vec2(0.0, 0.07)) - 0.125;
+    float slotW = mix(0.045, 0.075, clamp((0.07 - q.y) / 0.3, 0.0, 1.0));
+    float slot = max(abs(q.x) - slotW, max(q.y - 0.07, -0.25 - q.y));
+    float sd = min(circ, slot);
+    float open = 1.0 - smoothstep(-0.018, 0.014, sd);
+    float rim = exp(-abs(sd + 0.004) * 160.0) * 0.06;
+    c = mix(c, c * open + vec3(rim * 0.9, rim * 0.75, rim * 0.55) * e, uMask);
+  }
   // white balance (partial correction keeps the yellow)
   c *= uWB;
   c = max(c, 0.0);
@@ -465,6 +486,9 @@ export class Camcorder {
       uGainBoost: { value: 0 },
       uE0: { value: 0.35 },
       uFade: { value: 0 },
+      uMask: { value: 0 },
+      uMurk: { value: 0 },
+      uMaskOff: { value: new THREE.Vector2(0, 0) },
     });
     this.mChroma = mk(chromaFrag, {
       tCam: { value: this.cam.texture },

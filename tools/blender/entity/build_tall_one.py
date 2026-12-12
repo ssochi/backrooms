@@ -16,8 +16,9 @@ along that chain (smooth blends across joints) instead of bone-heat weighting.
 
 Animations: posed by a small procedural pose solver (FK with rotations given about
 armature axes, "aim" constraints for dangling arms, analytic 2-bone IK for the legs
-so planted feet never slide, an iterative floor-contact fix for the fingers) and
-keyed on every frame, so loops close exactly.
+so planted feet never slide, optional 2-bone IK for the arms (hands placed on the knees
+or planted on the floor in sleep / wake), an iterative floor-contact fix for the fingers)
+and keyed on every frame, so loops close exactly.
 """
 import bpy
 import math
@@ -700,6 +701,30 @@ def addrot(p, name, e):
     p['rot'][name] = p['rot'].get(name, V3(0, 0, 0)) + np.asarray(e, dtype=float)
 
 
+def arm_ik_dirs(rig, side, S, ik, stats):
+    """2-bone IK for an arm: shoulder joint S (upper_arm head) -> wrist target ik['wrist'],
+    elbow bent toward the world point ik['elbow'] (or the world direction ik['pole']).
+    Returns world aim directions for the upper arm and the forearm."""
+    L1, L2 = rig.length[f'upper_arm_{side}'], rig.length[f'forearm_{side}']
+    W = Vector(ik['wrist'])
+    dv = W - S
+    d = dv.length
+    dmax = (L1 + L2) * 0.999
+    clamp = 0.0
+    if d > dmax:
+        clamp = d - dmax
+        d = dmax
+    u = dv.normalized()
+    pole = Vector(ik['elbow']) - S if 'elbow' in ik else Vector(ik['pole'])
+    p = (pole - u * pole.dot(u)).normalized()
+    ca = (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)
+    a = math.acos(max(-1.0, min(1.0, ca)))
+    E = S + L1 * (math.cos(a) * u + math.sin(a) * p)
+    if stats is not None:
+        stats['arm_ik_clamp'] = max(stats.get('arm_ik_clamp', 0.0), clamp)
+    return E - S, (S + u * d) - E
+
+
 def solve(rig, pose, floor_fix=True, stats=None):
     basis, P = {}, {}
     basis['root'] = IDENT.copy()
@@ -708,13 +733,33 @@ def solve(rig, pose, floor_fix=True, stats=None):
     Pd = Matrix.Translation(rig.rest['hips'].translation + Vector(pose['hips_off'])) @ (qh @ rig.rest_q['hips']).to_matrix().to_4x4()
     basis['hips'] = rig.rest['hips'].inverted() @ Pd
     P['hips'] = Pd
+    arm_ik = pose.get('arm_ik', {})     # optional (sleep / wake): {side: {'wrist', 'pole', 'w'}}
+    ik_dir = {}
     for name in BONE_NAMES:
         if name in ('root', 'hips') or name in LEG:
             continue
         par = PARENT[name]
         base = P[par] @ rig.rest_rel[name]
         rel = rig.to_local(name, qarm(pose['rot'].get(name, (0, 0, 0))))
-        if name in pose['aim']:
+        if name.startswith('upper_arm_') and name[-1] in arm_ik:
+            side = name[-1]
+            ik = arm_ik[side]
+            du, df = arm_ik_dirs(rig, side, base.translation, ik, stats)
+            w = float(ik.get('w', 1.0))
+            ik_dir[name] = (du, w)
+            ik_dir[f'forearm_{side}'] = (df, w)
+        if name in ik_dir:
+            # IK direction, optionally blended (slerp) with the pose's aim direction by weight w
+            R0 = base.to_3x3()
+            y0 = R0 @ Vector((0, 1, 0))
+            d, w = ik_dir[name]
+            tgt = d.normalized()
+            if name in pose['aim'] and w < 1.0:
+                tgt = Vector(pose['aim'][name]).normalized().slerp(tgt, w)
+            q = y0.rotation_difference(tgt)
+            M = (R0.inverted() @ q.to_matrix() @ R0) @ rel.to_matrix()
+            M = M.to_4x4()
+        elif name in pose['aim']:
             R0 = base.to_3x3()
             y0 = R0 @ Vector((0, 1, 0))
             tgt = Vector(pose['aim'][name]).normalized()
@@ -732,7 +777,7 @@ def solve(rig, pose, floor_fix=True, stats=None):
         solve_leg(rig, side, s, pose, P, basis, stats)
     if floor_fix:
         for side, s in SIDES:
-            fix_arm(rig, side, P, basis, stats)
+            fix_arm(rig, side, P, basis, stats, pose.get('knuckle_floor', {}).get(side, KNUCKLE_FLOOR))
             fix_fingers(rig, side, pose, P, basis, stats)
     return basis, P
 
@@ -740,8 +785,10 @@ def solve(rig, pose, floor_fix=True, stats=None):
 KNUCKLE_FLOOR = 0.13
 
 
-def fix_arm(rig, side, P, basis, stats):
-    """if the hand would sink below the floor, bend the elbow (whichever way lifts it)"""
+def fix_arm(rig, side, P, basis, stats, knuckle_floor=KNUCKLE_FLOOR):
+    """if the hand would sink below the floor, bend the elbow (whichever way lifts it).
+    knuckle_floor: lowest allowed height of the knuckles (hand tail); a pose may lower it
+    for a hand that is deliberately planted on the floor (sleep / wake)."""
     fa, ha = f'forearm_{side}', f'hand_{side}'
     below = [n for n in BONE_NAMES if n.startswith('finger') and n.endswith('_' + side)]
 
@@ -756,7 +803,7 @@ def fix_arm(rig, side, P, basis, stats):
     Pf, Ph = fk(cur)
     z = knuckle(Ph)
     total = 0
-    while z < KNUCKLE_FLOOR and total < 120:
+    while z < knuckle_floor and total < 120:
         best = None
         for ax in ((-5, 0, 0), (5, 0, 0), (0, 5, 0), (0, -5, 0)):
             tr = cur @ rig.to_local(fa, qarm(ax)).to_matrix().to_4x4()
@@ -1326,6 +1373,195 @@ def pose_lunge(f):
     return p
 
 
+# ------------------------------------------------------------------ sleep
+SLEEP_N = 108       # 4.5 s loop = one slow, deep breath
+# arm IK targets of the folded pose: wrist on the opposite knee, elbow resting on the floor
+# outside and in front of the foot (the forearms cross over the front of the shins)
+SLEEP_ARM = {'L': {'wrist': V3(-0.17, -0.30, 0.87), 'elbow': V3(0.40, -0.52, 0.06)},
+             'R': {'wrist': V3(0.16, -0.37, 0.83), 'elbow': V3(-0.38, -0.58, 0.08)}}
+
+
+def sleep_base():
+    """folded into a corner: pelvis on the floor, back against the corner behind it (+Y),
+    knees drawn up, arms folded around the shins, head bowed onto the knees"""
+    p = new_pose()
+    p['hips_off'] = V3(0.0, 0.05, -1.475)
+    addrot(p, 'hips', (-20, 0, 0))
+    addrot(p, 'spine1', (10, 0, 0))
+    addrot(p, 'spine2', (10, -2, 0))
+    addrot(p, 'spine3', (15, -3, 2))
+    addrot(p, 'neck', (60, -4, 0))
+    addrot(p, 'head', (45, -12, 6))             # resting on the knees, tilted toward its right
+    p['arm_ik'] = {}
+    for side, s in SIDES:
+        addrot(p, f'shoulder_{side}', (0, -s * 26, -s * 16))         # shoulders hunched up around the head
+        p['feet'][side] = {'ball': V3(s * 0.22, -0.6, 0.022), 'yaw': s * 10.0}
+        p['pole'][side] = V3(s * 0.2, -1.0, 0.2)
+        a = SLEEP_ARM[side]
+        p['arm_ik'][side] = {'wrist': a['wrist'].copy(), 'elbow': a['elbow'].copy()}
+        p['aim'][f'hand_{side}'] = V3(-s * 0.05, -0.5, -1.0)          # hand hangs over the knee
+        for g in 'AB':                                                 # fingers drape down the shin
+            for k, m in ((1, 0.6), (2, 1.0), (3, 1.2)):
+                addrot(p, f'finger{g}{k}_{side}', (8 * m, s * 14 * m, 0))
+    return p
+
+
+def sleep_breath(f):
+    """0 = breathed out, 1 = breathed in: inhale, short hold, longer exhale, rest (loops)"""
+    return float(keyed(f % SLEEP_N, [(0, 0.0, 's'), (40, 1.0, 's'), (50, 0.95, 's'), (92, 0.0, 's'), (SLEEP_N, 0.0, 's')]))
+
+
+def pose_sleep(f):
+    p = sleep_base()
+    b = sleep_breath(f)
+    # breathing: the curled back rises and straightens a little, the shoulders lift,
+    # neck/head bow further so the head stays resting on the knees; the head knot swells
+    addrot(p, 'spine1', (-0.4 * b, 0, 0))
+    addrot(p, 'spine2', (-0.8 * b, 0, 0))
+    addrot(p, 'spine3', (-1.0 * b, 0, 0))
+    addrot(p, 'neck', (3.2 * b, 0, 0))
+    addrot(p, 'head', (0.6 * b, 0, 0))
+    for side, s in SIDES:
+        addrot(p, f'shoulder_{side}', (0, -s * 4.5 * b, -s * 1.5 * b))
+    p['scale']['knotA'] = 1.0 + 0.03 * b
+    p['scale']['knotB'] = 1.0 + 0.025 * b
+    # a tiny head shift (settles a little further onto the right knee, drifts back)
+    hs = keyed(f, [(0, (0, 0, 0), 's'), (64, (0, 0, 0), ('q', 4)), (68, (1.0, -2.5, 1.5), 's'),
+                   (84, (1.0, -2.5, 1.5), 's'), (SLEEP_N, (0, 0, 0), 's')])
+    addrot(p, 'head', hs)
+    addrot(p, 'knotA', (loop_trem(f, SLEEP_N, 101, (1, 2, 3), 1.5), loop_trem(f, SLEEP_N, 102, (1, 2, 3), 1.5), 0))
+    addrot(p, 'knotB', (0, loop_trem(f, SLEEP_N, 103, (1, 2, 3), 1.5), loop_trem(f, SLEEP_N, 104, (1, 2, 3), 1.5)))
+    # one small finger twitch per loop (right hand, draped over the left knee)
+    fa = float(keyed(f, [(0, 0, 's'), (29, 0, ('q', 2)), (31, 1.0, 'l'), (33, 1.0, 's'), (42, 0, 's'), (SLEEP_N, 0, 's')]))
+    fb = float(keyed(f, [(0, 0, 's'), (30, 0, ('q', 2)), (32, 0.7, 'l'), (33, 0.7, 's'), (44, 0, 's'), (SLEEP_N, 0, 's')]))
+    for k, m in ((1, 0.5), (2, 1.0), (3, 1.3)):
+        addrot(p, f'fingerA{k}_R', (3.5 * fa * m, -8 * fa * m, 0))
+        addrot(p, f'fingerB{k}_R', (3 * fb * m, -7 * fb * m, 0))
+    return p
+
+
+# ------------------------------------------------------------------ wake
+WAKE_N = 76
+
+
+def hips_frame(p, v):
+    """a knee pole given in world space -> the hips frame solve_leg() expects"""
+    w = qarm(p['rot'].get('hips', (0, 0, 0))).inverted() @ Vector(tuple(v))
+    return V3(w.x, w.y, w.z)
+
+
+def pose_wake(f):
+    """sleep frame 0 -> stand_pose() (= the first frame of scream / peek / lunge, ~idle f0).
+    f1-5 the fingers twitch; f0-20 the head lifts off the knees and turns to stare at the viewer
+    (held, shivering); f24-26 a jerky head tilt; f31-35 the hands snap down onto the floor;
+    f35-39 it snaps off the corner into a squat over its feet (head still staring), holds;
+    f42-47 the legs snap straight (hips up, torso folded, head hanging) while the feet snap back
+    under it one after the other, holds; f50-70 the spine unrolls bottom-up, one segment every
+    3 frames, the head comes up last; f70-76 settle into the stance."""
+    N = WAKE_N
+    if f <= 0:
+        return pose_sleep(0)
+    if f >= N:
+        return stand_pose()
+    A, B = pose_sleep(0), stand_pose()
+
+    def ra(n):
+        return A['rot'].get(n, V3(0, 0, 0))
+
+    def rb(n):
+        return B['rot'].get(n, V3(0, 0, 0))
+
+    def unroll(n, folded, t):
+        # hold the folded value, then snap to the stance within 5 frames starting at frame t
+        return [(47, folded, 's'), (t, folded, ('q', 5)), (t + 5, rb(n), 's')]
+
+    def rise(stare, squat):
+        # stare value until the hands are down, snap into the squat (f35-39), hold
+        return [(20, stare, 's'), (35, stare, ('q', 4)), (39, squat, 's'), (42, squat, ('q', 5))]
+    p = new_pose()
+    # ---- torso and head (absolute rotations)
+    keys = {
+        # the pelvis tips forward (no sliding on the floor) so the back leaves the corner as the head lifts
+        'hips': [(0, ra('hips'), 's'), (20, ra('hips') + V3(6, 0, 0), 's'), (35, ra('hips') + V3(6, 0, 0), ('q', 4)),
+                 (39, V3(30, 0, 0), 's'), (42, V3(30, 0, 0), ('q', 5))] + unroll('hips', V3(64, 0, 0), 50),
+        'spine1': [(0, ra('spine1'), 's')] + rise(V3(8, 0, 0), V3(14, 0, 0)) + unroll('spine1', V3(16, 0, 0), 53),
+        'spine2': [(0, ra('spine2'), 's')] + rise(V3(9, -2, 0), V3(16, 0, 0)) + unroll('spine2', V3(18, 0, 0), 56),
+        'spine3': [(0, ra('spine3'), 's')] + rise(V3(10, -3, 2), V3(14, 0, 0)) + unroll('spine3', V3(16, 0, 0), 59),
+        'neck': [(0, ra('neck'), 'i')] + rise(V3(10, -2, 0), V3(-15, 0, 0)) + unroll('neck', V3(35, 0, 0), 62),
+        'head': [(0, ra('head'), 'i'), (20, V3(-14, 0, 0), 's'), (24, V3(-14, 0, 0), ('q', 2)), (26, V3(-12, 22, -6), 's'),
+                 (35, V3(-12, 22, -6), ('q', 4)), (39, V3(-25, 8, 0), 's'), (42, V3(-25, 8, 0), ('q', 5)), (47, V3(30, 0, 0), 's'),
+                 (65, V3(30, 0, 0), ('q', 4)), (69, V3(22, -24, 9), 's'), (75, rb('head'), 's')],
+    }
+    for side, s in SIDES:
+        n = f'shoulder_{side}'
+        keys[n] = [(0, ra(n), 's'), (20, ra(n) + V3(0, -s * 3, -s * 3), 's'), (31, ra(n) + V3(0, -s * 3, -s * 3), ('q', 4)),
+                   (35, V3(0, -s * 2, -s * 16), 's'), (56, V3(0, -s * 2, -s * 16), 's'), (66, rb(n), 's')]
+    for n, k in keys.items():
+        addrot(p, n, keyed(f, k))
+    # tremor: a faint shiver in the stare, stronger while it holds the squat / the folded pose
+    tr = float(keyed(f, [(0, 0, 's'), (18, 0.4, 's'), (31, 0.4, 's'), (39, 1.0, 's'), (50, 1.0, 's'), (66, 0, 's'), (N, 0, 's')]))
+    addrot(p, 'head', V3(jitter(f, 151, 2.0, 13), jitter(f, 152, 2.0, 13), jitter(f, 153, 1.5, 13)) * tr)
+    addrot(p, 'neck', V3(jitter(f, 154, 1.2, 11), 0, jitter(f, 155, 1.0, 11)) * tr)
+    addrot(p, 'spine3', V3(jitter(f, 156, 1.0, 9), jitter(f, 157, 0.8, 9), 0) * tr)
+    # head knot: wakes first (irregular jerks) and swells during the stare
+    k = float(keyed(f, [(0, 0, 's'), (4, 1, 's'), (50, 1, 's'), (N, 0, 's')]))
+    addrot(p, 'knotA', ra('knotA') * (1 - f / N) + V3(jitter(f, 141, 6, 9), jitter(f, 142, 6, 9), 0) * k)
+    addrot(p, 'knotB', ra('knotB') * (1 - f / N) + V3(0, jitter(f, 143, 6, 9), jitter(f, 144, 6, 9)) * k)
+    sw = float(keyed(f, [(0, 0, 's'), (14, 1, 's'), (26, 1, 's'), (40, 0, 's'), (N, 0, 's')]))
+    p['scale']['knotA'] = 1.0 + 0.07 * sw
+    p['scale']['knotB'] = 1.0 + 0.06 * sw
+    # ---- hips: stay seated through the stare, snap up into a squat over the feet,
+    # snap the legs straight (hips high, torso hanging), unroll, settle
+    ho = keyed(f, [(0, A['hips_off'], 's'), (35, A['hips_off'], ('q', 4)), (39, V3(0, -0.33, -0.86), 's'),
+                   (42, V3(0, -0.33, -0.86), ('q', 5)), (47, V3(0, -0.10, -0.30), 's'), (50, V3(0, -0.10, -0.30), 's'),
+                   (58, V3(0, -0.02, -0.13), 's'), (66, V3(0, 0.012, -0.08), 's'), (70, V3(0, 0.012, -0.095), 's'),
+                   (75, B['hips_off'], 's')])
+    p['hips_off'] = V3(*ho)
+    # ---- legs: feet stay planted, then snap back to the stance one after the other
+    for side, s, t0 in (('L', 1.0, 42), ('R', -1.0, 45)):
+        fa, fb = A['feet'][side], B['feet'][side]
+        st = float(keyed(f, [(0, 0, 's'), (t0, 0, ('q', 4)), (t0 + 4, 1.0, 's'), (N, 1.0, 's')]))
+        lift = math.sin(math.pi * st) if 0 < st < 1 else 0.0
+        ball = fa['ball'] + (fb['ball'] - fa['ball']) * st + V3(0, 0, 0.09 * lift)
+        heel = float(keyed(f, [(0, 0, 's'), (35, 0, ('q', 4)), (39, 18, 's'), (N, 0, 's')]))
+        p['feet'][side] = {'ball': ball, 'yaw': fa['yaw'] + (fb['yaw'] - fa['yaw']) * st,
+                           'pitch': heel * (1 - st) + 25 * lift, 'toe': 15 * lift}
+        pole_a = qarm(A['rot']['hips']) @ Vector(tuple(A['pole'][side]))
+        pole_b = qarm(B['rot']['hips']) @ Vector(tuple(B['pole'][side]))
+        pw = keyed(f, [(0, V3(*pole_a), 's'), (35, V3(*pole_a), ('q', 4)), (39, V3(s * 0.3, -1.0, 0.3), 's'),
+                       (42, V3(s * 0.3, -1.0, 0.3), ('q', 5)), (47, V3(-s * 0.1, -1.0, 0.0), 's'), (68, V3(*pole_b), 's')])
+        p['pole'][side] = hips_frame(p, pw)
+    # ---- arms: the hands lift off the knees and snap down onto the floor (IK, planted while it
+    # pushes itself up), then let go and swing into the hanging stance (IK weight -> 0)
+    p['arm_ik'] = {}
+    w = float(keyed(f, [(0, 1, 's'), (51, 1, 's'), (60, 0, 's'), (N, 0, 's')]))
+    pl = float(keyed(f, [(0, 0, 's'), (31, 0, ('q', 4)), (35, 1, 's'), (51, 1, 's'), (60, 0, 's'), (N, 0, 's')]))
+    for side, s in SIDES:
+        ia = A['arm_ik'][side]
+        plant = V3(s * 0.48, -1.0, 0.2)
+        wr = keyed(f, [(0, ia['wrist'], 's'), (31, ia['wrist'], ('q', 2)), (33, V3(s * 0.3, -1.0, 0.45), 's'), (35, plant, 's'),
+                       (51, plant, 's'), (60, V3(s * 0.42, -0.3, 0.6), 's')])
+        el = keyed(f, [(0, ia['elbow'], 's'), (31, ia['elbow'], ('q', 1)), (32, V3(s * 0.5, -0.5, 1.2), 's'),
+                       (35, V3(s * 0.75, -0.85, 0.85), 's')])
+        if w > 0:
+            p['arm_ik'][side] = {'wrist': V3(*wr), 'elbow': V3(*el), 'w': w}
+        for n in (f'upper_arm_{side}', f'forearm_{side}'):
+            p['aim'][n] = B['aim'][n].copy()
+        ha = keyed(f, [(0, A['aim'][f'hand_{side}'], 's'), (31, A['aim'][f'hand_{side}'], ('q', 4)),
+                       (35, V3(s * 0.3, -1.0, -0.5), 's'), (51, V3(s * 0.3, -1.0, -0.5), 's'), (61, B['aim'][f'hand_{side}'], 's')])
+        p['aim'][f'hand_{side}'] = V3(*ha)
+        if pl > 0.0:
+            p.setdefault('knuckle_floor', {})[side] = KNUCKLE_FLOOR - (KNUCKLE_FLOOR - 0.08) * pl
+        tw = float(keyed(f, [(0, 0, 's'), (1, 0, ('q', 2)), (3, 1.0, 's'), (5, 1.0, 's'), (12, 0.3, 's'), (31, 0.3, 's'), (35, 0, 's')]))
+        for g, sp in (('A', -14), ('B', 14)):
+            for kk, m in ((1, 0.6), (2, 1.0), (3, 1.2)):
+                n = f'finger{g}{kk}_{side}'
+                splay = V3(sp * (kk == 1) - 10 * m, -s * 6 * m, 0)
+                fk = keyed(f, [(0, ra(n), 's'), (31, ra(n), ('q', 4)), (35, splay, 's'), (51, splay, 's'), (63, rb(n), 's')])
+                addrot(p, n, fk + V3(8, s * 16, 0) * m * tw)
+    return p
+
+
 ANIMS = [
     # name, frames (last frame index), loop, pose fn, stride (m per cycle)
     ('idle', IDLE_N, True, pose_idle, 0.0),
@@ -1334,6 +1570,8 @@ ANIMS = [
     ('peek', PEEK_N, False, pose_peek, 0.0),
     ('scream', SCREAM_N, False, pose_scream, 0.0),
     ('lunge', LUNGE_N, False, pose_lunge, 0.0),
+    ('sleep', SLEEP_N, True, pose_sleep, 0.0),
+    ('wake', WAKE_N, False, pose_wake, 0.0),
 ]
 
 

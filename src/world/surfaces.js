@@ -63,6 +63,19 @@ export const KITS = {
   pool_tile: { variant: 'generic', albedo: 'textures/pool_tile_albedo.jpg', normal: 'textures/pool_tile_normal.jpg', tile: 1.2, grime: 0.35 },
   deck_tile: { variant: 'generic', albedo: 'textures/pool_tile_albedo.jpg', normal: 'textures/pool_tile_normal.jpg', tile: 1.2, tint: [0.84, 0.88, 0.88], grime: 0.6 },
   pool_floor: { variant: 'generic', albedo: 'textures/pool_tile_albedo.jpg', normal: 'textures/pool_tile_normal.jpg', tile: 1.2, tint: [0.62, 0.7, 0.62], grime: 0.8 },
+  // the pits and the offices (A4): grey-blue carpet tiles, drywall over a
+  // dark vinyl base, a dropped ceiling; the street's asphalt and its sky, a
+  // dark red ceiling that gives off a little light of its own
+  carpet_tile: { variant: 'generic', albedo: 'textures/carpet_tile_albedo.jpg', normal: 'textures/carpet_tile_normal.jpg', tile: 1.5, grime: 0.25 },
+  wall_office: { variant: 'wall', albedo: 'textures/white_wall_albedo.jpg', tile: 2.4, tint: [0.86, 0.85, 0.8], base: [0.07, 0.07, 0.075], baseH: 0.1 },
+  ceiling_office: { variant: 'ceiling', albedo: 'textures/l0_ceiling_albedo.jpg', grid: true, tint: [1.02, 1.04, 1.06] },
+  asphalt: { variant: 'generic', albedo: 'textures/asphalt_albedo.jpg', normal: 'textures/asphalt_normal.jpg', tile: 4.8, grime: 0.3 },
+  sky_red: { variant: 'generic', tint: [0, 0, 0], emit: [0.24, 0.022, 0.015] },
+  // the room that went wrong: the same paper, pulled sideways (2.4 m repeat)
+  wall_stretch: {
+    variant: 'wall', albedo: 'textures/l0_wall_stretch_albedo.jpg', normal: 'textures/l0_wall_stretch_normal.jpg', tile: 2.4,
+    base: [0.5, 0.44, 0.24], baseH: 0.1, damp: [1.4, 0.8, 0.5],
+  },
 };
 
 /** sRGB 0-255 -> linear 0-1 */

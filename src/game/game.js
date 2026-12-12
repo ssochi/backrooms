@@ -17,10 +17,15 @@ import { LobbyChapter } from './lobby.js';
 import { A2Chapter } from './a2.js';
 import { StoreChapter } from './store.js';
 import { GalleryChapter } from './gallery.js';
+import { HouseChapter } from './house.js';
+import { PitsChapter } from './pits.js';
 import { UI } from './ui.js';
 import { NoteReader } from './notes.js';
 import { STRINGS } from './strings.js';
 import { clamp } from '../core/util.js';
+
+/** the haze's colour in the lit yellow rooms (zones may tint their own) */
+const FOG_TINT = [0.42, 0.38, 0.22];
 
 export class Game {
   constructor() {
@@ -123,7 +128,7 @@ export class Game {
     // the stair at the end of Level 0 goes on down to A2 (?noa2: the tape
     // ends at its door, as it did before A2 was built)
     this.devA2 = !q.has('noa2');
-    this.story = ['l0_v1', 'lobby', 'a2', 'store', 'gallery'].includes(zoneId);
+    this.story = ['l0_v1', 'lobby', 'a2', 'store', 'gallery', 'house', 'pits'].includes(zoneId);
     this.lobby = zoneId === 'lobby';
     this.level = new Zone(zoneId);
     await this.level.load(a, this.mats);
@@ -318,6 +323,8 @@ export class Game {
     if (id === 'a2') return new A2Chapter(this);
     if (id === 'store') return new StoreChapter(this);
     if (id === 'gallery') return new GalleryChapter(this);
+    if (id === 'house') return new HouseChapter(this);
+    if (id === 'pits') return new PitsChapter(this);
     if (this.story) return new Chapter1(this);
     return new Sandbox(this);
   }
@@ -522,8 +529,10 @@ export class Game {
   /** is a world point (map coords) visible in the camera frustum? */
   isOnScreen(x, y, z) {
     const S = this.level.size;
-    const ox = Math.round((this.player.x - x) / S) * S;
-    const oz = Math.round((this.player.z - z) / S) * S;
+    // (zones that do not wrap have size Infinity: no offset)
+    const wrap = Number.isFinite(S);
+    const ox = wrap ? Math.round((this.player.x - x) / S) * S : 0;
+    const oz = wrap ? Math.round((this.player.z - z) / S) * S : 0;
     const v = new THREE.Vector3(x + ox, y, z + oz).project(this.camera);
     return v.z < 1 && Math.abs(v.x) < 0.92 && Math.abs(v.y) < 0.92;
   }
@@ -542,10 +551,27 @@ export class Game {
     const flick = bat < 0.15 ? (Math.random() < 0.08 ? 0.3 : 1) : 1;
     sh.uLamp.value.z = p.lampOn ? 7.5 * clamp(0.45 + bat * 0.8, 0, 1) * flick : 0;
     this._autofocus(dt);
-    // fog colour follows the light where the camera stands (no light, no haze)
+    // fog colour follows the light where the camera stands (no light, no haze);
+    // its tint and thickness are the zone's (zone.json atmos.tint/density),
+    // or a room's own (atmos.areas: [{rect, tint, density}]), eased between
     const lit = clamp(this.level.lights.sample(p.x, p.z), 0, 1.2);
     this._fogLit = this._fogLit == null ? lit : this._fogLit + (lit - this._fogLit) * Math.min(1, dt * 3);
-    sh.uFogColor.value.setRGB(0.42, 0.38, 0.22).multiplyScalar(this._fogLit);
+    const at = this.level.layout.atmos || {};
+    let tint = at.tint || FOG_TINT;
+    let dens = at.density !== undefined ? at.density : this.mats.fog0 ? this.mats.fog0[1] : sh.uFogDensity.value;
+    for (const ar of at.areas || []) {
+      const r = ar.rect;
+      if (p.x < r[0] || p.x > r[2] || p.z < r[1] || p.z > r[3]) continue;
+      if (ar.tint) tint = ar.tint;
+      if (ar.density !== undefined) dens = ar.density;
+      break;
+    }
+    const ft = this._fogTint || (this._fogTint = { c: tint.slice(), d: dens });
+    const k = Math.min(1, dt * 1.2);
+    for (let i = 0; i < 3; i++) ft.c[i] += (tint[i] - ft.c[i]) * k;
+    ft.d += (dens - ft.d) * k;
+    sh.uFogColor.value.setRGB(ft.c[0], ft.c[1], ft.c[2]).multiplyScalar(this._fogLit);
+    sh.uFogDensity.value = ft.d;
   }
 
   /** camcorder autofocus: lens focus (in dioptres) chases the subject with a

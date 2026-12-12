@@ -122,6 +122,26 @@ export class TallOne {
     this.path = null;
   }
 
+  /** asleep, folded into a corner: it does nothing until wake() */
+  sleep(x, z, yaw) {
+    this.x = x;
+    this.z = z;
+    this.fy = this._floor();
+    this.yaw = yaw;
+    this.speed = 0;
+    this.root.visible = true;
+    this.wakeTo = null;
+    this.setState('sleep');
+    this.play(this.actions.sleep ? 'sleep' : 'idle', 0);
+  }
+
+  /** it unfolds and gets up (the wake clip), then screams and comes */
+  wake() {
+    if (this.state !== 'sleep') return;
+    this.setState('wake');
+    this.play(this.actions.wake ? 'wake' : 'idle', 0.2, true);
+  }
+
   /** another zone became current (it starts hidden there) */
   setLevel(lv) {
     this.level = lv;
@@ -188,6 +208,28 @@ export class TallOne {
     let face = null;
 
     switch (this.state) {
+      case 'sleep':
+        break;
+      case 'wake': {
+        const dur = this.actions.wake ? this.actions.wake.getClip().duration : 1.0;
+        // it sleeps closer to the walls than it can walk: as it unfolds it
+        // comes out of the corner onto open floor
+        if (!this.wakeTo) this.wakeTo = this.level.grid.nearestFree(this.x, this.z, RADIUS);
+        if (this.stateT > dur * 0.45) {
+          const k = Math.min(1, dt * 2.2);
+          this.x += (this.wakeTo[0] - this.x) * k;
+          this.z += (this.wakeTo[1] - this.z) * k;
+        }
+        if (this.stateT > dur - 0.12) {
+          [this.x, this.z] = this.wakeTo;
+          this.wakeTo = null;
+          this.setState('scream');
+          if (this.audio) this.audio.play3D('entity_scream_near', this.x, this.fy + 2.4, this.z, { gain: 1.5, ref: 4 });
+          this.screamCooldown = 8;
+          if (ctx.onChase) ctx.onChase();
+        }
+        break;
+      }
       case 'scripted':
       case 'walkoff': {
         wantSpeed = this.path ? (this.running ? RUN : WALK) : 0;
@@ -311,6 +353,9 @@ export class TallOne {
         moving = true;
       }
     }
+    // wading: the water holds it back too
+    const wd = this.level.waterDepth ? this.level.waterDepth(this.x, this.z) : 0;
+    if (wd > 0.05) wantSpeed *= 1 - 0.55 * clamp(wd / 1.1, 0, 1);
     this.speed = damp(this.speed, moving ? wantSpeed : 0, moving ? 4 : 8, dt);
     if (face) {
       const ty = Math.atan2(face[0], face[1]);
@@ -343,12 +388,17 @@ export class TallOne {
       const stride = this.speed > 2 ? 1.35 : 0.6;
       if (this.stepAcc > stride) {
         this.stepAcc = 0;
-        if (this.audio) this.audio.entityStep(this.x, this.z, this.speed > 2, this.fy);
+        if (this.audio) {
+          if (wd > 0.1) this.audio.play3D('step_water_wade', this.x, this.fy + 0.8, this.z, { gain: 1.1, ref: 2.5 });
+          else this.audio.entityStep(this.x, this.z, this.speed > 2, this.fy);
+        }
       }
     }
 
     // animation
-    if (this.state === 'scream') this.play('scream', 0.15, true);
+    if (this.state === 'sleep') this.play(this.actions.sleep ? 'sleep' : 'idle', 0.3);
+    else if (this.state === 'wake') this.play(this.actions.wake ? 'wake' : 'idle', 0.2, true);
+    else if (this.state === 'scream') this.play('scream', 0.15, true);
     else if (this.state === 'reach' && this.reached) this.play('lunge', 0.1, true);
     else if (this.speed > 2.0) this.play('run', 0.2);
     else if (this.speed > 0.15) this.play('walk', 0.3);
@@ -362,7 +412,7 @@ export class TallOne {
 
     // breathing / rattle when hunting nearby
     this.breathT -= dt;
-    if (this.breathT <= 0 && this.audio && pd < 16 && this.state !== 'scripted') {
+    if (this.breathT <= 0 && this.audio && pd < 16 && this.state !== 'scripted' && this.state !== 'sleep' && this.state !== 'wake') {
       this.breathT = 2.5 + this.R() * 3;
       this.audio.play3D('entity_rattle', this.x, this.fy + 2.4, this.z, { gain: 0.8 });
     }

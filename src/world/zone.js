@@ -4,7 +4,7 @@
 // lightmaps, features. Replaces v1's Level and keeps its API (size, wallH,
 // wrap, grid, nav, lights, layout, feature(s), wrapOffset, updateWrap, root).
 import * as THREE from 'three';
-import { Grid } from './grid.js';
+import { Grid, WATER } from './grid.js';
 import { LightField } from './lightfield.js';
 import { Nav } from '../ai/nav.js';
 import { kitFor } from './surfaces.js';
@@ -167,6 +167,14 @@ export class Zone {
 
   feature(type) {
     return this.layout.features.find((f) => f.type === type);
+  }
+
+  /** how deep the water is at (x,z): 0 outside a pool (zone meta.water.y is
+   *  the surface; the floor under it is the height raster) */
+  waterDepth(x, z) {
+    const w = this.layout.meta && this.layout.meta.water;
+    if (!w || !this.grid || !(this.grid.flagsAt(x, z) & WATER)) return 0;
+    return Math.max(0, w.y - this.grid.heightAt(x, z));
   }
   features(type) {
     return this.layout.features.filter((f) => f.type === type);

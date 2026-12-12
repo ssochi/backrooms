@@ -17,7 +17,28 @@ export const LEVEL0_SOUNDS = [
   // the building's own small noises (the director's ambience, docs/DESIGN_V2.md §5.6)
   'pipe_knock', 'duct_pop', 'tile_shift', 'chair_scrape', 'door_far', 'relay_click', 'wall_knock', 'thud_far',
   'outdoor_night_loop',
+  // impulse responses for the rooms (Audio.space)
+  'ir_pool', 'ir_stair', 'ir_room', 'ir_office', 'ir_hall', 'ir_cellar',
 ];
+
+/** the room the mic is in, by zone and district: [impulse response, wet].
+ *  Concrete stairs ring wherever they are; a zone's own 'acoustic' features
+ *  (rect, ir, wet, y0/y1) come first. Low ceilings and carpet are nearly dry. */
+const ACOUSTICS = {
+  store: { def: ['ir_room', 0.06], showroom: ['ir_office', 0.1], stockroom: ['ir_cellar', 0.14] },
+  lobby: { def: ['ir_office', 0.05] },
+  a2: { def: ['ir_office', 0.05] },
+  gallery: { def: ['ir_office', 0.05], cellar: ['ir_cellar', 0.16], gallery: ['ir_hall', 0.14], fire_stair: ['ir_stair', 0.32] },
+  house: {
+    def: ['ir_room', 0.08], crawl: [null, 0], yellow: ['ir_office', 0.05], household: ['ir_room', 0.14],
+    upper: ['ir_room', 0.1], nest: ['ir_room', 0.08], pool: ['ir_pool', 0.42], passage: ['ir_hall', 0.22],
+  },
+  // (the street has its own 'acoustic' feature)
+  pits: {
+    def: ['ir_office', 0.06], vestibule: ['ir_room', 0.06], hall: ['ir_hall', 0.16], pit_room: ['ir_hall', 0.2],
+    warped: ['ir_room', 0.12], offices: ['ir_office', 0.08], closet: ['ir_cellar', 0.1],
+  },
+};
 
 /** what each later zone adds (loaded while the zone itself loads) */
 export const ZONE_SOUNDS = {
@@ -25,6 +46,15 @@ export const ZONE_SOUNDS = {
     'basement_loop', 'clock_tick_loop', 'marta_breath', 'marta_call', 'marta_line', 'line_reel', 'light_switch',
     'light_pull', 'cassette_button', 'chair_crash', 'step_wood_walk', 'step_wood_run', 'step_wood_stair', 'drip_loop',
     'door_slam',
+  ],
+  house: [
+    'clock_tick_loop', 'clock_chime', 'breath_large', 'pool_loop', 'splash', 'step_tile_walk', 'step_tile_run',
+    'step_water_wade', 'ladder_metal', 'step_wood_walk', 'step_wood_run', 'step_wood_stair', 'drip_loop',
+    'light_switch', 'light_pull', 'marta_breath', 'door_slam', 'crt_on',
+  ],
+  pits: [
+    'office_phone', 'plank_creak', 'plank_break', 'chute_slide', 'rope_creak', 'street_loop', 'drip_loop',
+    'cassette_button', 'step_wood_walk', 'step_wood_run', 'marta_breath', 'door_slam', 'light_pull',
   ],
 };
 
@@ -56,6 +86,35 @@ export class Soundscape {
       for (const f of level.features('stair')) this.floorRects.push({ r: f.rect, s: f.surface || 'concrete' });
       for (const f of level.features('surface')) this.floorRects.push({ r: f.rect, s: f.surface });
     }
+    // rooms for the reverb
+    const tab = ACOUSTICS[level.id] || {};
+    this.rooms = [];
+    if (level.features) {
+      for (const f of level.features('acoustic')) this.rooms.push({ r: f.rect, ir: f.ir, wet: f.wet ?? 0.2, y0: f.y0, y1: f.y1 });
+      for (const f of level.features('stair')) {
+        if (/wood/.test(f.surface || '')) continue;
+        const r = f.rect;
+        this.rooms.push({ r: [r[0] - 1.2, r[1] - 1.2, r[2] + 1.2, r[3] + 1.2], ir: 'ir_stair', wet: 0.3 });
+      }
+      for (const f of level.features('district')) {
+        const a = tab[f.name];
+        if (a) this.rooms.push({ r: f.rect, ir: a[0], wet: a[1] });
+      }
+    }
+    const d = tab.def || (level.layout && level.layout.acoustic) || [null, 0];
+    this.roomDef = { ir: d[0], wet: d[1] };
+    this.room = null;
+  }
+
+  /** the room at a point (for the reverb) */
+  roomAt(x, y, z) {
+    for (const rm of this.rooms) {
+      const r = rm.r;
+      if (x < r[0] || x > r[2] || z < r[1] || z > r[3]) continue;
+      if ((rm.y0 !== undefined && y < rm.y0) || (rm.y1 !== undefined && y > rm.y1)) continue;
+      return rm;
+    }
+    return this.roomDef;
   }
 
   /** the floor surface under a point (for footsteps) */
@@ -143,10 +202,20 @@ export class Soundscape {
       else if (ev.type === 'die' && Math.random() < 0.3) a.play3D('fluorescent_tick', f.x, f.y ?? 2.7, f.z, { gain: 0.6, ref: 1.5 });
     }
     lights.events.length = 0;
+    // the room
+    const rm = this.roomAt(player.x, player.y ?? 0, player.z);
+    if (rm !== this.room) {
+      this.room = rm;
+      a.space(rm.ir, rm.wet);
+    }
     // footsteps
     if (player.steps.length) {
       const surf = this.floorAt(player.x, player.z);
       for (const st of player.steps) {
+        if (st.wade && a.has('step_water_wade')) {
+          a.play('step_water_wade', { gain: 0.35 + Math.min(0.4, st.wade * 0.5) });
+          continue;
+        }
         const gait = st.run ? 'run' : 'walk';
         const hard = surf !== 'carpet';
         // a floor whose steps are not loaded sounds like the nearest one that is

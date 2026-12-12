@@ -64,6 +64,8 @@ LIGHT_KINDS = {
     'pilot': {'shape': 'point', 'power': 2.5, 'color': (1.0, 0.45, 0.12)},          # furnace flame window
     'lamp': {'shape': 'point', 'power': 26.0, 'color': (1.0, 0.76, 0.5)},           # floor lamp under its shade
     'pool_light': {'shape': 'rect', 'power': 14.0, 'color': (0.55, 0.95, 0.8)},     # in a pool wall, under water
+    'glow': {'shape': 'point', 'power': 1.6, 'color': (0.36, 1.0, 0.42)},           # a chemical light stick on the floor
+    'sodium': {'shape': 'rect', 'power': 70.0, 'color': (1.0, 0.32, 0.12)},         # a street lamp gone red
 }
 BAKED_STATES = ('on', 'flicker')
 

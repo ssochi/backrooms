@@ -12,6 +12,7 @@ const inRect = (x, z, r) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
 export class StoreChapter extends Chapter1 {
   constructor(game) {
     super(game);
+    this.ownsBlackout = false;
     this.beacons = new Beacons(game);
   }
 

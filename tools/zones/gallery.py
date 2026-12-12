@@ -286,18 +286,18 @@ def cellar(z, feats):
     # laundry: washer, dryer, sink, water heater
     prop(z, 'washer', 6.75, BASE, 16.25, math.pi, (0.7, 0.7))
     prop(z, 'dryer', 7.5, BASE, 16.25, math.pi, (0.7, 0.7))
-    prop(z, 'utility_sink', 8.6, BASE, 16.3, math.pi, (0.6, 0.55))
+    prop(z, 'utility_sink', 8.6, BASE, 16.43, math.pi, (0.6, 0.55))
     prop(z, 'water_heater', 10.2, BASE, 16.2, math.pi + 0.4, (0.6, 0.6))
     # furnace room
-    prop(z, 'furnace', 8.4, BASE, 2.95, 0.0, (1.0, 0.8))
+    prop(z, 'furnace', 8.4, BASE, 3.12, 0.0, (1.0, 0.8))
     prop(z, 'cardboard_box', 11.4, BASE, 2.9, 0.3, (0.55, 0.45))
 
     # light: the stair bulb is on; the rec room bulb is on the switch; pull
     # chains in the storage room and the laundry; the furnace's flame window
-    z.light('bulb', (16.6, 0.62, 9.6), size=0.06, circuit='stair_b', power=40.0, ceil=0.9)
-    z.light('bulb', (10.6, B_CEIL - 0.24, 7.4), size=0.06, circuit='rec', power=60.0, live='off', ceil=B_CEIL)
-    z.light('bulb', (4.2, B_CEIL - 0.3, 9.0), size=0.06, circuit='store_b', power=40.0, live='off', ceil=B_CEIL)
-    z.light('bulb', (8.4, B_CEIL - 0.3, 15.0), size=0.06, circuit='laundry', power=40.0, live='off', ceil=B_CEIL)
+    z.light('bulb', (16.6, 0.9 - 0.156, 9.6), size=0.06, circuit='stair_b', power=40.0, ceil=0.9)
+    z.light('bulb', (10.6, B_CEIL - 0.156, 7.4), size=0.06, circuit='rec', power=60.0, live='off', ceil=B_CEIL)
+    z.light('bulb', (4.2, B_CEIL - 0.156, 9.0), size=0.06, circuit='store_b', power=40.0, live='off', ceil=B_CEIL)
+    z.light('bulb', (8.4, B_CEIL - 0.156, 15.0), size=0.06, circuit='laundry', power=40.0, live='off', ceil=B_CEIL)
     z.light('pilot', (8.4, BASE + 0.35, 3.42), size=0.05, circuit='pilot', power=2.5)
     feats.append(('switch', dict(id='rec', circuit='rec', pos=[x1 - T / 2 - 0.005, 10.55], normal=[-1, 0], y=BASE + 1.22)))
     feats.append(('pull', dict(id='store_b', circuit='store_b', pos=[4.2, 9.0], y=B_CEIL - 1.05)))
@@ -443,7 +443,7 @@ def gallery(z, feats):
     prop(z, 'rope_spool', ax0 + 2.8, 0.0, az0 + 4.9, 1.2, (0.4, 0.4))
     # her notebook open on the mat where she slept; the battery on the case
     # ("1 battery on the case"), well apart so you pick up the one you aim at
-    feats.append(('log_note', dict(pos=[ax0 + 1.05, az0 + 2.35], y=0.055, yaw=0.3)))
+    feats.append(('log_note', dict(pos=[ax0 + 1.05, az0 + 2.35], y=0.004, yaw=0.3)))
     feats.append(('battery', dict(pos=[ax0 + 2.38, az0 + 1.02], y=0.252)))
     feats.append(('wall_map', dict(id='gallery', pos=[ax0 + h, (az0 + az1) / 2], normal=[1, 0], y=1.55, w=2.2, h=1.5,
                                    seed=rng.randrange(1 << 20))))
@@ -571,7 +571,10 @@ def yellow(z, feats):
     z.block(cx0 - 0.3, gz + 0.6, gx0 - 0.1, gz + 0.9, SOLID, sight=True)
     z.block(cx0 - 0.3, gz - 0.6, cx0, gz + 0.6, SOLID, sight=True)
     feats.append(('gap', dict(pos=[gx0, gz], normal=[1, 0], y=UP, h=U_CEIL - UP, rect=[cx0, gz - 0.6, gx0 + 0.3, gz + 0.6])))
-    z.light('bulb', (cx0 + 0.6, U_CEIL - 0.3, gz), size=0.05, circuit='gap', power=14.0, color=(1.0, 0.8, 0.55),
+    # the house (tools/zones/house.py) carries these metres of crawl too
+    feats.append(('connector', dict(id='gallery_house', to='house', frame=[gx0, UP, gz, 0.0],
+                                    rect=[cx0, gz - 0.6, gx0 + 0.3, gz + 0.6])))
+    z.light('bulb', (cx0 + 0.6, U_CEIL - 0.156, gz), size=0.05, circuit='gap', power=14.0, color=(1.0, 0.8, 0.55),
             ceil=U_CEIL)
     z.sound('clock', (cx0 + 0.4, UP + 1.2, gz), kind='beacon', clip='clock_tick_loop', gain=0.7)
     z.block(cx0, gz - 0.6, gx0 + 0.3, gz + 0.6, NOENTITY | NOSPAWN, sight=False)
