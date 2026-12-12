@@ -101,5 +101,6 @@ URL option: `?q=low` turns off multisampling for slower GPUs.
 * **Notes:** handwritten pages drawn in the browser from real handwriting fonts on scanned-looking
   paper (`src/game/handwriting.js`, `src/game/notes.js`); you pick them up and hold them up to read.
 * **Tests:** `tools/test/playthrough.mjs` is a bot that plays the tape from start to finish (or one
-  place with `Q=zone=<name>`; `--lazy` walks instead of running), and `tools/test/probe.mjs` takes
+  place with `Q=zone=<name>`; `--lazy` walks instead of running; `AUDIO=1` plays it with sound on,
+  which is the only way the audio code runs in a test), and `tools/test/probe.mjs` takes
   scripted screenshots of the camcorder image.
