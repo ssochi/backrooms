@@ -115,12 +115,14 @@ export class Game {
     const texJobs = Promise.all([tex('textures/grime.jpg', { repeat: true }).then((t) => (T.grime = t))]);
     const manifestJob = this.audio.loadManifest(a);
     await texJobs;
-    // the zone to play: v1's Level 0 by default, any zone with ?zone=<id>
+    // the zone to play: the tape starts in the store (the prologue), any
+    // zone with ?zone=<id>
     const q = new URLSearchParams(location.search);
-    const zoneId = q.get('zone') || 'lobby';
+    const zoneId = q.get('zone') || 'store';
     this.startZone = zoneId;
-    // (the stair down to A2 opens while A2 is being built: ?a2)
-    this.devA2 = q.has('a2') || zoneId === 'a2';
+    // the stair at the end of Level 0 goes on down to A2 (?noa2: the tape
+    // ends at its door, as it did before A2 was built)
+    this.devA2 = !q.has('noa2');
     this.story = ['l0_v1', 'lobby', 'a2', 'store', 'gallery'].includes(zoneId);
     this.lobby = zoneId === 'lobby';
     this.level = new Zone(zoneId);

@@ -29,7 +29,7 @@ await page.waitForFunction(() => window.__game.state === 'play', null, { timeout
 
 await page.evaluate(([lazy, fromChase, trace]) => {
   const g = window.__game;
-  const L = g.level, S = L.size;
+  let L = g.level, S = L.size;
   const wd = (a, b) => {
     let d = b - a;
     if (Number.isFinite(S)) d -= Math.round(d / S) * S;
@@ -43,90 +43,131 @@ await page.evaluate(([lazy, fromChase, trace]) => {
   const it = (id) => g.props.interactables.find((i) => i.id === id);
   const F = (t) => L.feature(t);
   const goals = [];
-  const gallery = g.level.id === 'gallery';
-  const lobby = !!g.lobby || gallery;
-  if (gallery) {
-    // under the writing room: the switch, the tape, up the stair, her notes
-    // and battery, the FIRE EXIT, up the fire stair, through the top door,
-    // the yellow rooms (the chair, the hunt), the split at the far end
-    const sw = it('switch_rec');
-    goals.push({ name: 'switch', x: sw.x, z: sw.z, interact: 'switch_rec', reach: 0.6 });
-    const rec = it('recorder');
-    goals.push({ name: 'recorder', x: rec.x + 0.7, z: rec.z, interact: 'recorder', reach: 0.6 });
-    const st = L.layout.features.find((f) => f.type === 'stair' && f.id === 'cellar');
-    goals.push({ name: 'stair_foot', x: st.bottom[0], z: st.bottom[1], reach: 0.5 });
-    goals.push({ name: 'stair_top', x: st.top[0] + 0.4, z: st.top[1], reach: 0.6 });
-    const ln = it('marta_log');
-    goals.push({ name: 'log', x: ln.x + 0.7, z: ln.z, interact: 'marta_log', reach: 0.9 });
-    const bt = it('battery');
-    goals.push({ name: 'battery', x: bt.x + 0.5, z: bt.z - 0.5, interact: 'battery', reach: 0.9 });
-    const ge = it('door_gexit');
-    goals.push({ name: 'fire_exit', x: ge.x, z: ge.z - 0.2, interact: 'door_gexit', reach: 0.6 });
-    const fs = L.layout.features.find((f) => f.type === 'stair' && f.id === 'fire_up');
-    goals.push({ name: 'fire_stair_foot', x: fs.bottom[0], z: fs.bottom[1] + 0.8, reach: 0.6 });
-    goals.push({ name: 'fire_stair_top', x: fs.top[0] - 0.3, z: fs.top[1], reach: 0.6 });
-    const gt = it('door_gtop');
-    goals.push({ name: 'top_door', x: gt.x - 0.2, z: gt.z, interact: 'door_gtop', reach: 0.6 });
-    const route = F('yellow_route').points;
-    for (let i = 0; i < route.length; i++) goals.push({ name: 'y' + i, x: route[i][0], z: route[i][1], reach: 1.0 });
-    const gp = F('gap');
-    goals.push({ name: 'split_out', x: gp.pos[0] + 0.9, z: gp.pos[1], reach: 0.4 });
-    goals.push({ name: 'split_in', x: gp.pos[0] - 0.6, z: gp.pos[1], reach: 0.3, exit: true });
-  } else if (lobby) {
-    // the rebuilt Level 0: camp -> the line -> the cut -> the cord to the TV
-    // -> Dan's way through the dark rooms -> the crack -> the door
-    const camp = it('camp_note');
+  const buildGoals = () => {
+    goals.length = 0;
+    L = g.level;
+    S = L.size;
+    if (g.level.id === 'a2') {
+      // A2: down to the door, the vestibule, the rooms to the writing room;
+      // stay there until it comes in, then over the edge of the hole
+      const bd = it('door_stair_bottom');
+      const st = F('stair');
+      goals.push({ name: 'a2_stair_bottom', x: st.bottom[0], z: st.bottom[1], reach: 0.6 });
+      goals.push({ name: 'a2_door', x: bd.x + 0.3, z: bd.z, interact: 'door_stair_bottom', reach: 0.7 });
+      const vc = L.layout.features.find((f) => f.type === 'checkpoint' && f.id === 'vestibule');
+      goals.push({ name: 'vestibule', x: vc.pos[0], z: vc.pos[1], reach: 0.8 });
+      const wr = F('writing_room');
+      goals.push({ name: 'wr_entrance', x: wr.entrance[0], z: wr.entrance[1], reach: 1.0 });
+      const hole = F('floor_hole');
+      goals.push({ name: 'wr_inside', x: hole.pos[0] + 2.6, z: hole.pos[1] + 1.2, reach: 0.8, until: 'charge' });
+      goals.push({ name: 'hole', x: hole.pos[0], z: hole.pos[1], reach: 0.25, run: true });
+      return;
+    }
+    const gallery = g.level.id === 'gallery';
+    const store = g.level.id === 'store';
+    const lobby = g.level.id === 'lobby' || gallery || store;
+    if (store) {
+      // the prologue: through the staff door, the note in the office, down to
+      // the stockroom, back into the seam (the zone then becomes Level 0)
+      const sd = it('door_staff');
+      goals.push({ name: 'staff_door', x: sd.x, z: sd.z - 0.2, interact: 'door_staff', reach: 0.6 });
+      const sn = it('store_note');
+      goals.push({ name: 'store_note', x: sn.x - 0.6, z: sn.z - 0.5, interact: 'store_note', reach: 0.9 });
+      const st = F('stair');
+      goals.push({ name: 'stair_top', x: st.top[0], z: st.top[1] + 0.3, reach: 0.5 });
+      goals.push({ name: 'stair_bottom', x: st.bottom[0], z: st.bottom[1], reach: 0.5 });
+      const sm = F('seam');
+      goals.push({ name: 'seam_near', x: sm.pos[0] + sm.normal[0] * 1.2, z: sm.pos[1] + sm.normal[1] * 1.2, reach: 0.4 });
+      goals.push({ name: 'seam', x: sm.pos[0] + sm.normal[0] * 0.3, z: sm.pos[1] + sm.normal[1] * 0.3, reach: 0.2, exit: true });
+    } else if (gallery) {
+      // under the writing room: the switch, the tape, up the stair, her notes
+      // and battery, the FIRE EXIT, up the fire stair, through the top door,
+      // the yellow rooms (the chair, the hunt), the split at the far end
+      const sw = it('switch_rec');
+      goals.push({ name: 'switch', x: sw.x, z: sw.z, interact: 'switch_rec', reach: 0.6 });
+      const rec = it('recorder');
+      goals.push({ name: 'recorder', x: rec.x + 0.7, z: rec.z, interact: 'recorder', reach: 0.6 });
+      const st = L.layout.features.find((f) => f.type === 'stair' && f.id === 'cellar');
+      goals.push({ name: 'stair_foot', x: st.bottom[0], z: st.bottom[1], reach: 0.5 });
+      goals.push({ name: 'stair_top', x: st.top[0] + 0.4, z: st.top[1], reach: 0.6 });
+      const ln = it('marta_log');
+      goals.push({ name: 'log', x: ln.x + 0.7, z: ln.z, interact: 'marta_log', reach: 0.9 });
+      const bt = it('battery');
+      goals.push({ name: 'battery', x: bt.x + 0.5, z: bt.z - 0.5, interact: 'battery', reach: 0.9 });
+      const ge = it('door_gexit');
+      goals.push({ name: 'fire_exit', x: ge.x, z: ge.z - 0.2, interact: 'door_gexit', reach: 0.6 });
+      const fs = L.layout.features.find((f) => f.type === 'stair' && f.id === 'fire_up');
+      goals.push({ name: 'fire_stair_foot', x: fs.bottom[0], z: fs.bottom[1] + 0.8, reach: 0.6 });
+      goals.push({ name: 'fire_stair_top', x: fs.top[0] - 0.3, z: fs.top[1], reach: 0.6 });
+      const gt = it('door_gtop');
+      goals.push({ name: 'top_door', x: gt.x - 0.2, z: gt.z, interact: 'door_gtop', reach: 0.6 });
+      const route = F('yellow_route').points;
+      for (let i = 0; i < route.length; i++) goals.push({ name: 'y' + i, x: route[i][0], z: route[i][1], reach: 1.0 });
+      const gp = F('gap');
+      goals.push({ name: 'split_out', x: gp.pos[0] + 0.9, z: gp.pos[1], reach: 0.4 });
+      goals.push({ name: 'split_in', x: gp.pos[0] - 0.6, z: gp.pos[1], reach: 0.3, exit: true });
+    } else if (lobby) {
+      // the rebuilt Level 0: camp -> the line -> the cut -> the cord to the TV
+      // -> Dan's way through the dark rooms -> the crack -> the door
+      const camp = it('camp_note');
+      goals.push({ name: 'camp_note', x: camp.x, z: camp.z, interact: 'camp_note', reach: 0.9 });
+      const rope = F('rope').points;
+      for (let i = 2; i < rope.length; i += 3) goals.push({ name: 'rope' + i, x: rope[i][0], z: rope[i][1], reach: 1.3 });
+      const cut = F('rope_cut').pos;
+      goals.push({ name: 'rope_cut', x: cut[0], z: cut[1], reach: 1.0 });
+      const cn = it('cut_note');
+      goals.push({ name: 'cut_note', x: cn.x, z: cn.z, interact: 'cut_note', reach: 0.9 });
+      const cord = F('cord').points;
+      for (let i = 2; i < cord.length - 1; i += 2) goals.push({ name: 'cord' + i, x: cord[i][0], z: cord[i][1], reach: 1.3 });
+      const tv = g.props.tv;
+      goals.push({ name: 'tv', x: tv.x + Math.sin(tv.yaw) * 1.8, z: tv.z + Math.cos(tv.yaw) * 1.8, watch: true, reach: 0.6 });
+      const fn = it('fridge_note');
+      goals.push({ name: 'fridge_note', x: fn.x, z: fn.z, interact: 'fridge_note', reach: 0.9 });
+      const dp = F('dan_path').points;
+      for (let i = 1; i < dp.length; i += 1) goals.push({ name: 'dan' + i, x: dp[i][0], z: dp[i][1], reach: 1.2 });
+      const ck = F('crack');
+      goals.push({ name: 'crack_out', x: ck.pos[0], z: ck.pos[1] - 0.9, reach: 0.45, run: !lazy });
+      goals.push({ name: 'crack_in', x: ck.pos[0], z: ck.pos[1] + 1.0, reach: 0.45, run: !lazy });
+      const pd = it('door_pocket');
+      goals.push({ name: 'pocket_door', x: pd.x + 0.5, z: pd.z, interact: 'door_pocket', reach: 0.7 });
+      const st = g.level.feature('stair');
+      goals.push({ name: 'stair_top', x: st.top[0], z: st.top[1], reach: 0.5 });
+      goals.push({ name: 'stair_bottom', x: st.bottom[0] + 0.4, z: st.bottom[1], reach: 0.5 });
+      const bd = it('door_stair_bottom');
+      goals.push({ name: 'bottom_door', x: bd.x + 0.3, z: bd.z, interact: 'door_stair_bottom', reach: 0.7, exit: true });
+    }
+    const camp = lobby ? null : it('camp_note');
+    if (!lobby) {
     goals.push({ name: 'camp_note', x: camp.x, z: camp.z, interact: 'camp_note', reach: 0.9 });
     const rope = F('rope').points;
-    for (let i = 2; i < rope.length; i += 3) goals.push({ name: 'rope' + i, x: rope[i][0], z: rope[i][1], reach: 1.3 });
+    for (let i = 3; i < rope.length; i += 4) goals.push({ name: 'rope' + i, x: rope[i][0], z: rope[i][1], reach: 1.2 });
     const cut = F('rope_cut').pos;
     goals.push({ name: 'rope_cut', x: cut[0], z: cut[1], reach: 1.0 });
     const cn = it('cut_note');
-    goals.push({ name: 'cut_note', x: cn.x, z: cn.z, interact: 'cut_note', reach: 0.9 });
-    const cord = F('cord').points;
-    for (let i = 2; i < cord.length - 1; i += 2) goals.push({ name: 'cord' + i, x: cord[i][0], z: cord[i][1], reach: 1.3 });
-    const tv = g.props.tv;
-    goals.push({ name: 'tv', x: tv.x + Math.sin(tv.yaw) * 1.8, z: tv.z + Math.cos(tv.yaw) * 1.8, watch: true, reach: 0.6 });
-    const fn = it('fridge_note');
-    goals.push({ name: 'fridge_note', x: fn.x, z: fn.z, interact: 'fridge_note', reach: 0.9 });
-    const dp = F('dan_path').points;
-    for (let i = 1; i < dp.length; i += 1) goals.push({ name: 'dan' + i, x: dp[i][0], z: dp[i][1], reach: 1.2 });
-    const ck = F('crack');
-    goals.push({ name: 'crack_out', x: ck.pos[0], z: ck.pos[1] - 0.9, reach: 0.45, run: !lazy });
-    goals.push({ name: 'crack_in', x: ck.pos[0], z: ck.pos[1] + 1.0, reach: 0.45, run: !lazy });
-    const pd = it('door_pocket');
-    goals.push({ name: 'pocket_door', x: pd.x + 0.5, z: pd.z, interact: 'door_pocket', reach: 0.7 });
-    const st = g.level.feature('stair');
-    goals.push({ name: 'stair_top', x: st.top[0], z: st.top[1], reach: 0.5 });
-    goals.push({ name: 'stair_bottom', x: st.bottom[0] + 0.4, z: st.bottom[1], reach: 0.5 });
-    const bd = it('door_stair_bottom');
-    goals.push({ name: 'bottom_door', x: bd.x + 0.3, z: bd.z, interact: 'door_stair_bottom', reach: 0.7, exit: true });
-  }
-  const camp = lobby ? null : it('camp_note');
-  if (!lobby) {
-  goals.push({ name: 'camp_note', x: camp.x, z: camp.z, interact: 'camp_note', reach: 0.9 });
-  const rope = F('rope').points;
-  for (let i = 3; i < rope.length; i += 4) goals.push({ name: 'rope' + i, x: rope[i][0], z: rope[i][1], reach: 1.2 });
-  const cut = F('rope_cut').pos;
-  goals.push({ name: 'rope_cut', x: cut[0], z: cut[1], reach: 1.0 });
-  const cn = it('cut_note');
-  if (cn) goals.push({ name: 'cut_note', x: cn.x, z: cn.z, interact: 'cut_note', reach: 0.9 });
-  for (const t of ['event_blackout', 'event_voice', 'event_footsteps', 'event_chase']) {
-    const f = F(t);
-    goals.push({ name: t, x: f.pos[0], z: f.pos[1], reach: 0.8 });
-  }
-  const gap = F('escape_gap');
-  const hc = L.layout.hc * L.layout.px;
-  goals.push({ name: 'gap_before', x: (gap.before[0] + 0.5) * hc, z: (gap.before[1] + 0.5) * hc, reach: 0.5, run: !lazy });
-  goals.push({ name: 'gap_after', x: (gap.after[0] + 0.5) * hc, z: (gap.after[1] + 0.5) * hc, reach: 0.5, run: !lazy });
-  const door = it('exit_door');
-  goals.push({ name: 'exit_door', x: door.x, z: door.z, interact: 'exit_door', reach: 0.7, run: !lazy, exit: true });
-  }
+    if (cn) goals.push({ name: 'cut_note', x: cn.x, z: cn.z, interact: 'cut_note', reach: 0.9 });
+    for (const t of ['event_blackout', 'event_voice', 'event_footsteps', 'event_chase']) {
+      const f = F(t);
+      goals.push({ name: t, x: f.pos[0], z: f.pos[1], reach: 0.8 });
+    }
+    const gap = F('escape_gap');
+    const hc = L.layout.hc * L.layout.px;
+    goals.push({ name: 'gap_before', x: (gap.before[0] + 0.5) * hc, z: (gap.before[1] + 0.5) * hc, reach: 0.5, run: !lazy });
+    goals.push({ name: 'gap_after', x: (gap.after[0] + 0.5) * hc, z: (gap.after[1] + 0.5) * hc, reach: 0.5, run: !lazy });
+    const door = it('exit_door');
+    goals.push({ name: 'exit_door', x: door.x, z: door.z, interact: 'exit_door', reach: 0.7, run: !lazy, exit: true });
+    }
+  };
+  buildGoals();
 
-  const origInteract = g.chapter.interact.bind(g.chapter);
-  g.chapter.interact = (item) => {
-    bot.lastInteract = item.id;
-    return origInteract(item);
+  const wrapChapter = () => {
+    const ch = g.chapter;
+    if (ch.__bot) return;
+    ch.__bot = true;
+    const origInteract = ch.interact.bind(ch);
+    ch.interact = (item) => {
+      bot.lastInteract = item.id;
+      return origInteract(item);
+    };
   };
   const bot = {
     gi: 0,
@@ -145,12 +186,24 @@ await page.evaluate(([lazy, fromChase, trace]) => {
     captures: 0,
   };
   window.__bot = bot;
+  bot.level = g.level;
+  wrapChapter();
   const say = (s) => bot.log.push(`${bot.t.toFixed(1).padStart(6)}s  ${s}`);
   bot.tick = (dt) => {
     const p = g.player;
     keys.clear();
     hits.clear();
     bot.t += dt;
+    // the tape moved on to another zone: that zone's route
+    if (g.level !== bot.level) {
+      bot.level = g.level;
+      buildGoals();
+      bot.gi = 0;
+      bot.path = null;
+      bot.lastInteract = null;
+      say('ZONE ' + g.level.id + ' (' + goals.length + ' goals)');
+    }
+    wrapChapter();
     // observe
     const fl = Object.keys(g.chapter.flags).filter((k) => g.chapter.flags[k]).sort().join(',');
     if (fl !== bot.flags) {
@@ -256,6 +309,12 @@ await page.evaluate(([lazy, fromChase, trace]) => {
         return;
       }
     } else if (d < goal.reach) {
+      if (goal.until && !g.chapter.flags[goal.until]) {
+        if (!bot.untilSaid) say('waiting at ' + goal.name + ' for ' + goal.until);
+        bot.untilSaid = true;
+        return;
+      }
+      bot.untilSaid = false;
       if (!goal.name.startsWith('rope')) say('reached ' + goal.name);
       bot.gi++;
       bot.path = null;
@@ -284,10 +343,11 @@ await page.evaluate(([lazy, fromChase, trace]) => {
       const ex = wd(p.x, q[0]), ez = wd(p.z, q[1]);
       const el = Math.hypot(ex, ez) || 1;
       const ox = (-ez / el) * 0.22, oz = (ex / el) * 0.22;
+      // (what stops walking, not what stops the eye: shelves are low)
       if (
-        L.grid.los(p.x, p.z, p.x + ex, p.z + ez) &&
-        L.grid.los(p.x + ox, p.z + oz, p.x + ex + ox, p.z + ez + oz) &&
-        L.grid.los(p.x - ox, p.z - oz, p.x + ex - ox, p.z + ez - oz)
+        L.grid.los(p.x, p.z, p.x + ex, p.z + ez, 'walk') &&
+        L.grid.los(p.x + ox, p.z + oz, p.x + ex + ox, p.z + ez + oz, 'walk') &&
+        L.grid.los(p.x - ox, p.z - oz, p.x + ex - ox, p.z + ez - oz, 'walk')
       ) {
         tgt = q;
         break;
@@ -308,13 +368,15 @@ await page.evaluate(([lazy, fromChase, trace]) => {
         say(`STUCK near ${p.x.toFixed(1)},${p.z.toFixed(1)} going to ${goal.name}`);
         bot.stuckT = 0;
         bot.path = null;
-        p.x += (Math.random() - 0.5) * 0.3;
-        p.z += (Math.random() - 0.5) * 0.3;
+        [p.x, p.z] = L.grid.nearestFree(p.x + (Math.random() - 0.5) * 0.3, p.z + (Math.random() - 0.5) * 0.3, 0.2);
       }
     } else bot.stuckT = 0;
   };
   bot.run = (frames) => {
     for (let i = 0; i < frames; i++) {
+      // the game runs far faster than real time here: wait for a zone that is
+      // loading in the background instead of playing on past it
+      if (g.world && g.world.next && !g.world.next.done && !g.world.next.error) return { loading: true, t: bot.t, gi: bot.gi, n: goals.length, done: bot.done, goal: goals[bot.gi]?.name };
       bot.tick(1 / 30);
       g.step(1, 1 / 30);
       if (g.chapter.captures >= (bot.maxCaptures || 1e9)) {
@@ -348,9 +410,10 @@ await page.evaluate(([lazy, fromChase, trace]) => {
 
 const t0 = Date.now();
 let res;
-for (let k = 0; k < 400; k++) {
+for (let k = 0; k < 4000; k++) {
   res = await page.evaluate(() => window.__bot.run(600));
-  if (res.done || Date.now() - t0 > 600000) break;
+  if (res.done || Date.now() - t0 > 900000) break;
+  if (res.loading) await page.waitForTimeout(250);
 }
 const out = await page.evaluate(() => ({ log: window.__bot.log, minDist: window.__bot.minDist, captures: window.__game.chapter.captures }));
 console.log(out.log.join('\n'));

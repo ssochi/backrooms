@@ -268,8 +268,8 @@ export class GalleryChapter extends Chapter1 {
     if (this.holdT > 0) this.holdT -= dt;
     if (!this.chase && (e.state === 'scream' || e.state === 'chase')) {
       this.chase = { t: 0 };
-      if (!F.chaseMark) {
-        F.chaseMark = true;
+      if (!F.yChaseMark) {
+        F.yChaseMark = true;
         this.markHere('ychase');
       }
     }

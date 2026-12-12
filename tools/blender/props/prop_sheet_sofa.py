@@ -2,7 +2,7 @@
 sheet_sofa - a three-seat sofa (about 2.1 x 0.9 x 0.85 m: rolled arms, three seat
 and three back cushions) completely covered by an unbleached cotton dust sheet.
 
-The sheet is a cloth simulation (sheet_drape): a 3.70 x 2.25 m sheet dropped a
+The sheet is a cloth simulation (sheet_drape): a 3.84 x 2.04 m sheet laid a
 little off-centre onto a collision model of the sofa; it hangs to a few cm above
 the floor at the front, back and left, and the spare length on the right piles up
 in folds on the floor. The collision body is then deleted; only the tapered
@@ -10,6 +10,8 @@ walnut feet (which show under the hem) and the dark underside of the frame stay.
 
 Origin: floor, centre of the sofa. Front faces -Y.
 """
+import bpy
+
 import props_lib as L
 import sheet_drape as SD
 
@@ -51,18 +53,18 @@ def build():
                        conform=col, blur=0.09, clearance=0.03, creases=CREASES)
     cloth = SD.simulate(sh, frames=150, floor_rise=(-0.6, 70, 100), bend=0.05, mass=0.4)
     SD.hem_report(cloth, 'sheet_sofa')
-    bpy_remove(col)
+    bpy.data.objects.remove(col, do_unlink=True)
     SD.finish(cloth, tris=3300)
 
     p = [cloth]
     # dark cambric underside of the frame (seen only from low down, between the feet)
-    p.append(L.box_mm(-HW + 0.05, HW - 0.05, -HD + 0.05, HD - 0.05, FOOT, FOOT + 0.06, under, bev=0.0))
+    p.append(L.lowres(L.box_mm(-HW + 0.05, HW - 0.05, -HD + 0.05, HD - 0.05, FOOT, FOOT + 0.06, under, bev=0.0), 0.1))
     for sx in (-1, 1):
         for sy in (-1, 1):
             x, y = sx * (HW - 0.09), sy * (HD - 0.08)
             # tapered round foot, splayed a little outward, with a top block
-            p.append(L.rod((x, y, FOOT + 0.005), (x + sx * 0.012, y + sy * 0.010, 0.0), 0.021, wood, segs=12,
-                           r2=0.014, bev=0.002))
+            p.append(L.rod((x, y, FOOT + 0.005), (x + sx * 0.012, y + sy * 0.010, 0.0), 0.021, wood, segs=10,
+                           r2=0.014))
             p.append(L.box_mm(x - 0.03, x + 0.03, y - 0.03, y + 0.03, FOOT, FOOT + 0.02, wood, bev=0.003, seg=1))
     ob = L.join(p, 'sheet_sofa')
     return {
@@ -77,7 +79,3 @@ def build():
                               {'az': -10, 'el': 6, 'zoom': 3.0, 'target': (0.85, -0.45, 0.08)}]},
     }
 
-
-def bpy_remove(ob):
-    import bpy
-    bpy.data.objects.remove(ob, do_unlink=True)

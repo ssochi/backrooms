@@ -2,13 +2,15 @@
 Shared cloth-drape helper for the dust-sheet props (sheet_sofa, sheet_armchair,
 sheet_table, sheet_dresser).
 
-A subdivided plane (the sheet, UV 0..1 over the flat cloth) is dropped onto a
-simple collision model of the furniture and simulated with Blender's cloth solver
-(frames stepped with scene.frame_set). Optionally the floor starts low and rises
-to z = 0 once the sheet hangs still, so cloth that is longer than the drop piles
-up in folds on the floor instead of sliding out flat. The cloth result is then
-taken from the evaluated mesh (= modifier applied), lightly smoothed and
-decimated to the triangle budget; the collision body is deleted by the caller.
+A subdivided plane (the sheet; its UVs are the flat cloth layout) is laid onto a
+simple collision model of the furniture - dropped flat, or started just above a
+blurred height field of it as if smoothed down by hand - and simulated with
+Blender's cloth solver (frames stepped with scene.frame_set). Optionally the floor
+starts low and rises to z = 0 once the sheet hangs still, so cloth that is longer
+than the drop piles up in folds on the floor instead of sliding out flat. The
+result is taken from the evaluated mesh (= cloth modifier applied), lightly
+smoothed and collapse-decimated to the triangle budget; the caller deletes the
+collision body and keeps only the parts that show (feet, legs ...).
 """
 import math
 import time
@@ -63,11 +65,11 @@ def conform_heights(xy, collider, blur, clearance, res):
     return np.maximum(B, top) + clearance
 
 
-def sheet_grid(w, d, res, center, z, rot_z=0.0, seed=0, noise=0.004, uv_rect=(0.0, 0.0, 1.0, 1.0), mat=None,
+def sheet_grid(w, d, res, center, z, rot_z=0.0, seed=0, noise=0.004, mat=None,
                conform=None, blur=0.10, clearance=0.03, creases=()):
     """sheet grid in XY at height z, rotated rot_z (deg) about its centre;
-    UVMap = flat sheet layout mapped into uv_rect (u0, v0, u1, v1); a little
-    random height noise breaks the symmetry. Vertex index = j * (nx + 1) + i.
+    UVMap = the flat sheet layout (same scale in u and v, the long side 0..1); a
+    little random height noise breaks the symmetry. Vertex index = j * (nx + 1) + i.
     conform=collider: start the sheet lying just above a blurred height field of
     the furniture instead of flat at z (as if smoothed down by hand: the cloth
     then keeps its slack in the hollows, e.g. a sofa seat).
@@ -97,12 +99,12 @@ def sheet_grid(w, d, res, center, z, rot_z=0.0, seed=0, noise=0.004, uv_rect=(0.
         for i in range(nx + 1):
             row.append(bm.verts.new((xy[j, i, 0], xy[j, i, 1], Z[j, i] + rng.normal(0.0, noise))))
         vs.append(row)
-    u0, v0, u1, v1 = uv_rect
+    su, sv = w / max(w, d), d / max(w, d)
     for j in range(ny):
         for i in range(nx):
             f = bm.faces.new((vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]))
             for lp, (a, b) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))):
-                lp[uvl].uv = (u0 + (u1 - u0) * a / nx, v0 + (v1 - v0) * b / ny)
+                lp[uvl].uv = (su * a / nx, sv * b / ny)
     ob = L.obj_from_bm('sheet', bm, mat)
     ob['grid'] = (nx, ny)
     return ob
@@ -240,7 +242,7 @@ def cotton(name='sheet_cotton', base='#d6ccb6', stains=(), dust=0.6, seed=0.0, f
             dd = nb.add(d.outputs['Value'], wob)
             fill = nb.mul(nb.remap(dd, r, r * 0.55), 0.3)
             rim = nb.mul(nb.remap(nb.math('ABSOLUTE', nb.sub(dd, r * 0.96)), r * 0.16, 0.0, smooth=True), 0.55)
-            return nb.mul(nb.mx(fill, rim), 0.42)
+            return nb.mul(nb.mx(fill, rim), 0.55)
         return fn
 
     extra = [(dust_top, '#97938a')]
