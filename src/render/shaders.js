@@ -174,7 +174,9 @@ void main() {
   float u = dot(P, T);
   // height above the floor this wall stands on (the material v; a wall on a
   // floor at y = 0 has v = y); horizontal faces (wall caps) sit at mid height
-  float hy = abs(N.y) > 0.7 ? 1.0 : vUv0.y;
+  // height above this wall's own floor: the zone writes it into uv.v, and the
+  // glTF export flips v (v' = 1 - v), so undo that here
+  float hy = abs(N.y) > 0.7 ? 1.0 : 1.0 - vUv0.y;
   vec2 uv = abs(N.y) > 0.7 ? P.xz / uTile : vec2(u, hy) / uTile;
   alb = texture(uAlbedo, uv).rgb * uTint;
   vec3 nm = texture(uNormal, uv).xyz * 2.0 - 1.0;

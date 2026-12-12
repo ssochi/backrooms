@@ -809,21 +809,32 @@ def _smart(angle, margin):
     bpy.ops.object.mode_set(mode='OBJECT')
 
 
-def uv_atlas(objs, special=(), margin=0.012, angle=60.0, keep=()):
+def uv_atlas(objs, special=(), margin=0.012, angle=60.0, keep=(), fixed=()):
     """Smart-project all non-special faces of all objects into one shared
     atlas ("UVMap"); faces tagged lowres() are shrunk before packing; faces with
-    a material in `special` get their own 0..1 panel mapping (uv_panels)."""
+    a material in `special` get their own 0..1 panel mapping (uv_panels).
+    `fixed`: materials whose UV layout the builder already made (e.g. a cloth's
+    flat-sheet layout): not re-projected, but scaled to the atlas texel density
+    and packed (and baked) with the rest."""
     for ob in objs:
         if not ob.data.uv_layers:
             ob.data.uv_layers.new(name='UVMap')
         ob.data.uv_layers[0].name = 'UVMap'
     select_only(objs)
     special = tuple(special) + tuple(keep)       # keep: faces whose UVs the builder already set
+    fixed = tuple(fixed)
     has_lr = any(ob.data.attributes.get('uv_lowres') for ob in objs)
-    _face_select(objs, lambda m, lr: m not in special and (lr == 0.0))
+    _face_select(objs, lambda m, lr: m not in special and m not in fixed and (lr == 0.0))
     _smart(angle, margin)
+    if fixed:
+        # bring the builder's islands to the same texel density as the projected ones
+        _face_select(objs, lambda m, lr: m not in special and lr == 0.0)
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.uv.select_all(action='SELECT')
+        bpy.ops.uv.average_islands_scale()
+        bpy.ops.object.mode_set(mode='OBJECT')
     if has_lr:
-        _face_select(objs, lambda m, lr: m not in special and lr > 0.0)
+        _face_select(objs, lambda m, lr: m not in special and m not in fixed and lr > 0.0)
         _smart(angle, margin)
         # shrink the low-res islands relative to the rest (both passes were fit to 0..1)
         for ob in objs:

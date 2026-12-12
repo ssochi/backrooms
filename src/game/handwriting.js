@@ -43,6 +43,17 @@ export const HANDS = {
     slant: 0.0,
     rise: 0.002,
   },
+  // Gerry, the store manager: cheap black-blue ballpoint, small, neat, leaning
+  g: {
+    font: { en: 'Caveat', zh: 'Long Cang' },
+    em: { en: 0.9, zh: 0.66 },
+    track: { en: 0.012, zh: 0.03 },
+    ink: [28, 30, 52],
+    press: 0.82,
+    wobble: 0.42,
+    slant: 0.14,
+    rise: -0.004,
+  },
 };
 
 // Paper stock, in metres. pitch is the writer's line spacing on that stock

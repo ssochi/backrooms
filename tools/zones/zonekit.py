@@ -58,6 +58,8 @@ LIGHT_KINDS = {
     'red_window': {'shape': 'rect', 'power': 60.0, 'color': (1.0, 0.12, 0.05)},
     'green_crack': {'shape': 'rect', 'power': 4.0, 'color': (0.3, 1.0, 0.35)},
     'tv': {'shape': 'rect', 'power': 3.0, 'color': (0.55, 0.65, 1.0)},              # baked dim; flicker is live
+    'street': {'shape': 'rect', 'power': 5.0, 'color': (0.55, 0.65, 0.95)},         # night street through glass
+    'seam': {'shape': 'rect', 'power': 3.0, 'color': (1.0, 0.86, 0.48)},            # the yellow through a wall
 }
 BAKED_STATES = ('on', 'flicker')
 

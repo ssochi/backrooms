@@ -8,6 +8,39 @@ const SWING = 1.6; // fully open (rad), away from the push bar
 
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
+const SIGNS = { staff: 'STAFF ONLY' };
+
+/** an engraved plastic plate screwed to the door at eye height */
+function signPlate(P, kind) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 80;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgb(214,210,198)';
+  g.fillRect(0, 0, 256, 80);
+  g.strokeStyle = 'rgba(60,58,52,0.6)';
+  g.lineWidth = 4;
+  g.strokeRect(5, 5, 246, 70);
+  g.fillStyle = 'rgb(36,36,38)';
+  g.font = 'bold 40px Arial, "Helvetica Neue", sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(SIGNS[kind] || kind, 128, 42);
+  for (const x of [16, 240]) {
+    g.fillStyle = 'rgb(150,148,140)';
+    g.beginPath();
+    g.arc(x, 40, 4, 0, Math.PI * 2);
+    g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.078), P.mats.decal(tex, null, { normal: [0, 0, 1], gloss: 0.4 }));
+  // leaf space: origin on the hinge, the leaf runs along +x, its push face at +z 0.0505
+  m.position.set(0.4565, 1.56, 0.054);
+  m.userData.leafDecal = true;
+  return m;
+}
+
 export class FireDoors {
   constructor(props) {
     this.props = props;
@@ -44,6 +77,9 @@ export class FireDoors {
         obj.add(q);
       }
       P.add(obj, f.pos[0], f.pos[1], y, yaw);
+      // a plate on the push side of the leaf ("STAFF ONLY")
+      const leafNode = obj.getObjectByName('door_leaf');
+      if (f.sign && leafNode) leafNode.add(signPlate(P, f.sign));
       const d = {
         id: f.id,
         f,

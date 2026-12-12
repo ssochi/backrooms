@@ -17,6 +17,8 @@ export const NOTE_SPECS = {
   lobby_cut: { paper: 'card', hand: 'm', seed: 29, crease: 0.1 },
   fridge_note: { paper: 'card', hand: 'm', seed: 41, crease: 0.05 },
   cache_note: { paper: 'notebook', hand: 'd', seed: 57, crease: 0.3 },
+  // the store (prologue)
+  store_note: { paper: 'notebook', hand: 'g', seed: 71, crease: 0.08 },
 };
 
 let detailP = null;

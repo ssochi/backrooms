@@ -39,6 +39,9 @@ export const KITS = {
   stair_concrete: { variant: 'generic', albedo: 'textures/l1_floor_albedo.jpg', normal: 'textures/l1_floor_normal.jpg', tile: 2.4, tint: [0.86, 0.86, 0.84], grime: 0.6 },
   concrete_soffit: { variant: 'generic', albedo: 'textures/l1_wall_albedo.jpg', normal: 'textures/l1_wall_normal.jpg', tile: 2.4, tint: [0.98, 0.97, 0.94], grime: 0.35 },
   paint: { variant: 'generic' },
+  // the store (prologue)
+  carpet_store: { variant: 'generic', albedo: 'textures/carpet_store_albedo.jpg', normal: 'textures/carpet_store_normal.jpg', tile: 1.2, grime: 0.3 },
+  ceiling_store: { variant: 'ceiling', albedo: 'textures/l0_ceiling_albedo.jpg', grid: true, tint: [1.08, 1.1, 1.14] },
 };
 
 /** sRGB 0-255 -> linear 0-1 */

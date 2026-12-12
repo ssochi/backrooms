@@ -16,6 +16,7 @@ export const LEVEL0_SOUNDS = [
   'drip_single', 'bucket_kick',
   // the building's own small noises (the director's ambience, docs/DESIGN_V2.md §5.6)
   'pipe_knock', 'duct_pop', 'tile_shift', 'chair_scrape', 'door_far', 'relay_click', 'wall_knock', 'thud_far',
+  'outdoor_night_loop',
 ];
 
 export class Soundscape {
@@ -38,6 +39,8 @@ export class Soundscape {
   setLevel(level) {
     this.level = level;
     this.floorDefault = (level.layout && level.layout.stepSurface) || 'carpet';
+    // how loud the tubes hum here (the store is a real building: barely)
+    this.humScale = (level.layout && level.layout.humScale) ?? 1;
     this.floorRects = [];
     if (level.features) {
       for (const f of level.features('stair')) this.floorRects.push({ r: f.rect, s: f.surface || 'concrete' });
@@ -94,7 +97,7 @@ export class Soundscape {
     this.duckS += (this.duck - this.duckS) * (1 - Math.exp(-dt * (this.duck > this.duckS ? 6 : 1.5)));
     const quiet = (1 - this.silence) * (1 - this.duckS);
     // hum bed: proportional to working fixtures around the listener
-    const bed = clamp(lit / 1.8, 0, 1) * quiet;
+    const bed = clamp(lit / 1.8, 0, 1) * quiet * this.humScale;
     const ba = a.getLoop('bed_a'), bb = a.getLoop('bed_b');
     if (ba) ba.set(0.30 * bed, 0.25);
     if (bb) bb.set(0.16 * bed, 0.25);
@@ -112,7 +115,7 @@ export class Soundscape {
       if (!slot.h) return;
       if (n) {
         slot.h.move(n.f.x, n.f.y ?? 2.7, n.f.z);
-        slot.h.set(0.55 * n.f.s * quiet * (n.f.fl ? 1.25 : 1), 0.05);
+        slot.h.set(0.55 * n.f.s * quiet * this.humScale * (n.f.fl ? 1.25 : 1), 0.05);
       } else slot.h.set(0, 0.1);
     });
     // flicker / start / die events -> crackles and pings at the fixture

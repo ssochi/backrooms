@@ -8,6 +8,8 @@ Each prop lives in prop_<name>.py and exposes build() -> spec dict:
   objects      list of finished (joined) objects to export, first = main
   special      material names whose faces carry their own 0..1 UV panel (no AO)
   keep_uv      material names whose UVs the builder set itself (no atlas, no AO)
+  uv_fixed     material names whose UV layout the builder set (e.g. a cloth's flat sheet):
+               packed into the atlas as is (scaled to its texel density), baked like the rest
   env          'floor' | 'ceiling' | 'wall' | 'door'  (AO occluders + preview staging)
   hole         opening in the ceiling/wall occluder: (xmin, xmax, ymin|zmin, ymax|zmax)
   ao_dist      AO ray distance (m)
@@ -151,7 +153,8 @@ def run(name):
     # island gap ~3 px of the smallest baked atlas (a fixed large fraction wastes most of the
     # atlas on props with hundreds of small islands such as bolts)
     px = min(spec.get('ao_size', 512), spec.get('albedo_size') or 4096)
-    L.uv_atlas(objs, special=special, margin=spec.get('uv_margin', min(0.012, max(0.003, 3.0 / px))), keep=keep)
+    L.uv_atlas(objs, special=special, margin=spec.get('uv_margin', min(0.012, max(0.003, 3.0 / px))), keep=keep,
+               fixed=tuple(spec.get('uv_fixed', ())))
     special = special + keep
     if BUILD_ONLY:
         for o in objs:

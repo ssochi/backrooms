@@ -15,6 +15,7 @@ import { Soundscape, LEVEL0_SOUNDS } from '../audio/soundscape.js';
 import { Chapter1 } from './chapter1.js';
 import { LobbyChapter } from './lobby.js';
 import { A2Chapter } from './a2.js';
+import { StoreChapter } from './store.js';
 import { UI } from './ui.js';
 import { NoteReader } from './notes.js';
 import { STRINGS } from './strings.js';
@@ -119,7 +120,7 @@ export class Game {
     this.startZone = zoneId;
     // (the stair down to A2 opens while A2 is being built: ?a2)
     this.devA2 = q.has('a2') || zoneId === 'a2';
-    this.story = ['l0_v1', 'lobby', 'a2'].includes(zoneId);
+    this.story = ['l0_v1', 'lobby', 'a2', 'store'].includes(zoneId);
     this.lobby = zoneId === 'lobby';
     this.level = new Zone(zoneId);
     await this.level.load(a, this.mats);
@@ -312,6 +313,7 @@ export class Game {
     const id = this.level.id;
     if (id === 'lobby') return new LobbyChapter(this);
     if (id === 'a2') return new A2Chapter(this);
+    if (id === 'store') return new StoreChapter(this);
     if (this.story) return new Chapter1(this);
     return new Sandbox(this);
   }

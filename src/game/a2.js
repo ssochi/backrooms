@@ -65,9 +65,9 @@ export class A2Chapter extends Chapter1 {
     // hear it from the stair door and follow it (with the arrows)
     if (this.beacons) this.beacons.stop(0);
     this.beacons = new Beacons(g);
-    const box = g.level.layout.features.find((f) => f.type === 'box');
-    if (box && g.audio.has('camp_radio')) {
-      this.radio = this.beacons.add({ id: 'radio', clip: 'camp_radio', pos: [box.pos[0], (box.y ?? 0) + 0.45, box.pos[1]], gain: 0.8, ref: 3, range: 70 });
+    const rf = this.f('radio');
+    if (rf && g.audio.has('camp_radio')) {
+      this.radio = this.beacons.add({ id: 'radio', clip: 'camp_radio', pos: [rf.pos[0], (rf.y ?? 0) + 0.1, rf.pos[1]], gain: 0.8, ref: 3, range: 70 });
     }
     this.beacons.start();
     this.afterKnock = () => {

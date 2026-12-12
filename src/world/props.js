@@ -6,6 +6,7 @@ import { rng, wrapDelta } from '../core/util.js';
 import { NoteSheet, loadPaperDetail } from '../game/notes.js';
 import { buildLobbyProps, LOBBY_MODELS } from './lobbyprops.js';
 import { buildA2Props } from './a2props.js';
+import { buildStoreProps } from './storeprops.js';
 import { FireDoors } from './doors.js';
 
 const PROP_FILES = {
@@ -130,6 +131,7 @@ export class Props {
     // the rebuilt Level 0 has its own notes and set dressing
     this.lobby = !!(level && level.id === 'lobby');
     this.a2 = !!(level && level.id === 'a2');
+    this.store = !!(level && level.id === 'store');
     this.noteIds = this.lobby ? { camp: 'lobby_camp', cut: 'lobby_cut' } : { camp: 'camp_note', cut: 'cut_note' };
     this.ready = Promise.resolve();
   }
@@ -143,7 +145,16 @@ export class Props {
   }
 
   async load() {
-    const entries = Object.entries(this.lobby ? { ...PROP_FILES, ...LOBBY_MODELS } : PROP_FILES);
+    const files = this.lobby ? { ...PROP_FILES, ...LOBBY_MODELS } : { ...PROP_FILES };
+    if (this.store || this.a2) files.radio_portable = 'models/props/radio_portable.glb';
+    if (this.store) {
+      files.wall_poster_closing = 'models/props/wall_poster_closing.glb';
+    }
+    // the zone's own library props (furniture...), by model name
+    for (const r of (this.level.layout && this.level.layout.props) || []) {
+      if (!files[r.model]) files[r.model] = `models/props/${r.model}.glb`;
+    }
+    const entries = Object.entries(files);
     const [res, detail] = await Promise.all([
       Promise.all(entries.map(([, f]) => this.assets.modelOptional(f))),
       loadPaperDetail(this.assets),
@@ -179,6 +190,7 @@ export class Props {
   writeNotes(lang, strings) {
     const notes = strings[lang].notes;
     if (this.writeWallMap && strings[lang].wallMap) this.writeWallMap(strings[lang].wallMap);
+    if (this.writeMissing && strings[lang].missing) this.writeMissing(strings[lang].missing);
     const jobs = Object.values(this.notes).map((n) => n.write(lang, notes[n.id] ? notes[n.id].hand : ''));
     if (this.writeWallWriting) jobs.push(this.writeWallWriting(strings[lang].wallWriting, lang));
     return Promise.all(jobs);
@@ -213,6 +225,13 @@ export class Props {
   build() {
     const lv = this.level;
     const R = rng(4242);
+    // --- the zone's library props (baked into its light as shadow casters) -----
+    for (const r of (lv.layout && lv.layout.props) || []) {
+      const obj = this.make(r.model, [0.6, 0.8, 0.6, 0x8a8478]);
+      if (r.scale && r.scale !== 1) obj.scale.setScalar(r.scale);
+      const it = this.add(obj, r.pos[0], r.pos[2], r.pos[1], r.yaw || 0);
+      it.zoneProp = r;
+    }
     // --- expedition camp ------------------------------------------------------
     const camp = lv.feature('camp');
     if (camp) {
@@ -391,6 +410,7 @@ export class Props {
       this.ready = buildLobbyProps(this);
     }
     if (this.a2) this.ready = buildA2Props(this);
+    if (this.store) buildStoreProps(this);
   }
 
   _instanced(kind, list) {

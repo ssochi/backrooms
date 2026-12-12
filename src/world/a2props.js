@@ -597,6 +597,9 @@ export async function buildA2Props(P) {
   for (const f of lv.features('scratch_arrow')) {
     wallDecal(scratchArrowTexture(f.seed, f.dir, f.crossed), 0.78, 0.45, f, f.y);
   }
+  // his radio on the boxes
+  const rf = lv.feature('radio');
+  if (rf) P.add(P.make('radio_portable', [0.3, 0.18, 0.1, 0x8a8a88]), rf.pos[0], rf.pos[1], rf.y ?? 0, rf.yaw ?? 0);
   // the broken edge of the hole in the floor
   for (const f of lv.features('floor_hole')) {
     const [x0, z0, x1, z1] = f.rect;

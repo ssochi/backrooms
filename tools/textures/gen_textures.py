@@ -201,9 +201,32 @@ def tex_cmu():
     save('cmu_normal', normal_from_height(h, 5.0))
 
 
+def tex_carpet_store():
+    """commercial loop-pile carpet, grey-blue heather (the store prologue);
+    rows of loops along u, flecks of darker and paler yarn, soft traffic wear"""
+    y, x = np.mgrid[0:N, 0:N]
+    rows = 0.5 + 0.5 * np.cos(2 * np.pi * y / N * 160 + 0.6 * pnoise(3, 11))
+    loops = 0.5 + 0.5 * np.cos(2 * np.pi * x / N * 160 + 2.2 * pnoise(2, 12))
+    pile = rows * loops
+    fibre = pnoise(0.7, 13) * 0.6 + pnoise(1.6, 14) * 0.4
+    r = np.random.default_rng(15)
+    fleck = (r.random((N, N)) < 0.012).astype(float)
+    fleck = np.real(np.fft.ifft2(np.fft.fft2(fleck) * np.exp(-(np.fft.fftfreq(N)[:, None] ** 2 + np.fft.fftfreq(N)[None, :] ** 2) * 1.5e4)))
+    fleck = fleck / (fleck.max() + 1e-9)
+    tone = r.choice([-1.0, 1.0], (N, N)) * 0
+    wear = fbm([60, 180], [0.6, 0.4], 16)
+    base = colour((86, 98, 112))
+    img = base * (1 + 0.16 * (pile[..., None] - 0.25) + 0.06 * fibre[..., None] + 0.04 * wear[..., None])
+    img = img * (1 - 0.35 * fleck[..., None]) + colour((150, 156, 160)) * 0.25 * np.clip(pnoise(1.0, 17) - 2.2, 0, 1)[..., None]
+    save('carpet_store_albedo', srgb(img + tone[..., None]))
+    h = pile * 1.0 + fibre * 0.35
+    save('carpet_store_normal', normal_from_height(h, 2.2))
+
+
 ALL = {
     'wall_stripe': tex_wall_stripe, 'white_wall': tex_white_wall, 'lino': tex_lino, 'vct': tex_vct,
     'wood': tex_wood, 'laminate': tex_laminate, 'counter': tex_counter, 'cmu': tex_cmu,
+    'carpet_store': tex_carpet_store,
 }
 
 if __name__ == '__main__':

@@ -366,6 +366,49 @@ def near_chunk(recs, cx, cz):
 OCC_MATS = {}
 
 
+PROP_TEMPLATES = {}
+
+
+def prop_template(model):
+    """a library model's meshes (imported once, kept out of the scene)"""
+    if model in PROP_TEMPLATES:
+        return PROP_TEMPLATES[model]
+    path = os.path.join(ROOT, 'public', 'models', 'props', model + '.glb')
+    if not os.path.exists(path):
+        print(f'[bake] missing prop model {model}', flush=True)
+        PROP_TEMPLATES[model] = []
+        return []
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    new = [o for o in bpy.data.objects if o not in before]
+    bpy.context.view_layer.update()
+    out = [(o.data, o.matrix_world.copy()) for o in new if o.type == 'MESH']
+    for o in new:
+        for c in list(o.users_collection):
+            c.objects.unlink(o)
+    PROP_TEMPLATES[model] = out
+    return out
+
+
+def make_prop(rec, cx, cz):
+    """a static library prop (furniture...) as a shadow caster in the bake, at the
+    wrap copy nearest chunk (cx, cz)"""
+    from mathutils import Matrix
+    x, y, z = rec['pos']
+    ccx, ccz = (cx + 0.5) * CS, (cz + 0.5) * CS
+    x = wrapd(x - ccx, W) + ccx
+    z = wrapd(z - ccz, D) + ccz
+    s = rec.get('scale', 1.0)
+    M = Matrix.Translation(bl(x, y, z)) @ Matrix.Rotation(rec.get('yaw', 0.0), 4, 'Z') @ Matrix.Scale(s, 4)
+    out = []
+    for me, mw in prop_template(rec['model']):
+        ob = bpy.data.objects.new('prop', me)
+        ob.matrix_world = M @ mw
+        scene.collection.objects.link(ob)
+        out.append(ob)
+    return out
+
+
 def make_occluder(rec, cx, cz):
     """a bake-only box at the wrap copy nearest chunk (cx, cz)"""
     import bmesh as _bm
@@ -537,6 +580,7 @@ if DO_BAKE:
         temps = neighbourhood(cx, cz)
         tl = [make_light(L, x, z) for (L, x, z) in lights_for(cx, cz)]
         occs = [make_occluder(r, cx, cz) for r in near_chunk(src.get('occluders', []), cx, cz)]
+        pobs = [o for r in near_chunk(src.get('props', []), cx, cz) if r.get('static', True) for o in make_prop(r, cx, cz)]
         img = bpy.data.images.new('bake_' + name, S, S, float_buffer=True, alpha=False)
         for m in MATS.values():
             m.node_tree.nodes['BAKE_TARGET'].image = img
@@ -568,6 +612,8 @@ if DO_BAKE:
             me = o.data
             bpy.data.objects.remove(o, do_unlink=True)
             bpy.data.meshes.remove(me)
+        for o in pobs:
+            bpy.data.objects.remove(o, do_unlink=True)
         for o in tl:
             ld = o.data
             bpy.data.objects.remove(o, do_unlink=True)

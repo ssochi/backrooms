@@ -290,6 +290,9 @@ def writing_room(R, wr, hole, feats):
     for k in range(3):
         bx, bz = wall_point(R, ax, ln, t0 + 0.9 + k * 0.62 + rng.uniform(-0.05, 0.05), n, off=0.42)
         feats.append(('box', dict(pos=[bx, bz], y=BASE, yaw=math.atan2(n[0], n[1]) + rng.uniform(-0.2, 0.2))))
+        if k == 1:
+            # his radio, on the middle box, still on
+            feats.append(('radio', dict(pos=[bx, bz], y=BASE + 0.355, yaw=math.atan2(n[0], n[1]) + 0.3)))
 
 
 def lower_rooms(z, feats):

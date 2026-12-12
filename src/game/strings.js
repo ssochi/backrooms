@@ -30,6 +30,8 @@ export const STRINGS = {
     hintListen: 'Stand still. Listen.',
     hintZoom: 'RIGHT MOUSE  zoom',
     wallMap: { line: 'LINE', tv: 'TV?', dark: 'DARK', door: 'DOOR?', here: 'camp' },
+    missing: ['MISSING', 'THEO LINDQVIST', "24 · 6'1\" · brown hair · glasses", 'Last seen at work on the night shift,', 'Halvorsen Home Furnishings,', 'Tuesday March 8, 1994', 'If you know ANYTHING please call', '555-0143'],
+    hintFrame: 'RIGHT MOUSE  zoom  (frame your shot)',
     // the writing room (A2): one person, a long time, a marker and a key
     wallWriting: {
       big: ["DON'T ANSWER IT", 'COUNT THE LIGHTS'],
@@ -172,6 +174,31 @@ the door's past the dark rooms. look for a red light low in a wall, you have to 
 don't wait for me
 — M.`,
       },
+      store_note: {
+        head: 'notepad page, on the office desk',
+        hand: `For the film kid -
+
+back door's on the latch. shoot whatever you like, just don't pull the covers off, the auction people are funny about it
+
+basement light's been going all week. there's a flashlight in the desk somewhere
+
+your mom's mug is still on the shelf down there if you want it
+
+>>Gerry
+
+p.s. lock up after. and stay away from the far wall down there, it's ~~damp~~ soft, nobody's looked at it`,
+        body: `For the film kid -
+
+back door's on the latch. shoot whatever you like, just don't pull the covers off, the auction people are funny about it
+
+basement light's been going all week. there's a flashlight in the desk somewhere
+
+your mom's mug is still on the shelf down there if you want it
+
+— Gerry
+
+p.s. lock up after. and stay away from the far wall down there, it's soft, nobody's looked at it`,
+      },
       cache_note: {
         head: 'notebook page, left on a battery pack',
         hand: `M -
@@ -225,6 +252,8 @@ The owner of the camera has not been found.`,
     hintListen: '站着别动，听。',
     hintZoom: '鼠标右键  变焦',
     wallMap: { line: '红绳', tv: '电视?', dark: '黑', door: '门?', here: '营地' },
+    missing: ['寻人', '西奥·林德奎斯特', '24岁 · 185cm · 棕发 · 戴眼镜', '最后一次出现：上夜班时，', 'Halvorsen家居店，', '1994年3月8日 星期二', '有任何消息请致电', '555-0143'],
+    hintFrame: '鼠标右键  变焦（取景）',
     wallWriting: {
       big: ['别回答它', '数灯'],
       red: ['它会学\n你的声音'],
@@ -364,6 +393,31 @@ The owner of the camera has not been found.`,
 
 别等我
 —— M`,
+      },
+      store_note: {
+        head: '便笺纸，放在办公室桌上',
+        hand: `给拍片的孩子——
+
+后门没锁。想拍什么就拍，就是别把罩布掀了，拍卖行的人很讲究这个
+
+地下室的灯一整个礼拜都不太行。桌子里有个手电，找找
+
+你妈的杯子还在下面架子上，要的话拿走吧
+
+>>格里
+
+又：走的时候锁门。还有，下面最里头那面墙离远点，~~潮~~ 是软的，没人来看过`,
+        body: `给拍片的孩子——
+
+后门没锁。想拍什么就拍，就是别把罩布掀了，拍卖行的人很讲究这个
+
+地下室的灯一整个礼拜都不太行。桌子里有个手电，找找
+
+你妈的杯子还在下面架子上，要的话拿走吧
+
+——格里
+
+又：走的时候锁门。还有，下面最里头那面墙离远点，是软的，没人来看过`,
       },
       cache_note: {
         head: '笔记本上的一页，压在电池上',
