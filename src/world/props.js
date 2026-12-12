@@ -7,7 +7,7 @@ import { NoteSheet, loadPaperDetail } from '../game/notes.js';
 import { buildLobbyProps, LOBBY_MODELS } from './lobbyprops.js';
 import { buildA2Props } from './a2props.js';
 import { buildStoreProps } from './storeprops.js';
-import { buildGalleryProps } from './galleryprops.js';
+import { buildGalleryProps, batteryPack } from './galleryprops.js';
 import { buildHouseProps } from './houseprops.js';
 import { buildPitsProps } from './pitsprops.js';
 import { buildCopyProps } from './copyprops.js';
@@ -466,8 +466,7 @@ export class Props {
       const cache = lv.feature('cache');
       if (cache) {
         const [cx, cz] = cache.pos;
-        const bat = this.make('case', [0.16, 0.06, 0.1, 0x222222]);
-        bat.scale.setScalar(this.models.case ? 0.32 : 1);
+        const bat = batteryPack(this);
         this.add(bat, cx, cz, 0, 0.4);
         const note = this.addNote('cache_note', cx + 0.22, cz + 0.05, 0.004, 0.9);
         this.interactables.push({ id: 'cache_note', note: 'cache_note', x: cx + 0.22, z: cz + 0.05, y: 0.0, r: 1.9, prompt: 'read', sheet: note });

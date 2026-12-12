@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { rng } from '../core/util.js';
 import { canvasTex, faceYaw } from './props.js';
-import { addGlass, marker, line, box } from './galleryprops.js';
+import { addGlass, marker, line, box, batteryPack } from './galleryprops.js';
 
 const gauss = (R) => (R() + R() + R() - 1.5) / 1.5;
 const RED = [0.55, 0.04, 0.03];
@@ -155,8 +155,7 @@ export function buildPitsProps(P) {
     gl.material.uniforms.uColor.value.setRGB(0.18, 0.16, 0.13);
     gl.position.y = 0.0125;
     const gi = P.add(new THREE.Group().add(gl), df.glove[0], df.glove[1], 0, 0.7);
-    const bat = P.make('case', [0.16, 0.06, 0.1, 0x222222]);
-    bat.scale.setScalar(P.models.case ? 0.3 : 1);
+    const bat = batteryPack(P);
     P.add(bat, df.battery[0], df.battery[1], 0, 2.1);
     P.interactables.push({ id: 'battery', x: df.battery[0], z: df.battery[1], y: 0.05, r: 1.7, prompt: 'take', obj: bat });
     P.glove = gi;

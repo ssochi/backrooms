@@ -5,12 +5,75 @@
 // on the storage shelf, the flame in the furnace's window, and a kitchen chair
 // waiting out of sight in the yellow rooms (it gets thrown).
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { rng } from '../core/util.js';
 import { canvasTex } from './props.js';
 import { loadHandFont } from '../game/handwriting.js';
 
 const yawOf = (nx, nz) => Math.atan2(nx, nz);
 const gauss = (R) => (R() + R() + R() - 1.5) / 1.5;
+
+/** the printed sticker on top of a camcorder battery pack */
+function batteryLabelTexture() {
+  return canvasTex(256, 128, (g, w, h) => {
+    g.fillStyle = '#a2a5aa';
+    g.fillRect(0, 0, w, h);
+    // a dark band with the capacity, the way these packs were printed
+    g.fillStyle = '#1d1f24';
+    g.fillRect(0, 44, w, 40);
+    g.fillStyle = '#d8402a';
+    g.fillRect(0, 84, w, 6);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    // each line shrunk to fit the sticker's width
+    const line = (text, px, weight, color, y) => {
+      g.font = `${weight} ${px}px sans-serif`;
+      const k = Math.min(1, (w - 16) / g.measureText(text).width);
+      g.font = `${weight} ${Math.floor(px * k)}px sans-serif`;
+      g.fillStyle = color;
+      g.fillText(text, w / 2, y);
+    };
+    line('RECHARGEABLE BATTERY PACK', 22, 'bold', '#202226', 23);
+    line('Ni-Cd 7.2V 1800mAh', 32, 'bold', '#f2f2ee', 65);
+    line('CHARGE BEFORE USE - DO NOT SHORT', 15, 'normal', '#303236', 108);
+  });
+}
+
+/** a camcorder battery pack built here (the model library has none): a dark
+ *  plastic brick 10 x 3.8 x 5.5 cm with rounded edges, a label on top and two
+ *  contact strips on its +x end. The group is the root a pickup hides. */
+export function batteryPack(P) {
+  const mats = P.mats;
+  const W = 0.1, H = 0.038, D = 0.055;
+  const bat = new THREE.Group();
+  const bodyGeo = new RoundedBoxGeometry(W, H, D, 2, 0.004);
+  bodyGeo.translate(0, H / 2, 0);
+  const bodyMat = mats.dynamic(null, { rough: 0.45 });
+  bodyMat.uniforms.uColor.value.setRGB(0.045, 0.045, 0.05);
+  bat.add(new THREE.Mesh(bodyGeo, bodyMat));
+  // the label sits in the flat part of the top (inside the rounded edges)
+  const labelMat = mats.dynamic(null, { rough: 0.55 });
+  labelMat.uniforms.uColor.value.setRGB(1, 1, 1);
+  labelMat.uniforms.uMap.value = batteryLabelTexture();
+  labelMat.uniforms.uHasMap.value = 1;
+  labelMat.polygonOffset = true;
+  labelMat.polygonOffsetFactor = -2;
+  labelMat.polygonOffsetUnits = -2;
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.072, 0.036), labelMat);
+  label.rotation.x = -Math.PI / 2;
+  label.position.y = H + 0.0004;
+  bat.add(label);
+  // the contacts: two nickel strips standing out of the end face
+  const metal = mats.dynamic(null, { rough: 0.3, metal: 0.8 });
+  metal.uniforms.uColor.value.setRGB(0.6, 0.58, 0.52);
+  const stripGeo = new THREE.BoxGeometry(0.0015, 0.009, 0.004);
+  for (const z of [-0.01, 0.01]) {
+    const s = new THREE.Mesh(stripGeo, metal);
+    s.position.set(W / 2 + 0.0004, H * 0.4, z);
+    bat.add(s);
+  }
+  return bat;
+}
 
 /** finger smears and dust on old glass (white on transparent) */
 export function glassTexture(seed) {
@@ -316,8 +379,7 @@ export async function buildGalleryProps(P) {
   }
   const bf = lv.feature('battery');
   if (bf) {
-    const bat = P.make('case', [0.16, 0.06, 0.1, 0x222222]);
-    bat.scale.setScalar(P.models.case ? 0.3 : 1);
+    const bat = batteryPack(P);
     P.add(bat, bf.pos[0], bf.pos[1], bf.y ?? 0, 0.9);
     P.interactables.push({ id: 'battery', x: bf.pos[0], z: bf.pos[1], y: (bf.y ?? 0) + 0.05, r: 1.7, prompt: 'take', obj: bat });
   }
@@ -373,13 +435,16 @@ export async function buildGalleryProps(P) {
   // --- the split at the far end of the yellow rooms ----------------------------
   const gp = lv.feature('gap');
   if (gp) {
-    const hole = 0.6, w = hole + 0.5, h = gp.h ?? 2.1;
+    // (from the top of the wall's baseboard up: the torn paper and board
+    // stop where the skirting is nailed on, they are not drawn over it)
+    const base = 0.14;
+    const hole = 0.6, w = hole + 0.5, h = (gp.h ?? 2.1) - base;
     const [nx, nz] = gp.normal;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mats.decal(splitTexture(91, w, h, hole), null, { normal: [nx, 0, nz], gloss: 0.1 }));
     m.material.side = THREE.DoubleSide;
     // (on the wall's room-side face: gp.pos is its centre line)
     const off = (gp.half ?? 0.1) + 0.006;
-    P.add(m, gp.pos[0] + nx * off, gp.pos[1] + nz * off, gp.y + h / 2, yawOf(nx, nz));
+    P.add(m, gp.pos[0] + nx * off, gp.pos[1] + nz * off, gp.y + base + h / 2, yawOf(nx, nz));
   }
 
   // --- the chair that gets thrown (kept out of sight until then) --------------

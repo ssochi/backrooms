@@ -169,14 +169,18 @@ function wallMapTexture(labels) {
 }
 
 function clipTagTexture(n) {
-  return canvasTex(128, 64, (g, w, h) => {
+  return canvasTex(256, 128, (g, w, h) => {
     g.fillStyle = '#e8e4d6';
     g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(20,20,30,0.9)';
-    g.font = '40px "Caveat", cursive';
+    // thick marker strokes: thin handwriting melts into the tape's blur
+    g.fillStyle = g.strokeStyle = 'rgba(16,16,24,0.95)';
+    g.lineWidth = 7;
+    g.lineJoin = 'round';
+    g.font = 'bold 108px "Caveat", cursive';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText('D-' + n, w / 2, h / 2 + 2);
+    g.strokeText('D-' + n, w / 2, h / 2 + 4);
+    g.fillText('D-' + n, w / 2, h / 2 + 4);
   });
 }
 
@@ -224,20 +228,65 @@ export async function buildLobbyProps(P) {
   clipShape.lineTo(-0.03, 0.0);
   clipShape.closePath();
   const clipGeo = new THREE.ExtrudeGeometry(clipShape, { depth: 0.008, bevelEnabled: false });
-  clipGeo.rotateX(-Math.PI / 2);
+  clipGeo.rotateX(-Math.PI / 2); // the tip (shape +y) now points to local -z
   const clipMat = mats.dynamic(null, { rough: 0.5 });
   clipMat.uniforms.uColor.value.setRGB(0.85, 0.62, 0.05);
+  // the tag: a white plastic plate across the line behind the arrow, numbered
+  // in thick marker so it reads from standing height with the zoom
+  const tagGeo = new THREE.BoxGeometry(0.1, 0.003, 0.05);
+  // the rope as drawn (props.js lays a slack curve through the route points),
+  // sampled from the camp outward so a clip can sit on it and point onward
+  const line = [];
+  // (a piece's own x, z, not its mesh position: wrap placement may have moved it)
+  for (const it of P.items.filter((it) => (P.ropePieces || []).includes(it.obj))) {
+    const path = it.obj.geometry.parameters.path;
+    for (const p of path.getSpacedPoints(Math.ceil(path.getLength() / 0.02))) line.push([p.x + it.x, p.y, p.z + it.z]);
+  }
+  if (!line.length) {
+    const pts = (lv.feature('rope') || {}).points || [];
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.02));
+      for (let k = 0; k <= n; k++) line.push([ax + ((bx - ax) * k) / n, 0.012, az + ((bz - az) * k) / n]);
+    }
+  }
   for (const f of lv.features('clip')) {
+    let x = f.pos[0], z = f.pos[1], ry = 0.012, yaw = f.yaw + Math.PI;
+    if (line.length > 1) {
+      let bi = 0, bd = Infinity;
+      for (let i = 0; i < line.length; i++) {
+        const d = (line[i][0] - x) ** 2 + (line[i][2] - z) ** 2;
+        if (d < bd) {
+          bd = d;
+          bi = i;
+        }
+      }
+      // where the line runs into a wall or furniture, slide along it to the
+      // nearest clear spot so the arrow and its tag are not buried
+      const clear = (i) => !lv.grid || !lv.grid.hitsCircle(line[i][0], line[i][2], 0.12);
+      for (let k = 1; k < 100 && !clear(bi); k++) {
+        if (bi + k < line.length && clear(bi + k)) bi += k;
+        else if (bi - k >= 0 && clear(bi - k)) bi -= k;
+      }
+      const p0 = line[Math.max(0, bi - 2)], p1 = line[Math.min(line.length - 1, bi + 2)];
+      [x, ry, z] = line[bi];
+      // the arrow's tip (local -z) along the route, away from the camp
+      yaw = Math.atan2(-(p1[0] - p0[0]), -(p1[2] - p0[2]));
+    }
     const g = new THREE.Group();
     const a = new THREE.Mesh(clipGeo, clipMat);
-    a.position.y = 0.012;
+    // threaded on the line: the rope's top runs inside the arrow's thickness
+    a.position.y = ry + 0.006;
     g.add(a);
-    const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.03), mats.decal(clipTagTexture(f.n), null, { gloss: 0.2 }));
-    tag.rotation.x = -Math.PI / 2;
-    tag.position.set(0.045, 0.006, 0.0);
+    const tagMat = mats.dynamic(null, { rough: 0.6 });
+    tagMat.uniforms.uColor.value.setRGB(1, 1, 1);
+    tagMat.uniforms.uMap.value = clipTagTexture(f.n);
+    tagMat.uniforms.uHasMap.value = 1;
+    const tag = new THREE.Mesh(tagGeo, tagMat);
+    // upright for someone walking out along the rope (text top = arrow tip)
+    tag.position.set(0, ry + 0.0125, 0.075);
     g.add(tag);
-    // yaw: the arrow's +z (shape +y) points along the route
-    P.add(g, f.pos[0], f.pos[1], 0, f.yaw + Math.PI);
+    P.add(g, x, z, 0, yaw);
   }
 
   // --- the orange extension cord, taped down ---------------------------------
