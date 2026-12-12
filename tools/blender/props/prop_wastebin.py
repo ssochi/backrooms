@@ -1,8 +1,8 @@
 """
 wastebin - small round office waste-paper bin, charcoal-grey moulded plastic, 0.28 m across
 the rolled rim, 0.33 m high, tapering to 0.23 m at the foot. Inside: a crumpled ball of
-printer paper on the bottom and a loosely crumpled sheet wedged across the bin higher up
-(it shows over the rim from a standing eye height). Scuffed, dusty rim, a dried coffee
+printed paper on the bottom and a loosely balled sheet resting on it and the wall, its top
+just under the rim (it shows over the rim from a standing eye height). Scuffed, dusty rim, a dried coffee
 run down the inside, grime in the foot ring.
 
 Origin: floor, centre. No particular front (placed at random yaws).
@@ -74,9 +74,6 @@ def build():
     ball = B.crumple(0.050, paper, seed=3, squash=(1.05, 0.95, 0.85), folds=8)
     L.place(ball, (-0.035, 0.03, T + 0.0045 + 0.040), (12, -20, 30))
     p.append(ball)
-    ball2 = B.crumple(0.052, paper, seed=21, squash=(1.0, 0.9, 0.8), folds=8)
-    L.place(ball2, (0.045, -0.035, T + 0.0045 + 0.040), (-30, 10, 75))
-    p.append(ball2)
     sheet = B.crumple(0.075, paper, seed=8, squash=(1.2, 0.85, 0.6), amt=0.34, folds=9)
     L.place(sheet, (0.012, 0.004, 0.268), (-28, 22, 70))
     p.append(sheet)

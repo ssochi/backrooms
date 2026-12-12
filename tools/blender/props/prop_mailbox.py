@@ -54,7 +54,7 @@ def dents(v):
     axis = Vector((0.0, v.y, ZB + HS))
     d = (v - DENT_TOP).length
     if d < 0.11:
-        k = math.exp(-(d / 0.045) ** 2 * 1.6) * 0.017
+        k = math.exp(-(d / 0.05) ** 2 * 1.4) * 0.024
         v = v + (axis - v).normalized() * k
     if v.x > HW - 0.02 and v.z < ZB + HS:
         g = math.exp(-((v.y + 0.09) / 0.09) ** 2) * math.exp(-((v.z - (ZB + 0.09)) / 0.022) ** 2)
@@ -147,7 +147,7 @@ def build():
     p = []
     # ------------------------------------------------------------------ post, board, braces, fasteners
     h = POST / 2
-    p.append(L.box_mm(-h, h, -h, h, -0.05, POST_H, wood, bev=0.004, seg=1))
+    p.append(L.box_mm(-h, h, -h, h, 0.0, POST_H, wood, bev=0.004, seg=1))
     t, w, y0, y1 = BOARD
     p.append(L.box_mm(-w / 2, w / 2, y0, y1, POST_H, POST_H + t, wood, bev=0.004, seg=1))
     for sy in (-1, 1):

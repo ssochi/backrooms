@@ -35,11 +35,9 @@ TUBE = (HB + 0.052, 0.0, 0.46, 0.82, 0.043)   # cup tube: x, y, bottom, top, out
 
 def bottle_profile(inset=0.0):
     """outer (r, z) of the inverted bottle, neck at the bottom; ribs round the body"""
-    pts = [(0.0, NECK_Z), (0.028, NECK_Z), (0.028, 0.885), (0.034, 0.889), (0.034, 0.896), (0.031, 0.90),
-           (0.048, 0.918), (0.080, 0.94), (0.108, 0.962), (0.126, 0.985), (0.134, 1.01), (0.135, 1.03),
-           (0.131, 1.04), (0.135, 1.05), (0.135, 1.11), (0.131, 1.12), (0.135, 1.13), (0.135, 1.19),
-           (0.131, 1.20), (0.135, 1.21), (0.135, 1.262), (0.131, 1.282), (0.118, 1.296), (0.085, 1.302),
-           (0.0, 1.298)]
+    pts = [(0.0, NECK_Z), (0.028, NECK_Z), (0.028, 0.885), (0.034, 0.892), (0.031, 0.90),
+           (0.060, 0.926), (0.100, 0.955), (0.126, 0.985), (0.135, 1.02), (0.135, 1.10), (0.130, 1.115),
+           (0.135, 1.13), (0.135, 1.262), (0.128, 1.288), (0.105, 1.30), (0.0, 1.298)]
     return [(max(0.0, r - inset) if r > 0 else 0.0, z) for (r, z) in pts]
 
 
@@ -60,8 +58,8 @@ def water_profile():
 
 def tap(x, mat):
     """push tap: round body out of the panel, spout down, paddle in front"""
-    p = [L.cylinder(0.018, 0.05, (x, -HB - 0.025, TAP_Z), rot=(90, 0, 0), mat=mat, segs=12, bev=0.003, bseg=1),
-         L.cylinder(0.024, 0.008, (x, -HB - 0.004, TAP_Z), rot=(90, 0, 0), mat=mat, segs=14, bev=0.002, bseg=1),
+    p = [L.cylinder(0.018, 0.05, (x, -HB - 0.025, TAP_Z), rot=(90, 0, 0), mat=mat, segs=12),
+         L.cylinder(0.024, 0.008, (x, -HB - 0.004, TAP_Z), rot=(90, 0, 0), mat=mat, segs=12),
          L.cylinder(0.0065, 0.03, (x, -HB - 0.038, TAP_Z - 0.026), mat=mat, segs=8, r2=0.0055),
          L.oriented_box((0.03, 0.008, 0.042), (x, -HB - 0.055, TAP_Z + 0.006), (0, -0.35, 1.0), mat, bev=0.003,
                         seg=1)]
@@ -113,11 +111,11 @@ def build():
     seat = [(0.030, DECK - 0.01), (0.112, DECK - 0.01), (0.116, DECK + 0.012), (0.113, DECK + 0.034),
             (0.104, DECK + 0.04), (0.090, DECK + 0.03), (0.050, DECK + 0.008), (0.030, DECK + 0.002),
             (0.030, DECK - 0.01)]
-    p.append(L.lathe(seat, segs=24, mat=top, sharp=40))
+    p.append(L.lathe(seat, segs=20, mat=top, sharp=40))
     for sx in (-1, 1):
         for sy in (-1, 1):
-            p.append(L.cylinder(0.016, Z_FEET + 0.004, (sx * 0.125, sy * 0.125, (Z_FEET + 0.004) / 2 - 0.002),
-                                mat=dark, segs=10, bev=0.002, bseg=1))
+            p.append(L.cylinder(0.016, Z_FEET + 0.004, (sx * 0.125, sy * 0.125, (Z_FEET + 0.004) / 2),
+                                mat=dark, segs=8))
     # ------------------------------------------------------------------ taps, drip tray
     for xt in (-0.05, 0.05):
         p += tap(xt, taps)
@@ -125,31 +123,29 @@ def build():
     p.append(L.box_mm(-0.105, 0.105, yf, -HB + 0.01, z0, z1, dark, bev=0.004, seg=1))
     for k in range(9):
         xb = -0.085 + k * 0.02125
-        p.append(L.box_mm(xb - 0.0035, xb + 0.0035, yf + 0.012, -HB - 0.002, z1 - 0.006, z1 + 0.002, dark, bev=0.001,
-                          seg=1))
+        p.append(L.box_mm(xb - 0.0035, xb + 0.0035, yf + 0.012, -HB - 0.002, z1 - 0.006, z1 + 0.002, dark, bev=0.0))
     p.append(L.box_mm(-0.07, 0.07, -HB - 0.04, -HB + 0.005, z0 - 0.03, z0, dark, bev=0.003, seg=1))
     # ------------------------------------------------------------------ bottle and the water in it
     # each as a front and a back half-shell: the pipeline's flat-colour UV panels are made per
     # connected group from its average normal, which a closed shell does not have
     for prof, mat in ((bottle_profile(), glass), (water_profile(), water)):
         for a0 in (math.pi, 0.0):
-            p.append(L.lathe(prof, segs=14, mat=mat, sharp=60, arc=(a0, a0 + math.pi)))
+            p.append(L.lathe(prof, segs=10, mat=mat, sharp=60, arc=(a0, a0 + math.pi)))
     # ------------------------------------------------------------------ cup dispenser on the right side
     tx, ty, tz0, tz1, tr = TUBE
     ri = tr - 0.003
     tube = [(ri, tz1), (ri, tz0 + 0.008), (0.033, tz0 + 0.004), (0.033, tz0), (tr, tz0), (tr, tz1), (ri, tz1)]
-    p.append(L.lathe(tube, segs=18, mat=top, loc=(tx, ty, 0.0), sharp=40))
+    p.append(L.lathe(tube, segs=16, mat=top, loc=(tx, ty, 0.0), sharp=40))
     for zs in (0.54, 0.75):
         p.append(L.box_mm(HB - 0.002, tx - tr + 0.004, -0.018, 0.018, zs, zs + 0.03, top, bev=0.002, seg=1))
-        p.append(L.torus(tr + 0.002, 0.003, segs=18, sides=5, mat=top, loc=(tx, ty, zs + 0.015)))
-    cup = [(0.0, 0.0), (0.025, 0.0), (0.0255, 0.003), (0.0345, 0.066), (0.0372, 0.069), (0.0372, 0.071),
-           (0.0345, 0.0705), (0.0335, 0.068), (0.0245, 0.006), (0.0, 0.006)]
-    p.append(L.lathe(cup, segs=16, mat=cups, loc=(tx, ty, tz0 - 0.064), sharp=40))    # the bottom cup, hanging out
-    p.append(L.lathe(cup, segs=16, mat=cups, loc=(tx, ty, tz1 - 0.06), sharp=40))     # the top of the stack
+    cup = [(0.0, 0.0), (0.025, 0.0), (0.0345, 0.066), (0.0372, 0.071), (0.0335, 0.068), (0.0245, 0.006),
+           (0.0, 0.006)]
+    p.append(L.lathe(cup, segs=12, mat=cups, loc=(tx, ty, tz0 - 0.064), sharp=40))    # the bottom cup, hanging out
+    p.append(L.lathe(cup, segs=12, mat=cups, loc=(tx, ty, tz1 - 0.06), sharp=40))     # the top of the stack
     # ------------------------------------------------------------------ mains cord out of the back
     cord = [(0.07, HB - 0.01, 0.16), (0.07, HB + 0.03, 0.15), (0.09, HB + 0.07, 0.08), (0.11, HB + 0.09, 0.006),
             (0.22, HB + 0.11, 0.004), (0.33, HB + 0.06, 0.004)]
-    p.append(L.sweep(cord, 0.0035, sides=6, mat=dark, fillet=0.03, fillet_segs=3, sharp=70))
+    p.append(L.sweep(cord, 0.0035, sides=5, mat=dark, fillet=0.03, fillet_segs=2, sharp=70))
     p.append(L.cylinder(0.008, 0.02, (0.07, HB - 0.002, 0.16), rot=(90, 0, 0), mat=dark, segs=8))
     ob = L.join(p, 'water_cooler')
     return {
