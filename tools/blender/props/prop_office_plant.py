@@ -30,10 +30,10 @@ SEG = 7                         # leaf segments along the length
 CANES = [((-0.045, 0.032), (-0.056, 0.040, 1.150), 0.028, 0.024),
          ((0.060, 0.018), (0.068, 0.012, 0.870), 0.026, 0.022),
          ((0.000, -0.060), (0.004, -0.068, 0.640), 0.024, 0.021)]
-R_MAX = 0.285                   # leaves stay inside this radius (a 0.57 m spread)
+R_MAX = 0.29                    # leaves stay inside this radius (a 0.58 m spread at most)
 # side shoots: (cane, z below the cut, heading deg, length, leaves, seed)
-SHOOTS = [(0, 0.022, 140.0, 0.115, 30, 1), (0, 0.034, -25.0, 0.075, 26, 2), (1, 0.020, 35.0, 0.095, 28, 3),
-          (1, 0.030, -120.0, 0.070, 24, 4), (2, 0.020, -75.0, 0.090, 27, 5)]
+SHOOTS = [(0, 0.022, 140.0, 0.115, 34, 1), (0, 0.034, -25.0, 0.075, 29, 2), (1, 0.020, 35.0, 0.095, 32, 3),
+          (1, 0.030, -120.0, 0.070, 27, 4), (2, 0.020, -75.0, 0.090, 31, 5)]
 WIDTH = [0.30, 0.68, 0.90, 1.0, 0.97, 0.84, 0.58, 0.0]     # leaf width along its length (8 stations)
 
 
@@ -58,11 +58,11 @@ def add_leaf(bm, lay, lay2, base, az, pitch0, droop, length, width, age, tip, rn
     for _ in range(12):
         if rmax is None or max(math.hypot(p.x, p.y) for p in pts) + 0.5 * width <= rmax:
             break
-        if pitch0 < math.radians(80):
-            pitch0 += math.radians(7)
-            droop *= 0.85
+        if pitch0 < math.radians(78):
+            pitch0 += math.radians(6)
+            droop *= 0.96
         else:
-            length *= 0.9
+            length *= 0.92
         pts, dirs = leaf_points(base, az, pitch0, droop, length, curl)
     if floor_z is not None:
         for p in pts:
@@ -164,7 +164,7 @@ def build():
            extra=[(rings, '#46432c')])
 
     def perlite(nb, pos):
-        return nb.remap(nb.noise(pos, scale=260.0, detail=1.0), 0.70, 0.74)
+        return nb.mul(nb.remap(nb.noise(pos, scale=300.0, detail=1.0), 0.72, 0.75), 0.8)
 
     def crust(nb, pos):
         return nb.mul(nb.remap(nb.noise(pos, scale=14.0, detail=4.0, rough=0.7), 0.5, 0.65), 0.7)
@@ -174,7 +174,7 @@ def build():
 
     soil = L.material('plant_soil', '#33251a', rough=0.95)
     L.wear(soil, mottle=0.3, mottle_scale=20.0, grime='#1a120c', cav_dist=0.03, cav_amt=0.6, speckle=0.0,
-           extra=[(crust, '#5d4d3e'), (chips, '#5a3f28'), (perlite, '#d9d5ca'),
+           extra=[(crust, '#5d4d3e'), (chips, '#5a3f28'), (perlite, '#c2beb2'),
                   B.dust(0.25, scale=12.0, col='#7f776b')])
 
     def limescale(nb, pos):
@@ -262,13 +262,13 @@ def build():
                 age = r.uniform(0.0, 0.25)
                 pitch0, droop = math.radians(r.uniform(68, 84)), r.uniform(0.15, 0.4)
                 length, width = r.uniform(0.11, 0.18) * (1.25 - hh * 0.4), r.uniform(0.020, 0.030)
-            elif hh > 0.24:                             # mature: arching
+            elif hh > 0.17:                             # mature: arching
                 age = r.uniform(0.75, 1.0)
-                pitch0 = math.radians(18 + 55 * (hh - 0.24) / 0.6 + r.uniform(-6, 6))
+                pitch0 = math.radians(14 + 58 * (hh - 0.17) / 0.67 + r.uniform(-6, 6))
                 droop = r.uniform(0.7, 1.15) * (1.25 - hh * 0.5)
                 length, width = r.uniform(0.21, 0.28), r.uniform(0.044, 0.056)
             else:                                       # old: low, drooping, yellowing / dry
-                age = 1.6 + (0.24 - hh) / 0.24 * 1.3 + r.uniform(-0.2, 0.2)
+                age = 1.6 + (0.17 - hh) / 0.17 * 1.3 + r.uniform(-0.2, 0.2)
                 pitch0, droop = math.radians(r.uniform(4, 18)), r.uniform(1.1, 1.6)
                 length, width = r.uniform(0.20, 0.26), r.uniform(0.042, 0.052)
             tip = r.uniform(0.02, 0.09) if r.random() < 0.55 else 0.0
