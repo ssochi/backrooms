@@ -451,6 +451,8 @@ uniform float uCrease;        // crumple strength
 uniform vec2 uGrainRep;       // fibre repeats across the page
 uniform vec3 uBack;           // back of the stock (linear)
 uniform float uLampScale;     // < 1 while held at the lens (the operator angles it out of the hotspot)
+uniform float uProbeOff;      // > 0: read the light that far out in front of the sheet (one taped to a wall)
+uniform float uLightGain;     // the room light on the sheet (not the lamp), to match a baked face it is taped to
 ${commonPars}
 varying vec3 vWorld;
 varying vec3 vN;
@@ -471,6 +473,8 @@ void main() {
   vec3 N = normalize(vN);
   bool front = gl_FrontFacing;
   if (!front) N = -N;
+  // (the flat sheet's own normal, before the crumple: the probe is read out in front of it)
+  vec2 PQ = P.xz + N.xz * uProbeOff;
   vec2 cuv = vUv * uCreaseXf.xy + uCreaseXf.zw;
   vec3 cn = texture(uCreaseN, cuv).xyz * 2.0 - 1.0;
   vec3 gn = texture(uGrainN, vUv * uGrainRep).xyz * 2.0 - 1.0;
@@ -487,11 +491,11 @@ void main() {
     alb = uBack * mix(1.0, clamp(l / max(lb, 1e-3), 0.0, 1.0), 0.16);
   }
   alb *= grain * cao;
-  vec3 s = texture(uProbe, P.xz / uProbeSize).rgb;
-  vec3 E = decodeLight(s) * fieldAt(P.xz);
+  vec3 s = texture(uProbe, PQ / uProbeSize).rgb;
+  vec3 E = decodeLight(s) * fieldAt(PQ);
   float h = clamp(P.y / uWallH, 0.0, 1.0);
   float up = N.y;
-  vec3 irr = E * (0.62 + 0.38 * up + 0.30 * h * max(up, 0.0)) * mix(1.0, 0.55, max(-up, 0.0));
+  vec3 irr = E * (0.62 + 0.38 * up + 0.30 * h * max(up, 0.0)) * mix(1.0, 0.55, max(-up, 0.0)) * uLightGain;
   vec3 lamp = lampAt(P, N) * uLampScale;
   vec3 V = normalize(uCamPos - P);
   float sheen = pow(1.0 - max(dot(N, V), 0.0), 5.0) * 0.05;

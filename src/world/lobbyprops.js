@@ -449,4 +449,170 @@ export async function buildLobbyProps(P) {
     P.buckets.push({ it, x: f.pos[0], z: f.pos[1], down: false });
   }
   for (const f of lv.features('fallen_tile')) P.add(P.make('tile', [1.2, 0.03, 1.2, 0xd9d2bf]), f.pos[0], f.pos[1], 0, f.yaw);
+  buildKitchenDetail(P);
+}
+
+// --- kitchen detail over the baked cabinet, hood and fridge boxes ------------
+// The boxes keep their baked light and colour: doors, seams, the toe-kick and
+// grilles are dark see-through marks laid a hair off the faces (a probe-lit
+// panel would come out darker than the bake), and only the small metal pulls
+// and handles are real geometry.
+const GAP = 0.003;
+function buildKitchenDetail(P) {
+  const lv = P.level;
+  const mats = P.mats;
+  const runs = lv.features('counter_run');
+  const hoods = lv.features('hood');
+  const fridge = lv.feature('fridge_box');
+  if (!runs.length && !hoods.length && !fridge) return;
+  // four black texels of different strength: 0 a seam, 1 a recess, 2 a soft
+  // shadow, 3 a grille slot
+  const tex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 235, 6, 5, 4, 205, 0, 0, 0, 90, 0, 0, 0, 170]), 4, 1, THREE.RGBAFormat);
+  tex.magFilter = tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  // marks on one face: quads [a0, b0, a1, b1, tone] in the face's own (a, b),
+  // turned into world points by at(a, b)
+  const marks = (quads, at, normal) => {
+    if (!quads.length) return;
+    const pts = [];
+    for (const [a0, b0, a1, b1] of quads) pts.push(at(a0, b0), at(a1, b1));
+    const c = [0, 1, 2].map((k) => pts.reduce((s, p) => s + p[k], 0) / pts.length);
+    const pos = [], uv = [], idx = [];
+    for (const [a0, b0, a1, b1, tone] of quads) {
+      const n = pos.length / 3;
+      for (const [a, b] of [[a0, b0], [a1, b0], [a1, b1], [a0, b1]]) {
+        const w = at(a, b);
+        pos.push(w[0] - c[0], w[1] - c[1], w[2] - c[2]);
+        uv.push((tone + 0.5) / 4, 0.5);
+      }
+      idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    const m = new THREE.Mesh(g, mats.decal(tex, new THREE.Color(0, 0, 0), { normal, gloss: 0 }));
+    m.material.side = THREE.DoubleSide;
+    P.add(m, c[0], c[2], c[1], 0);
+  };
+  // the metal parts of one piece of furniture, merged: boxes [x, y, z, sx, sy, sz]
+  const metalMat = mats.dynamic(null, { rough: 0.3, metal: 0.3 });
+  metalMat.uniforms.uColor.value.setRGB(0.7, 0.7, 0.68);
+  const metal = (boxes) => {
+    if (!boxes.length) return;
+    const c = [0, 1, 2].map((k) => boxes.reduce((s, b) => s + b[k], 0) / boxes.length);
+    const pos = [], nor = [], uv = [], idx = [];
+    for (const [x, y, z, sx, sy, sz] of boxes) {
+      const b = new THREE.BoxGeometry(sx, sy, sz);
+      b.translate(x - c[0], y - c[1], z - c[2]);
+      const n = pos.length / 3;
+      pos.push(...b.attributes.position.array);
+      nor.push(...b.attributes.normal.array);
+      uv.push(...b.attributes.uv.array);
+      for (const i of b.index.array) idx.push(i + n);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    P.add(new THREE.Mesh(g, metalMat), c[0], c[2], c[1], 0);
+  };
+  // a bar pull on a face at z = zf facing s (+1 / -1): a bar on two short posts
+  // that stand on the face; vertical or across
+  const pull = (out, x, y, zf, s, len, vertical, t = 0.01, off = 0.026) => {
+    const [sx, sy] = vertical ? [t, len] : [len, t];
+    out.push([x, y, zf + s * off, sx, sy, t]);
+    for (const e of [-1, 1]) {
+      const px = vertical ? x : x + e * (len / 2 - t);
+      const py = vertical ? y + e * (len / 2 - t) : y;
+      out.push([px, py, zf + s * (off / 2), t * 0.8, t * 0.8, off]);
+    }
+  };
+
+  for (const r of runs) {
+    const s = r.side === 's' ? -1 : 1;
+    const { x0, x1 } = r;
+    const W = x1 - x0;
+    const parts = [];
+    // base: a toe-kick, a drawer row under the counter, doors in pairs
+    const n = Math.max(1, Math.round(W / 0.5));
+    const dw = W / n;
+    const zf = r.zw + s * r.depth;
+    const q = [
+      [x0, 0, x1, 0.1, 1],
+      [x0, 0.1, x1, 0.1 + GAP, 0],
+      [x0, 0.7 - GAP / 2, x1, 0.7 + GAP / 2, 0],
+      [x0, 0.857, x1, 0.86, 0],
+      [x0, 0.835, x1, 0.857, 2],
+    ];
+    for (let i = 1; i < n; i++) q.push([x0 + i * dw - GAP / 2, 0.1 + GAP, x0 + i * dw + GAP / 2, 0.835, 0]);
+    for (let i = 0; i < n; i++) {
+      const l = x0 + i * dw, rr = l + dw;
+      // a pair opens in the middle; an odd last door opens on its left
+      const px = i % 2 === 0 && i + 1 < n ? rr - 0.05 : l + 0.05;
+      pull(parts, px, 0.6, zf, s, 0.1, true);
+      pull(parts, l + dw / 2, 0.78, zf, s, 0.12, false);
+    }
+    marks(q, (a, b) => [a, b, zf + s * 0.0015], [0, 0, s]);
+    // wall cabinets: doors in pairs, the pulls near their bottom edges
+    if (r.uppers) {
+      const zu = r.zw + s * 0.34;
+      const qu = [];
+      for (let i = 1; i < n; i++) qu.push([x0 + i * dw - GAP / 2, 1.45, x0 + i * dw + GAP / 2, 2.12, 0]);
+      qu.push([x0, 1.45, x1, 1.462, 2]);
+      for (let i = 0; i < n; i++) {
+        const l = x0 + i * dw, rr = l + dw;
+        const px = i % 2 === 0 && i + 1 < n ? rr - 0.05 : l + 0.05;
+        pull(parts, px, 1.54, zu, s, 0.1, true);
+      }
+      marks(qu, (a, b) => [a, b, zu + s * 0.0015], [0, 0, s]);
+    }
+    metal(parts);
+  }
+
+  for (const h of hoods) {
+    const [x0, y0, z0, x1, y1, z1] = h.box;
+    const s = h.side === 's' ? -1 : 1;
+    const zw = s > 0 ? z0 : z1, zf = s > 0 ? z1 : z0;
+    // the filter on the underside: a framed panel of slots
+    const fq = [[x0 + 0.05, 0.05, x1 - 0.05, h.box[5] - h.box[2] - 0.07, 2]];
+    const fa = x0 + 0.05, fb = x1 - 0.05, depth = Math.abs(zf - zw);
+    fq.push([fa, 0.05, fb, 0.058, 0], [fa, depth - 0.078, fb, depth - 0.07, 0]);
+    fq.push([fa, 0.058, fa + 0.008, depth - 0.078, 0], [fb - 0.008, 0.058, fb, depth - 0.078, 0]);
+    for (let x = fa + 0.03; x < fb - 0.02; x += 0.022) fq.push([x, 0.07, x + 0.007, depth - 0.09, 3]);
+    marks(fq, (a, b) => [a, y0 - 0.0015, zw + s * b], [0, -1, 0]);
+    // a control strip low on the front, three small buttons on it
+    marks([[x0 + 0.08, 1.578 - 1.55 + y0, x1 - 0.08, 1.628 - 1.55 + y0, 1]], (a, b) => [a, b, zf + s * 0.0015], [0, 0, s]);
+    const parts = [];
+    for (let k = 0; k < 3; k++) parts.push([x1 - 0.14 - k * 0.05, y0 + 0.053, zf + s * 0.005, 0.026, 0.018, 0.01]);
+    metal(parts);
+  }
+
+  if (fridge) {
+    const [x0, y0, z0, x1, y1, z1] = fridge.box;
+    const s = fridge.side === 's' ? -1 : 1;
+    const zf = s > 0 ? z1 : z0;
+    const yf = 1.16; // the freezer door's bottom edge (the note sits above it)
+    const e = 0.006;
+    const q = [
+      // the gap round the door, the freezer door line
+      [x0 + e, 0.1, x0 + e + GAP, y1 - e, 0],
+      [x1 - e - GAP, 0.1, x1 - e, y1 - e, 0],
+      [x0 + e, y1 - e - GAP, x1 - e, y1 - e, 0],
+      [x0 + e, yf - GAP / 2, x1 - e, yf + GAP / 2, 0],
+      [x0 + e, 0.1 - GAP, x1 - e, 0.1, 0],
+      // the kick grille: a dark plate with slots
+      [x0 + 0.03, 0.02, x1 - 0.03, 0.09, 2],
+    ];
+    for (let y = 0.03; y < 0.085; y += 0.014) q.push([x0 + 0.04, y, x1 - 0.04, y + 0.006, 3]);
+    marks(q, (a, b) => [a, b, zf + s * 0.0015], [0, 0, s]);
+    // two vertical handles near the edge away from the note
+    const parts = [];
+    const hx = x1 - 0.07;
+    pull(parts, hx, yf + 0.2, zf, s, 0.26, true, 0.018, 0.04);
+    pull(parts, hx, yf - 0.28, zf, s, 0.36, true, 0.018, 0.04);
+    metal(parts);
+  }
 }

@@ -945,7 +945,7 @@ def cabinet_run(z, x0, x1, zw, depth=0.6, uppers=True, side='n'):
     if x1 != want:
         print(f'  counter run at z={zw:.2f}: x {x0:.2f}-{want:.2f} cut to {x1:.2f}')
     if x1 - x0 < 0.5:
-        return
+        return None
     sgn = 1 if side == 'n' else -1
     za, zb = zw, zw + sgn * depth
     zc = zw + sgn * (depth + 0.03)
@@ -954,6 +954,9 @@ def cabinet_run(z, x0, x1, zw, depth=0.6, uppers=True, side='n'):
     if uppers:
         zu = zw + sgn * 0.34
         z.box(x0, 1.45, za, x1, 2.12, zu, 'laminate', faces='sewb' if side == 'n' else 'newb', raster=False)
+    # (the extents as built, so the runtime can draw doors, pulls and the toe-kick on them)
+    return ('counter_run', dict(pos=[(x0 + x1) / 2, zw + sgn * depth / 2], x0=x0, x1=x1, zw=zw,
+                                depth=depth, side=side, uppers=uppers))
 
 
 def ceiling_hole(z, cx, cz, holes):
@@ -1035,10 +1038,13 @@ def main():
     kx0, kz0 = KITCHEN[0] * HC, KITCHEN[1] * HC
     kx1, kz1 = kx0 + KITCHEN[2] * HC, kz0 + KITCHEN[3] * HC
     wall_n = kz0 + T / 2
-    cabinet_run(z, kx0 + 0.6, 50.4, wall_n)
-    cabinet_run(z, 51.15, 54.6, wall_n)
+    runs = [cabinet_run(z, kx0 + 0.6, 50.4, wall_n), cabinet_run(z, 51.15, 54.6, wall_n)]
     z.box(50.35, 1.55, wall_n, 51.2, 1.95, wall_n + 0.55, 'steel', faces='nsewtb', raster=False)   # hood, no stove
     z.box(54.75, 0, wall_n + 0.02, 55.55, 1.76, wall_n + 0.74, 'appliance', faces='nsewt')          # fridge
+    # (the boxes' extents for the runtime detail: fronts, pulls, grilles)
+    feats += [r for r in runs if r]
+    feats.append(('hood', dict(pos=[50.775, wall_n + 0.275], box=[50.35, 1.55, wall_n, 51.2, 1.95, wall_n + 0.55], side='n')))
+    feats.append(('fridge_box', dict(pos=[55.15, wall_n + 0.38], box=[54.75, 0.0, wall_n + 0.02, 55.55, 1.76, wall_n + 0.74], side='n')))
     z.box(50.1, 0.72, 69.3, 52.5, 0.76, 70.5, 'wood', faces='nsewtb', raster=False)                   # table top
     z.block(50.1, 69.3, 52.5, 70.5, SOLID, sight=False)
     for (lx, lz) in ((50.18, 69.38), (52.38, 69.38), (50.18, 70.38), (52.38, 70.38)):
@@ -1118,9 +1124,12 @@ def main():
     hk = max((lf for lf in leaves if lf['kind'] == 'room' and lf['dist'] == 'ROOMS' and lf['x'] < 24 and lf['z'] < 24
               and lf['w'] >= 4 and lf['h'] >= 4), key=lambda lf: lf['w'] * lf['h'])
     hx0, hz0 = hk['x'] * HC, hk['z'] * HC
-    cabinet_run(z, hx0 + 0.6, hx0 + 2.4, hz0 + T / 2)
-    cabinet_run(z, hx0 + 3.15, hx0 + min(hk['w'] * HC - 0.6, 5.4), hz0 + T / 2)
+    runs = [cabinet_run(z, hx0 + 0.6, hx0 + 2.4, hz0 + T / 2),
+            cabinet_run(z, hx0 + 3.15, hx0 + min(hk['w'] * HC - 0.6, 5.4), hz0 + T / 2)]
     z.box(hx0 + 2.35, 1.55, hz0 + T / 2, hx0 + 3.2, 1.95, hz0 + T / 2 + 0.55, 'steel', faces='nsewtb', raster=False)
+    feats += [r for r in runs if r]
+    feats.append(('hood', dict(pos=[hx0 + 2.775, hz0 + T / 2 + 0.275],
+                               box=[hx0 + 2.35, 1.55, hz0 + T / 2, hx0 + 3.2, 1.95, hz0 + T / 2 + 0.55], side='n')))
     feats.append(('half_kitchen', dict(pos=[hx0 + hk['w'] * HC / 2, hz0 + hk['h'] * HC / 2])))
     feats.append(('stretched_chair', dict(pos=[hx0 + 2.0, hz0 + 2.4], yaw=2.2)))
     # the lone couch: middle of a big room south of the pillar hall

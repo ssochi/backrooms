@@ -198,9 +198,15 @@ export class Props {
     return sheet;
   }
 
-  /** a note stuck flat on a wall (or a fridge door) facing (nx, nz) */
-  addWallNote(id, x, z, y, nx, nz, tilt = 0) {
+  /** a note stuck flat on a wall (or a fridge door) facing (nx, nz); light
+   *  scales the room light on it to match the baked face it is taped to */
+  addWallNote(id, x, z, y, nx, nz, tilt = 0, light = 1) {
     const sheet = new NoteSheet(id, this.mats, this.paperDetail);
+    // the floor-light probe is dark under the wall (or inside the fridge) the
+    // sheet is taped to: light it from in front, as the posters and the
+    // cabinet fronts are
+    sheet.material.uniforms.uProbeOff.value = 0.25;
+    sheet.material.uniforms.uLightGain.value = light;
     sheet.mesh.rotation.z = tilt;
     const holder = new THREE.Group();
     holder.add(sheet.mesh);
@@ -460,7 +466,9 @@ export class Props {
     if (this.lobby) {
       const fn = lv.feature('fridge_note');
       if (fn) {
-        const sh = this.addWallNote('fridge_note', fn.pos[0], fn.pos[1], fn.y ?? 1.38, fn.normal[0], fn.normal[1], 0.06);
+        // (the floor probe misses most of the kitchen's ceiling light on the
+        // upright door: 2.2 matches the paper to the baked white door around it)
+        const sh = this.addWallNote('fridge_note', fn.pos[0], fn.pos[1], fn.y ?? 1.38, fn.normal[0], fn.normal[1], 0.06, 2.2);
         this.interactables.push({ id: 'fridge_note', note: 'fridge_note', x: fn.pos[0] + fn.normal[0] * 0.2, z: fn.pos[1] + fn.normal[1] * 0.2, y: fn.y ?? 1.38, r: 1.6, prompt: 'read', sheet: sh });
       }
       const cache = lv.feature('cache');

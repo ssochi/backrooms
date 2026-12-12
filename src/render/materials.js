@@ -199,6 +199,10 @@ export class Materials {
         uGrainRep: { value: opts.grainRep || new THREE.Vector2(3, 4) },
         uBack: { value: opts.back || new THREE.Color(0.85, 0.83, 0.77) },
         uLampScale: { value: 1 },
+        // > 0 for a sheet taped to a wall or a door: read the floor-light
+        // probe that far out in front of it, not in the dark inside the wall
+        uProbeOff: { value: opts.probeOff ?? 0 },
+        uLightGain: { value: 1 },
       },
     });
   }
