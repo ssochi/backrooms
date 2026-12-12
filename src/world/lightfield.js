@@ -453,6 +453,22 @@ export class LightField {
     }
   }
 
+  /** a tube sputters for a moment and comes back */
+  sputter(f, dur = 1) {
+    f.spT = dur;
+    this.events.push({ type: 'sputter', f });
+  }
+
+  /** fixtures within r of (x, z) sag to 50-75 % and flutter at 8-15 Hz
+   *  (the tall one's tell); call every frame it applies, it fades after */
+  sag(x, z, r, k = 1, hold = 0.3) {
+    this.nearby(x, z, r, (f, dx, dz, d2) => {
+      const a = k * (1 - 0.4 * Math.sqrt(d2) / r);
+      if (a > (f.sagK || 0)) f.sagK = a;
+      f.sagHold = Math.max(f.sagHold || 0, hold);
+    });
+  }
+
   nearestFixture(x, z, onlyOn = true, r = 5) {
     let best = null, bd = 1e9;
     this.nearby(x, z, r, (f, dx, dz, d2) => {
@@ -496,6 +512,17 @@ export class LightField {
         }
       } else {
         s = f.target;
+      }
+      if (f.spT > 0) {
+        f.spT -= dt;
+        if (s > 0.2) s = Math.random() < 0.45 ? s * (Math.random() < 0.5 ? 1 : 0.55) : 0.04;
+        if (f.spT <= 0) s = f.target;
+      }
+      if (f.sagK > 0) {
+        if (f.sagHold > 0) f.sagHold -= dt;
+        else f.sagK = Math.max(0, f.sagK - dt * 0.9);
+        f.sagPh = (f.sagPh || f.flPhase) + dt * (8 + f.tint * 7) * Math.PI * 2;
+        s *= 1 - Math.min(1, f.sagK) * (0.25 + 0.25 * (0.5 + 0.5 * Math.sin(f.sagPh)));
       }
       if (Math.abs(s - f.s) > 0.004) {
         f.s = s;

@@ -6,6 +6,7 @@
 // only way out is the hole in the floor you walked past.
 import { Chapter1 } from './chapter1.js';
 import { clamp } from '../core/util.js';
+import { Director } from './director.js';
 
 const inRect = (x, z, r) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
 const rectDist = (x, z, r) => Math.hypot(Math.max(r[0] - x, 0, x - r[2]), Math.max(r[1] - z, 0, z - r[3]));
@@ -45,11 +46,21 @@ export class A2Chapter extends Chapter1 {
 
   _wire() {
     const g = this.g;
+    if (this.director) this.director.dispose();
+    // older, dimmer rooms: it is closer here, things happen sooner
+    this.director = new Director(this, {
+      calm: [70, 160],
+      firstCalm: 60,
+      unease: [50, 110],
+      safe: (w) => w === 'stair',
+    });
     if (g.props.doors) {
       g.props.doors.onLatch = (d) => g.audio.play3D('door_metal_close', d.x, d.y + 1.2, d.z, { gain: 1, ref: 2.5 });
     }
     this.hole = this.f('floor_hole');
     this.wroom = this.f('writing_room');
+    const st = this.f('stair');
+    this.stairRect = st ? st.rect : null;
   }
 
   /** the tape state carried on to the next zone */
@@ -80,6 +91,8 @@ export class A2Chapter extends Chapter1 {
     if (this.rattleT > 0) this.rattleT -= dt;
     const F = this.flags;
     const p = g.player;
+    this.where = this.stairRect && inRect(p.x, p.z, this.stairRect) ? 'stair' : this.wroom && inRect(p.x, p.z, this.wroom.rect) ? 'writing' : null;
+    if (this.director) this.director.update(dt);
 
     // the writing room: the hum drains away while you read; then it comes in behind you
     if (this.wroom && inRect(p.x, p.z, this.wroom.rect)) {
@@ -116,8 +129,6 @@ export class A2Chapter extends Chapter1 {
       gentle: this.captures >= 2 ? 0.85 : 0,
       maxChase: 40,
       onChase: () => {
-        g.cam.glitchTarget = 0.25;
-        this.after(0.4, () => (g.cam.glitchTarget = 0));
         g.soundscape.fear = 1;
         g.rig.shake = Math.max(g.rig.shake, 0.45);
       },

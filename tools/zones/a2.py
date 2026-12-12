@@ -155,6 +155,143 @@ def floor_hole(z, rect, y, mat, depth=1.4):
     z.block(x0, z0, x1, z1, PIT, sight=False)
 
 
+def inward(R, room, axis, line):
+    """the normal of wall `line` facing into `room`"""
+    cx, cz = R.centre(room)
+    if axis == 'v':
+        return (-1.0, 0.0) if cx < line else (1.0, 0.0)
+    return (0.0, -1.0) if cz < line else (0.0, 1.0)
+
+
+def wall_point(R, axis, line, t, n, off=None):
+    """a point on the face of wall `line` at t along it"""
+    off = R.T / 2 if off is None else off
+    if axis == 'v':
+        return [line + n[0] * off, t]
+    return [t, line + n[1] * off]
+
+
+def free_run(R, axis, line, t0, t1):
+    return all(R.solid_at(axis, line, t0 + (t1 - t0) * k / 6) for k in range(7))
+
+
+def arrow_by_door(R, room, d, feats, crossed=False):
+    """a scratched arrow on the wall beside door d, in `room`, pointing at it"""
+    axis, line = d['axis'], d['line']
+    n = inward(R, room, axis, line)
+    right = (n[1], -n[0])                    # the viewer's right, facing the wall
+    tdir = right[1] if axis == 'v' else right[0]   # +t is to the viewer's right if > 0
+    sides = []
+    for side in (-1, 1):
+        c = d['lo'] - 0.7 if side < 0 else d['hi'] + 0.7
+        if free_run(R, axis, line, c - 0.42, c + 0.42):
+            sides.append((side, c))
+    if not sides:
+        return
+    side, c = rng.choice(sides)
+    # it points along +t if it sits below the door (side -1)
+    points = 'right' if (side < 0) == (tdir > 0) else 'left'
+    feats.append(('scratch_arrow', dict(pos=wall_point(R, axis, line, c, n), normal=list(n),
+                                        y=BASE + rng.uniform(1.22, 1.55), dir=points,
+                                        crossed=bool(crossed), seed=rng.randrange(1 << 20))))
+
+
+def writing_room(R, wr, hole, feats):
+    """the writing room's walls (marker, a key, a drawn window, days counted)
+    and its few things: a chair facing the far wall, boxes, writing on the
+    floor past the hole"""
+    wx0, wz0, wx1, wz1 = R.rect(wr)
+    door = next(d for d in R.doors if wr in (d['a'], d['b']))
+    # the four walls: (axis, line, t0, t1, normal)
+    walls = {
+        'w': ('v', wx0, wz0, wz1, (1.0, 0.0)),
+        'e': ('v', wx1, wz0, wz1, (-1.0, 0.0)),
+        'n': ('h', wz0, wx0, wx1, (0.0, 1.0)),
+        's': ('h', wz1, wx0, wx1, (0.0, -1.0)),
+    }
+    dside = next(k for k, (ax, ln, *_r) in walls.items() if ax == door['axis'] and abs(ln - door['line']) < 1e-6)
+    far = {'w': 'e', 'e': 'w', 'n': 's', 's': 'n'}[dside]
+    # the side walls, left and right of the far wall as you face it
+    sides = [k for k in walls if k not in (dside, far)]
+    a_side, b_side = sides
+
+    taken = {k: [] for k in walls}
+
+    def clear(side, t, y, w, h, gap=0.08, kind=None):
+        # small writing goes over other small writing; never over the big pieces
+        return all(abs(t - ot) * 2 >= w + ow + gap or abs(y - oy) * 2 >= h + oh + gap
+                   for ot, oy, ow, oh, ok in taken[side] if not (kind == 'scribble' and ok == 'scribble'))
+
+    def put(side, frac, kind, w, h, y, i=0, slide=True):
+        ax, ln, t0, t1, n = walls[side]
+        t = t0 + (t1 - t0) * frac
+        t = min(max(t, t0 + w / 2 + 0.25), t1 - w / 2 - 0.25)
+        if not (free_run(R, ax, ln, t - w / 2, t + w / 2) and clear(side, t, y, w, h, kind=kind)):
+            if not slide:
+                return False
+            # slide along the wall to a free stretch
+            for dt in (0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4):
+                tt = t + dt
+                if t0 + w / 2 + 0.2 <= tt <= t1 - w / 2 - 0.2 and free_run(R, ax, ln, tt - w / 2, tt + w / 2) and clear(side, tt, y, w, h, kind=kind):
+                    t = tt
+                    break
+            else:
+                return False
+        taken[side].append((t, y, w, h, kind))
+        feats.append(('wall_writing', dict(kind=kind, i=i, pos=wall_point(R, ax, ln, t, n), normal=list(n),
+                                           y=BASE + y, w=w, h=h, seed=rng.randrange(1 << 20))))
+        return True
+
+    put(far, 0.5, 'big', 4.4, 1.05, 1.7, 0)
+    put(far, 0.5, 'scrawl', 2.8, 0.78, 0.82, 0)
+    put(far, 0.12, 'window', 1.5, 1.3, 1.42)
+    put(far, 0.88, 'tally', 1.8, 0.85, 1.28)
+    put(a_side, 0.55, 'red', 3.6, 1.55, 1.6, 0)
+    put(a_side, 0.16, 'scratch', 1.8, 0.66, 1.0, 0)
+    put(a_side, 0.86, 'scrawl', 1.9, 0.95, 1.05, 1)
+    put(b_side, 0.42, 'big', 3.8, 0.95, 1.7, 1)
+    put(b_side, 0.84, 'scrawl', 1.1, 1.25, 1.2, 2)
+    put(dside, 0.2, 'scrawl', 2.0, 0.62, 1.5, 3)
+    # and everything else: one layer per wall of smaller writing, all over,
+    # round the big pieces and the door
+    for side in walls:
+        ax, ln, t0, t1, n = walls[side]
+        right = (n[1], -n[0])
+        tdir = right[1] if ax == 'v' else right[0]
+        # holes in wall-local metres: u from the viewer's left, v up from the floor
+        def u_of(t):
+            return (t - t0) if tdir > 0 else (t1 - t)
+        holes = []
+        for (tt, yy, ww, hh, kk) in taken[side]:
+            holes.append([u_of(tt) - ww / 2, yy - hh / 2, u_of(tt) + ww / 2, yy + hh / 2])
+        for d in R.doors:
+            if d['axis'] == ax and abs(d['line'] - ln) < 1e-6 and d['hi'] > t0 and d['lo'] < t1:
+                a, b = sorted((u_of(d['lo']), u_of(d['hi'])))
+                holes.append([a - 0.05, 0.0, b + 0.05, 2.25])
+        mid = (t0 + t1) / 2
+        feats.append(('wall_writing', dict(kind='cover', i=0, pos=wall_point(R, ax, ln, mid, n), normal=list(n),
+                                           y=BASE + 1.42, base=BASE, w=t1 - t0 - 0.24, h=2.3, holes=holes, uoff=0.12,
+                                           seed=rng.randrange(1 << 20))))
+    # the floor past the hole (as you come in), with an arrow back at it
+    dc = ((door['lo'] + door['hi']) / 2, door['line']) if door['axis'] == 'h' else (door['line'], (door['lo'] + door['hi']) / 2)
+    hx, hz = (hole[0] + hole[2]) / 2, (hole[1] + hole[3]) / 2
+    fx, fz = hx - dc[0], hz - dc[1]
+    L = math.hypot(fx, fz) or 1.0
+    fx, fz = fx / L, fz / L
+    reach = 0.5 * (abs(fx) * (hole[2] - hole[0]) + abs(fz) * (hole[3] - hole[1])) + 0.72
+    reach += 0.3
+    feats.append(('wall_writing', dict(kind='floor', i=0, pos=[hx + fx * reach, hz + fz * reach], y=BASE,
+                                       yaw=math.atan2(-fx, -fz), w=1.6, h=1.6, seed=rng.randrange(1 << 20))))
+    # a chair in front of the far wall, facing it; boxes against a side wall
+    ax, ln, t0, t1, n = walls[far]
+    cx, cz = wall_point(R, ax, ln, (t0 + t1) / 2 + rng.uniform(-0.8, 0.8), n, off=1.6)
+    feats.append(('chair', dict(pos=[cx, cz], y=BASE, yaw=math.atan2(-n[0], -n[1]) + rng.uniform(-0.25, 0.25))))
+    ax, ln, t0, t1, n = walls[b_side]
+    for k in range(3):
+        bx, bz = wall_point(R, ax, ln, t0 + 0.9 + k * 0.62 + rng.uniform(-0.05, 0.05), n, off=0.42)
+        feats.append(('box', dict(pos=[bx, bz], y=BASE, yaw=math.atan2(n[0], n[1]) + rng.uniform(-0.2, 0.2))))
+
+
 def lower_rooms(z, feats):
     """the dimmer rooms under Level 0: a vestibule at the stair door, rooms,
     and the writing room at the far end"""
@@ -174,6 +311,18 @@ def lower_rooms(z, feats):
     east = [r for r in rest if R.shared(wr, r) and any(a == 'v' for a, *_ in R.shared(wr, r))]
     first = max(east, key=lambda r: max(c1 - c0 for a, l, c0, c1 in R.shared(wr, r))) if east else rest[0]
     R.door(wr, first, 1.8)
+    # someone's arrows, scratched into the paper, from the stair door to the
+    # writing room (one by each door on the way; a couple of old wrong ones)
+    route = R.path(vest, wr) or []
+    for room, d in route:
+        arrow_by_door(R, room, d, feats)
+    on_route = {r for r, _ in route}
+    wrong = [r for r in rest if r not in on_route]
+    rng.shuffle(wrong)
+    for room in wrong[:6]:
+        ds = [d for d in R.doors if room in (d['a'], d['b'])]
+        if ds:
+            arrow_by_door(R, room, rng.choice(ds), feats, crossed=rng.random() < 0.6)
     # the hole in the writing room's floor, off the line from the door to the
     # far wall: you pass it on the way in
     wx0, wz0, wx1, wz1 = R.rect(wr)
@@ -182,6 +331,7 @@ def lower_rooms(z, feats):
     R.rooms[wr]['holes'] = [hole]
     R.emit()
     floor_hole(z, hole, BASE, 'carpet')
+    writing_room(R, wr, hole, feats)
     R.troffers(rng, on=0.45, flick=0.08, off=0.32, power=50.0, skip=('writing',))
     R.troffers(rng, on=0.75, flick=0.0, off=0.25, power=55.0, rooms=[wr])
     feats.append(('floor_hole', dict(id='writing', rect=list(hole), pos=[hx, hz], y=BASE)))

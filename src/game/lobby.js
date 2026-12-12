@@ -6,6 +6,7 @@
 import { Chapter1 } from './chapter1.js';
 import { TV } from './tv.js';
 import { Beacons } from '../audio/beacons.js';
+import { Director } from './director.js';
 import { wrapDelta, clamp } from '../core/util.js';
 
 const inRect = (x, z, r, S) => {
@@ -82,6 +83,8 @@ export class LobbyChapter extends Chapter1 {
     this.checkpoint = { id: 'start', pos: sp.pos, yaw: sp.yaw - Math.PI, flags: {} };
     if (g.props.doors) g.props.doors.onLatch = (d) => this._latched(d);
     this._setupBeacons();
+    if (this.director) this.director.dispose();
+    this.director = new Director(this, { safe: (w) => w === 'kitchen' || w === 'pocket' || w === 'stair' });
     this.intro();
   }
 
@@ -137,6 +140,7 @@ export class LobbyChapter extends Chapter1 {
       if (this.seq && this.seq.block) return;
     }
     this.beacons.update(dt);
+    if (this.director) this.director.update(dt);
     this._dripsAndBuckets(dt);
     if (this.flags.stairIn && g.devA2) this._below();
     if (this.rattleT > 0) this.rattleT -= dt;
@@ -186,7 +190,12 @@ export class LobbyChapter extends Chapter1 {
       const pp = sg.player;
       const inB = Math.abs(wrapDelta(pp[0], p.x, S)) < 1.6 && wrapDelta(pp[1], p.z, S) > -7 && wrapDelta(pp[1], p.z, S) < 15;
       const lookingSouth = fwdZ > 0.8;
-      if (inB && lookingSouth && this.lineT > 6) this._sightingStart(sg);
+      if (inB && lookingSouth && this.lineT > 6) {
+        // the hum drains for a moment first
+        F.sighting = true;
+        if (this.director) this.director.prelude(1.3 + Math.random() * 0.9, () => this._sightingStart(sg));
+        else this._sightingStart(sg);
+      }
     }
     if (this.sight) this._sighting(dt);
 
@@ -487,8 +496,6 @@ export class LobbyChapter extends Chapter1 {
       gentle: this.captures >= 3 ? 0.8 : this.captures >= 2 ? 0.88 : 0,
       maxChase: 55,
       onChase: () => {
-        g.cam.glitchTarget = 0.25;
-        this.after(0.4, () => (g.cam.glitchTarget = 0));
         g.soundscape.fear = 1;
         g.rig.shake = Math.max(g.rig.shake, 0.4);
       },
@@ -664,8 +671,21 @@ export class LobbyChapter extends Chapter1 {
     if (this.pendingBottom) ch.interact({ door: 'stair_bottom', side: 1 });
   }
 
+  /** lost for a long while (Director): the guide you need now gets easier
+   *  to hear; after much longer, two words */
+  onLost(stage) {
+    const g = this.g, F = this.flags;
+    for (const b of this.beacons.list) b.boost = 1;
+    if (!stage) return;
+    const id = !F.campFound || !F.cut ? 'radio' : F.blackout ? 'phone' : 'tv';
+    const b = this.beacons.get(id);
+    if (b) b.boost = 1.5;
+    if (stage === 2) g.ui.hint(g.ui.s.hintListen, 6);
+  }
+
   /** the tape went on below: this zone's sounds and screens stop */
   leave() {
+    if (this.director) this.director.dispose();
     this.beacons.stop(0.6);
     this.beacons.list = [];
     this.drips = [];

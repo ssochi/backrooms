@@ -56,8 +56,10 @@ export class Beacons {
       const dx = lv.wrap ? wrapDelta(L.x, b.pos[0], S) : b.pos[0] - L.x;
       const dz = lv.wrap ? wrapDelta(L.z, b.pos[2], S) : b.pos[2] - L.z;
       const d = Math.hypot(dx, dz);
-      const want = b.on ? b.gain * (b.pattern ? b.pattern(this.t) : 1) : 0;
-      if (d > b.range) {
+      const boost = b.boost || 1;
+      const range = b.range * (boost > 1 ? 1.35 : 1);
+      const want = b.on ? b.gain * boost * (b.pattern ? b.pattern(this.t) : 1) : 0;
+      if (d > range) {
         b.h.set(0, 0.5);
         return;
       }
@@ -69,7 +71,7 @@ export class Beacons {
       }
       b.h.move(L.x + b.vx, b.pos[1], L.z + b.vz);
       // fade out over the last fifth of the range
-      const edge = Math.min(1, (b.range - d) / (b.range * 0.2));
+      const edge = Math.min(1, (range - d) / (range * 0.2));
       b.h.set(want * edge, 0.25);
     });
   }

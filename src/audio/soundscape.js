@@ -14,6 +14,8 @@ export const LEVEL0_SOUNDS = [
   // guidance: things that keep making their sound (docs/DESIGN_V2.md §6)
   'camp_radio', 'tv_programme', 'fridge_hum', 'phone_ring', 'phone_pickup', 'vcr_play', 'crt_on', 'crt_whine',
   'drip_single', 'bucket_kick',
+  // the building's own small noises (the director's ambience, docs/DESIGN_V2.md §5.6)
+  'pipe_knock', 'duct_pop', 'tile_shift', 'chair_scrape', 'door_far', 'relay_click', 'wall_knock', 'thud_far',
 ];
 
 export class Soundscape {
@@ -25,6 +27,9 @@ export class Soundscape {
     this.randT = 25 + Math.random() * 20;
     this.fear = 0;
     this.silence = 0; // 0..1 forces the world quiet (scripted)
+    this.duck = 0; // 0..1 the hum ducks (the tall one is near, or a look-alike dip)
+    this.duckS = 0;
+    this.directed = false; // a Director owns fear and the distant noises
     this.started = false;
     this.setLevel(level);
   }
@@ -86,7 +91,8 @@ export class Soundscape {
     const lv = this.level;
     const S = lv.size;
     const lit = lights.litness(player.x, player.z);
-    const quiet = 1 - this.silence;
+    this.duckS += (this.duck - this.duckS) * (1 - Math.exp(-dt * (this.duck > this.duckS ? 6 : 1.5)));
+    const quiet = (1 - this.silence) * (1 - this.duckS);
     // hum bed: proportional to working fixtures around the listener
     const bed = clamp(lit / 1.8, 0, 1) * quiet;
     const ba = a.getLoop('bed_a'), bb = a.getLoop('bed_b');
@@ -137,10 +143,10 @@ export class Soundscape {
     const calm = a.getLoop('calm');
     if (calm) calm.set((1 - tired) * (0.05 + this.fear * 0.35), 1.2);
     // (no heartbeat: the camera's mic hears breathing, not a pulse)
-    this.fear = Math.max(0, this.fear - dt * 0.05);
-    // rare distant noises (never during scripted silence)
+    if (!this.directed) this.fear = Math.max(0, this.fear - dt * 0.05);
+    // rare distant noises (never during scripted silence; a Director does its own)
     this.randT -= dt;
-    if (this.randT <= 0) {
+    if (this.randT <= 0 && !this.directed) {
       this.randT = 35 + Math.random() * 50;
       if (this.silence < 0.5) {
         const ang = Math.random() * Math.PI * 2;

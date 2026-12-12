@@ -499,6 +499,8 @@ export class Camcorder {
     this.glitchTarget = 0;
     this.tracking = 0;
     this.trackingTarget = 0;
+    this.interference = 0; // 0..1 near-field interference (the tall one close by)
+    this.interS = 0;
     this.blurVec = new THREE.Vector2();
     this.resetExposure = true;
   }
@@ -573,6 +575,9 @@ export class Camcorder {
     mc.uBlur.value.copy(this.blurVec);
     mc.uWB.value.copy(this.wb);
     mc.uFrame.value = this.frame % 4096;
+    this.interS += (this.interference - this.interS) * (1 - Math.exp(-dt * 4));
+    const itf = this.interS;
+    mc.uNoise.value = 1.0 + itf * 1.6;
     this.pass(this.mCamera, this.cam);
     // VHS
     this.glitch += (this.glitchTarget - this.glitch) * (1 - Math.exp(-dt * 12));
@@ -584,7 +589,9 @@ export class Camcorder {
     mv.uFrame.value = this.frame % 4096;
     mv.uTime.value = this.time;
     mv.uGlitch.value = this.glitch;
-    mv.uTracking.value = Math.min(1, this.tracking + this.glitch * 0.6);
+    mv.uTracking.value = Math.min(1, this.tracking + this.glitch * 0.6 + Math.max(0, itf - 0.5) * 0.3);
+    mv.uDropRate.value = 0.0007 * (1 + itf * 4);
+    mv.uLumaNoise.value = 0.022 * (1 + itf * 0.8);
     this.pass(this.mVHS, this.vhs);
     this.present(viewport, target);
   }

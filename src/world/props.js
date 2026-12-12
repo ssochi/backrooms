@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { rng, wrapDelta } from '../core/util.js';
 import { NoteSheet, loadPaperDetail } from '../game/notes.js';
 import { buildLobbyProps, LOBBY_MODELS } from './lobbyprops.js';
+import { buildA2Props } from './a2props.js';
 import { FireDoors } from './doors.js';
 
 const PROP_FILES = {
@@ -128,6 +129,7 @@ export class Props {
     this.notes = {}; // id -> NoteSheet
     // the rebuilt Level 0 has its own notes and set dressing
     this.lobby = !!(level && level.id === 'lobby');
+    this.a2 = !!(level && level.id === 'a2');
     this.noteIds = this.lobby ? { camp: 'lobby_camp', cut: 'lobby_cut' } : { camp: 'camp_note', cut: 'cut_note' };
     this.ready = Promise.resolve();
   }
@@ -177,7 +179,9 @@ export class Props {
   writeNotes(lang, strings) {
     const notes = strings[lang].notes;
     if (this.writeWallMap && strings[lang].wallMap) this.writeWallMap(strings[lang].wallMap);
-    return Promise.all(Object.values(this.notes).map((n) => n.write(lang, notes[n.id] ? notes[n.id].hand : '')));
+    const jobs = Object.values(this.notes).map((n) => n.write(lang, notes[n.id] ? notes[n.id].hand : ''));
+    if (this.writeWallWriting) jobs.push(this.writeWallWriting(strings[lang].wallWriting, lang));
+    return Promise.all(jobs);
   }
 
   /** clone a prop model (or a fallback box) with probe-lit materials */
@@ -346,24 +350,25 @@ export class Props {
     this._fixtures();
 
     // --- decor -----------------------------------------------------------------------
-    for (const f of lv.features('chair')) this.add(this.make('chair', [0.45, 0.85, 0.5, 0x6a4020]), f.pos[0], f.pos[1], 0, f.yaw);
+    // (f.y: the floor they stand on, for zones with floors below 0)
+    for (const f of lv.features('chair')) this.add(this.make('chair', [0.45, 0.85, 0.5, 0x6a4020]), f.pos[0], f.pos[1], f.y ?? 0, f.yaw);
     for (const f of lv.features('chair_fallen')) {
       const c = this.make('chair', [0.45, 0.85, 0.5, 0x6a4020]);
-      const it = this.add(c, f.pos[0], f.pos[1], 0, f.yaw);
+      const it = this.add(c, f.pos[0], f.pos[1], f.y ?? 0, f.yaw);
       c.rotation.order = 'YXZ';
       c.rotation.x = -Math.PI / 2 + 0.06;
-      c.position.y = 0.02;
-      it.y = 0.02;
+      c.position.y = (f.y ?? 0) + 0.02;
+      it.y = c.position.y;
       it.yawFixed = true;
       c.rotation.y = f.yaw;
       // lift so it rests on its back
       c.translateZ(0);
     }
-    for (const f of lv.features('box')) this.add(this.make('box', [0.5, 0.35, 0.4, 0x8a6a40]), f.pos[0], f.pos[1], 0, f.yaw);
-    this._instanced('vent', lv.features('vent').map((f) => ({ x: f.pos[0], z: f.pos[1], y: lv.wallH, yaw: 0 })));
+    for (const f of lv.features('box')) this.add(this.make('box', [0.5, 0.35, 0.4, 0x8a6a40]), f.pos[0], f.pos[1], f.y ?? 0, f.yaw);
+    this._instanced('vent', lv.features('vent').map((f) => ({ x: f.pos[0], z: f.pos[1], y: (f.y ?? 0) + lv.wallH, yaw: 0 })));
     this._instanced(
       'outlet',
-      lv.features('outlet').map((f) => ({ x: f.pos[0], z: f.pos[1], y: 0.3, yaw: faceYaw(f.normal[0], f.normal[1]) }))
+      lv.features('outlet').map((f) => ({ x: f.pos[0], z: f.pos[1], y: (f.y ?? 0) + 0.3, yaw: faceYaw(f.normal[0], f.normal[1]) }))
     );
 
     // --- the rebuilt Level 0 ---------------------------------------------------------
@@ -385,6 +390,7 @@ export class Props {
       }
       this.ready = buildLobbyProps(this);
     }
+    if (this.a2) this.ready = buildA2Props(this);
   }
 
   _instanced(kind, list) {

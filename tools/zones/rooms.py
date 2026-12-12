@@ -42,6 +42,7 @@ class Rooms:
         self.hstate = np.zeros((h + 1, w * sub), np.uint8)   # line j (z = oz + j*HC), step s along x
         self.vstate = np.zeros((w + 1, h * sub), np.uint8)   # line i (x = ox + i*HC), step s along z
         self.lintels = []
+        self.doors = []          # {a, b, axis, line, lo, hi} in metres (along the wall)
         self.built = False
 
     # ------------------------------------------------------------------ rooms
@@ -140,8 +141,53 @@ class Rooms:
         a = round((mid - width / 2) / self.STEP) * self.STEP
         b = a + round(width / self.STEP) * self.STEP
         if axis == 'h':
+            self.doors.append({'a': ra, 'b': rb, 'axis': 'h', 'line': self.oz + line * self.HC,
+                               'lo': self.ox + a, 'hi': self.ox + b})
             return self.opening('h', self.oz + line * self.HC, self.ox + a, self.ox + b, head)
+        self.doors.append({'a': ra, 'b': rb, 'axis': 'v', 'line': self.ox + line * self.HC,
+                           'lo': self.oz + a, 'hi': self.oz + b})
         return self.opening('v', self.ox + line * self.HC, self.oz + a, self.oz + b, head)
+
+    def path(self, ra, rb):
+        """rooms and doors from room ra to room rb (fewest doors): [(room, door_out), ...]"""
+        from collections import deque
+        adj = {}
+        for d in self.doors:
+            adj.setdefault(d['a'], []).append((d['b'], d))
+            adj.setdefault(d['b'], []).append((d['a'], d))
+        prev = {ra: None}
+        q = deque([ra])
+        while q:
+            r = q.popleft()
+            if r == rb:
+                break
+            for n, d in adj.get(r, []):
+                if n not in prev:
+                    prev[n] = (r, d)
+                    q.append(n)
+        if rb not in prev:
+            return None
+        out = []
+        r = rb
+        while prev[r] is not None:
+            pr, d = prev[r]
+            out.append((pr, d))
+            r = pr
+        return out[::-1]
+
+    def solid_at(self, axis, line_m, t_m):
+        """is the wall on lattice line `line_m` solid (full height) at t_m along it"""
+        if axis == 'h':
+            line = int(round((line_m - self.oz) / self.HC))
+            s = int((t_m - self.ox) / self.STEP)
+            st = self.hstate
+        else:
+            line = int(round((line_m - self.ox) / self.HC))
+            s = int((t_m - self.oz) / self.STEP)
+            st = self.vstate
+        if not (0 <= line < st.shape[0] and 0 <= s < st.shape[1]):
+            return False
+        return st[line, s] == FULL
 
     # ------------------------------------------------------------------ emit
     def mat(self, rid, what):
