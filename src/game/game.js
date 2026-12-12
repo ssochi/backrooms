@@ -19,6 +19,7 @@ import { StoreChapter } from './store.js';
 import { GalleryChapter } from './gallery.js';
 import { HouseChapter } from './house.js';
 import { PitsChapter } from './pits.js';
+import { CopyChapter } from './copy.js';
 import { UI } from './ui.js';
 import { NoteReader } from './notes.js';
 import { STRINGS } from './strings.js';
@@ -128,7 +129,7 @@ export class Game {
     // the stair at the end of Level 0 goes on down to A2 (?noa2: the tape
     // ends at its door, as it did before A2 was built)
     this.devA2 = !q.has('noa2');
-    this.story = ['l0_v1', 'lobby', 'a2', 'store', 'gallery', 'house', 'pits'].includes(zoneId);
+    this.story = ['l0_v1', 'lobby', 'a2', 'store', 'gallery', 'house', 'pits', 'copy'].includes(zoneId);
     this.lobby = zoneId === 'lobby';
     this.level = new Zone(zoneId);
     await this.level.load(a, this.mats);
@@ -325,6 +326,7 @@ export class Game {
     if (id === 'gallery') return new GalleryChapter(this);
     if (id === 'house') return new HouseChapter(this);
     if (id === 'pits') return new PitsChapter(this);
+    if (id === 'copy') return new CopyChapter(this);
     if (this.story) return new Chapter1(this);
     return new Sandbox(this);
   }

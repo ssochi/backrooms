@@ -506,12 +506,105 @@ def tex_wall_stretch():
     save('l0_wall_stretch_normal', normal_from_height(lum * 4.0 + h * 2.0, 1.6))
 
 
+def tex_duct():
+    """the inside of a galvanised rectangular duct (A5): spangled zinc in
+    big crystals, a transverse seam with a flange every 1.2 m (one per
+    repeat), lengthwise lock-seam lines, dust lying in the bottom, a few
+    rust tears from the seam (kit tile 1.2 m; u along the duct)"""
+    px = N / 1.2
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float64)
+    # spangle: patches of slightly different grey (crystals 2-6 cm), each
+    # with its own faint sheen direction
+    r = np.random.default_rng(601)
+    n = 260
+    cx, cy = r.uniform(0, N, n), r.uniform(0, N, n)
+    tone = r.normal(0, 1, n)
+    best = np.full((N, N), 1e9)
+    lab = np.zeros((N, N), int)
+    for k in range(n):
+        for ox in (-N, 0, N):
+            for oy in (-N, 0, N):
+                d = (xx - cx[k] - ox) ** 2 + (yy - cy[k] - oy) ** 2
+                m = d < best
+                best[m] = d[m]
+                lab[m] = k
+    spang = tone[lab]
+    grain = fbm([1.0, 2.5], [0.6, 0.4], 602)
+    img = colour((150, 154, 154)) * (1 + 0.05 * spang[..., None] + 0.02 * grain[..., None])
+    # the transverse seam + flange at u = 0 (a dark line with a raised lip)
+    sx = np.minimum(xx, N - xx)
+    seam = np.exp(-((sx - 0.004 * px) / (0.0025 * px)) ** 2)
+    lip = np.exp(-((sx - 0.012 * px) / (0.006 * px)) ** 2)
+    img = img * (1 - 0.45 * seam[..., None]) + colour((175, 178, 176)) * 0.12 * lip[..., None]
+    # lengthwise lock seams at v = 0.3 and 0.9 of the repeat
+    for v in (0.3, 0.9):
+        d = np.abs(((yy / N - v + 0.5) % 1.0) - 0.5) * N
+        ls = np.exp(-(d / (0.002 * px)) ** 2)
+        img = img * (1 - 0.3 * ls[..., None])
+    # dust and grime, heavier towards v = 0.5 (the bottom of the duct on the
+    # floor quad; on walls and ceiling it reads as general grime)
+    dust = np.clip(fbm([20, 70, 200], [0.3, 0.4, 0.3], 603) * 0.6 + 0.35, 0, 1)
+    img = img * (1 - 0.28 * dust[..., None]) + colour((120, 110, 92)) * 0.18 * dust[..., None]
+    # rust tears running from the seam
+    rust = np.zeros((N, N))
+    for k in range(5):
+        y0 = r.uniform(0, N)
+        w = r.uniform(0.004, 0.01) * px
+        L = r.uniform(0.05, 0.18) * px
+        dy = np.abs(((yy - y0 + N / 2) % N) - N / 2)
+        rust += np.exp(-(dy / w) ** 2) * np.clip(1 - (sx - 0.01 * px) / L, 0, 1) * (sx > 0.006 * px)
+    rust = np.clip(rust, 0, 1)
+    img = img * (1 - 0.5 * rust[..., None]) + colour((120, 62, 30)) * 0.5 * rust[..., None]
+    save('duct_albedo', srgb(img))
+    h = -seam * 1.2 + lip * 0.6 + 0.05 * spang + 0.1 * grain
+    save('duct_normal', normal_from_height(h, 2.0))
+
+
+def tex_brick():
+    """common red-brown brick in stretcher bond with grey mortar, laid
+    rough and never cleaned: smears of mortar, some chipped arrises
+    (kit tile 0.9 m = 4 bricks x 12 courses)"""
+    px = N / 0.9
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float64)
+    ch = 0.075 * px                 # course height (65 mm brick + 10 mm joint)
+    bl = 0.225 * px                 # brick + joint length
+    row = (yy // ch).astype(int)
+    off = (row % 2) * bl / 2
+    bx = ((xx + off) // bl).astype(int)
+    lx = (xx + off) % bl
+    ly = yy % ch
+    jw = 0.01 * px
+    jx = np.minimum(lx, bl - lx)
+    jy = np.minimum(ly, ch - ly)
+    wob = pnoise(3, 701) * 0.0015 * px
+    joint = np.clip(1 - (np.minimum(jx, jy) + wob - jw / 2) / (0.002 * px), 0, 1)
+    r = np.random.default_rng(702)
+    ids = (row * 53 + bx * 17) % 997
+    tone = r.normal(0, 1, 997)[ids]
+    hue = r.normal(0, 1, 997)[(ids * 7) % 997]
+    base = colour((122, 66, 50)) * (1 + 0.12 * tone[..., None])
+    base = base + colour((30, 10, -4)) * 0.25 * hue[..., None]
+    pit = (pnoise(0.8, 703) > 1.5).astype(np.float64)
+    sand = fbm([1.2, 4, 14], [0.4, 0.35, 0.25], 704)
+    img = base * (1 + 0.06 * sand[..., None]) * (1 - 0.25 * pit[..., None])
+    # mortar, smeared onto the bricks in places
+    smear = np.clip(fbm([12, 40], [0.6, 0.4], 705) * 0.7 - 0.25, 0, 1) * np.clip(1 - np.minimum(jx, jy) / (0.03 * px), 0, 1)
+    mortar = colour((150, 146, 136)) * (1 + 0.05 * sand[..., None])
+    m = np.clip(joint + smear * 0.7, 0, 1)
+    img = img * (1 - m[..., None]) + mortar * m[..., None]
+    grime = np.clip(fbm([60, 200], [0.5, 0.5], 706) * 0.5 + 0.3, 0, 1)
+    img = img * (1 - 0.15 * grime[..., None])
+    save('brick_albedo', srgb(img))
+    h = -joint * 1.0 + 0.1 * sand - 0.4 * pit
+    save('brick_normal', normal_from_height(h, 3.0))
+
+
 ALL = {
     'carpet_tile': tex_carpet_tile, 'asphalt': tex_asphalt,
     'wall_stripe': tex_wall_stripe, 'white_wall': tex_white_wall, 'lino': tex_lino, 'vct': tex_vct,
     'wood': tex_wood, 'laminate': tex_laminate, 'counter': tex_counter, 'cmu': tex_cmu,
     'carpet_store': tex_carpet_store, 'oak_floor': tex_oak_floor, 'panel': tex_panel, 'paver': tex_paver,
-    'pool_tile': tex_pool_tile, 'wall_stretch': tex_wall_stretch,
+    'pool_tile': tex_pool_tile, 'wall_stretch': tex_wall_stretch, 'duct': tex_duct, 'brick': tex_brick,
 }
 
 if __name__ == '__main__':

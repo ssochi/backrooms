@@ -709,7 +709,19 @@ class Zone:
         }
         if extra:
             runtime.update(extra)
-        with open(os.path.join(pub_dir, 'zone.json'), 'w') as f:
+        # keep the lightmap section of the last encode: the chunk models and
+        # their lightmaps both come from the last bake and still go together
+        # (re-bake and re-encode after changing geometry)
+        zpath = os.path.join(pub_dir, 'zone.json')
+        if 'lm' not in runtime and os.path.exists(zpath):
+            try:
+                old_lm = json.load(open(zpath)).get('lm')
+            except (OSError, ValueError):
+                old_lm = None
+            if old_lm and all(os.path.exists(os.path.join(pub_dir, c['file'])) for c in old_lm.get('chunks', {}).values()):
+                runtime['lm'] = old_lm
+                print(f'[zonekit] {self.name}: kept the lightmaps of the last encode')
+        with open(zpath, 'w') as f:
             json.dump(runtime, f, separators=(',', ':'))
         rasters = {
             'w': self.nx, 'h': self.nz, 'px': self.px, 'enc': 'deflate-b64',

@@ -71,6 +71,9 @@ export const KITS = {
   ceiling_office: { variant: 'ceiling', albedo: 'textures/l0_ceiling_albedo.jpg', grid: true, tint: [1.02, 1.04, 1.06] },
   asphalt: { variant: 'generic', albedo: 'textures/asphalt_albedo.jpg', normal: 'textures/asphalt_normal.jpg', tile: 4.8, grime: 0.3 },
   sky_red: { variant: 'generic', tint: [0, 0, 0], emit: [0.24, 0.022, 0.015] },
+  // the copy (A5): the inside of a galvanised duct, common brick
+  duct: { variant: 'generic', albedo: 'textures/duct_albedo.jpg', normal: 'textures/duct_normal.jpg', tile: 1.2, grime: 0.3 },
+  brick: { variant: 'generic', albedo: 'textures/brick_albedo.jpg', normal: 'textures/brick_normal.jpg', tile: 0.9, grime: 0.4 },
   // the room that went wrong: the same paper, pulled sideways (2.4 m repeat)
   wall_stretch: {
     variant: 'wall', albedo: 'textures/l0_wall_stretch_albedo.jpg', normal: 'textures/l0_wall_stretch_normal.jpg', tile: 2.4,

@@ -259,7 +259,20 @@ export class AudioEngine {
     pan.refDistance = opts.ref ?? 1.5;
     pan.rolloffFactor = opts.rolloff ?? 1.15;
     pan.maxDistance = 200;
-    gain.connect(occ).connect(occG).connect(pan).connect(this.input);
+    // (a voice through a small speaker: a radio, a phone's earpiece)
+    let head = gain;
+    if (opts.radio) {
+      const hp = c.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 520;
+      hp.Q.value = 0.9;
+      const lp = c.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 2700;
+      lp.Q.value = 1.2;
+      head = gain.connect(hp).connect(lp);
+    }
+    head.connect(occ).connect(occG).connect(pan).connect(this.input);
     const v = { x, y, z, in: gain, gain, occ, occG, pan, out: pan, occK: 0, muffle: opts.muffle || 0 };
     this.voices.add(v);
     return v;

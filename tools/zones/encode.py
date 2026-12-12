@@ -67,6 +67,60 @@ def push_pull(a, mask):
     return np.where(mask[..., None], a, filled)
 
 
+def glb_coverage(path, S, margin):
+    """texels of a chunk's lightmap atlas that belong to a face: every face is
+    its own rectangle island, so the union of its triangles' TEXCOORD_1 bounds,
+    grown by the bake's margin. (A face the bake left pitch black is still a
+    face: it must stay black, not be filled from its neighbours.)
+    Rows count from the bottom (v = 0), as the bakes do. None if unreadable."""
+    import struct
+    try:
+        b = open(path, 'rb').read()
+        n = struct.unpack('<I', b[12:16])[0]
+        js = json.loads(b[20:20 + n])
+        o = 20 + n
+        bl = struct.unpack('<I', b[o:o + 4])[0]
+        bin_ = b[o + 8:o + 8 + bl]
+    except (OSError, ValueError, struct.error):
+        return None
+
+    def acc(i):
+        a = js['accessors'][i]
+        bv = js['bufferViews'][a['bufferView']]
+        k = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
+        dt = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8}[a['componentType']]
+        off = bv.get('byteOffset', 0) + a.get('byteOffset', 0)
+        stride = bv.get('byteStride', 0)
+        item = np.dtype(dt).itemsize * k
+        if stride and stride != item:
+            raw = np.frombuffer(bin_, dtype=np.uint8, count=stride * (a['count'] - 1) + item, offset=off)
+            rows = np.stack([raw[i * stride:i * stride + item] for i in range(a['count'])])
+            return rows.view(dt).reshape(a['count'], k)
+        arr = np.frombuffer(bin_, dtype=dt, count=a['count'] * k, offset=off)
+        return arr.reshape(a['count'], k) if k > 1 else arr
+
+    cov = np.zeros((S, S), bool)
+    any_uv = False
+    for m in js.get('meshes', []):
+        for pr in m.get('primitives', []):
+            at = pr.get('attributes', {})
+            if 'TEXCOORD_1' not in at:
+                continue
+            uv = acc(at['TEXCOORD_1']).astype(np.float64)
+            idx = acc(pr['indices']).reshape(-1, 3) if 'indices' in pr else np.arange(len(uv)).reshape(-1, 3)
+            t = uv[idx]                               # tris x 3 x 2 (glTF v runs down)
+            u = t[..., 0] * S
+            v = (1.0 - t[..., 1]) * S                 # back to Blender's v (up)
+            c0 = np.clip(np.floor(u.min(1)) - margin, 0, S).astype(int)
+            c1 = np.clip(np.ceil(u.max(1)) + margin, 0, S).astype(int)
+            r0 = np.clip(np.floor(v.min(1)) - margin, 0, S).astype(int)
+            r1 = np.clip(np.ceil(v.max(1)) + margin, 0, S).astype(int)
+            for a0, a1, b0, b1 in zip(r0, r1, c0, c1):
+                cov[a0:a1, b0:b1] = True
+            any_uv = True
+    return cov if any_uv else None
+
+
 def main():
     zone = sys.argv[1]
     q = int(arg('--quality', 90))
@@ -104,6 +158,12 @@ def main():
         a = np.load(p).astype(np.float32)   # row 0 = bottom (Blender)
         S = a.shape[0]
         mask = a.max(axis=2) > 0
+        cov = glb_coverage(os.path.join(pub, 'chunks', name + '.glb'), S, 4)
+        if cov is not None:
+            dark = int((cov & ~mask).sum())
+            if dark:
+                print(f'[encode] {zone} {name}: {dark} texels of faces left dark by the bake stay dark')
+            mask = cov | mask
         filled = push_pull(a, mask)
         img = Image.fromarray(enc(filled[::-1]))   # file top row = v 1
         out = os.path.join(pub, 'lm', name + '.webp')

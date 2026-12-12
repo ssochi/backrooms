@@ -33,6 +33,10 @@ const ACOUSTICS = {
     def: ['ir_room', 0.08], crawl: [null, 0], yellow: ['ir_office', 0.05], household: ['ir_room', 0.14],
     upper: ['ir_room', 0.1], nest: ['ir_room', 0.08], pool: ['ir_pool', 0.42], passage: ['ir_hall', 0.22],
   },
+  copy: {
+    def: ['ir_room', 0.06], duct: ['ir_cellar', 0.22], signs: ['ir_room', 0.08], copy: ['ir_hall', 0.18],
+    back: ['ir_cellar', 0.14], stair: ['ir_stair', 0.36], epilogue: ['ir_room', 0.05],
+  },
   // (the street has its own 'acoustic' feature)
   pits: {
     def: ['ir_office', 0.06], vestibule: ['ir_room', 0.06], hall: ['ir_hall', 0.16], pit_room: ['ir_hall', 0.2],
@@ -55,6 +59,10 @@ export const ZONE_SOUNDS = {
   pits: [
     'office_phone', 'plank_creak', 'plank_break', 'chute_slide', 'rope_creak', 'street_loop', 'drip_loop',
     'cassette_button', 'step_wood_walk', 'step_wood_run', 'marta_breath', 'door_slam', 'light_pull',
+  ],
+  copy: [
+    'advert_music', 'radio_static', 'radio_tune', 'marta_call', 'marta_line', 'marta_breath', 'crt_whine',
+    'step_metal_stair', 'chair_scrape', 'bucket_kick',
   ],
 };
 

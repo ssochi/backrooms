@@ -656,6 +656,8 @@ export class PitsChapter extends Chapter1 {
       this.seq = null;
       this.flags.hauled = true;
       this.markHere('far_landing');
+      // the copy loads while you are in the room that went wrong
+      g.world.prefetch('copy').catch(() => {});
       const gd = g.props.interactables.find((i) => i.id === 'green_door');
       if (gd) gd.disabled = false;
       // nobody at the top: the rope lies slack over the edge
@@ -684,10 +686,24 @@ export class PitsChapter extends Chapter1 {
     p.x += (vf.x - 0.2 - p.x) * Math.min(1, dt * 1.5 * k);
     p.z += (vf.pos[1] - p.z) * Math.min(1, dt * 1.5 * k);
     g.cam.mCamera.uniforms.uFade.value = smoothstep(1.4, 3.2, s.t);
-    if (s.t > 3.6 && !s.done) {
-      s.done = 1;
-      g.ending();
+    if (s.t < 3.6 || s.done) return;
+    // into the duct: the copy (tools/zones/copy.py) is swapped in in the dark
+    const nx = g.world.next;
+    const ready = nx && nx.id === 'copy' && nx.done;
+    if (!nx || nx.id !== 'copy') g.world.prefetch('copy').catch(() => {});
+    if (!ready && !(nx && nx.error) && s.t < 90) return;
+    s.done = 1;
+    if (ready && g.world.swap('pits_copy')) {
+      this.dispose();
+      this.timers.length = 0;
+      const ch = g._makeChapter();
+      ch.enter('pits_copy', this);
+      g.chapter = ch;
+      g.entity.onCapture = () => g.chapter.capture();
+      return;
     }
+    // (it did not load: the tape ends here)
+    g.ending();
   }
 
   // ---------------------------------------------------------------- caught
@@ -701,6 +717,7 @@ export class PitsChapter extends Chapter1 {
     this._stopRing();
     (g.props.phones || []).forEach((ph) => (ph.ring = 0));
     if (F.lured && !F.hauled) this.after(3.0, () => this._hunt());
+    if (F.hauled) g.world.prefetch('copy').catch(() => {});
   }
 
   // ---------------------------------------------------------------- interaction

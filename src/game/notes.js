@@ -25,6 +25,8 @@ export const NOTE_SPECS = {
   marta_house: { paper: 'flyleaf', hand: 'm', seed: 97, crease: 0.55 },
   // the pits (the offices)
   marta_t4: { paper: 'office', hand: 'm', seed: 113, crease: 0.4 },
+  // the copy
+  marta_last: { paper: 'notebook', hand: 'm', seed: 127, crease: 0.5 },
 };
 
 let detailP = null;

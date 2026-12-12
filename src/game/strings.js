@@ -68,6 +68,9 @@ export const STRINGS = {
     crawl: 'CRAWL IN',
     unlatch: 'OPEN',
     study: 'LOOK',
+    push: 'PUSH',
+    listen: 'LISTEN',
+    answer: 'ANSWER',
     close: 'E / ESC  close',
     readHint: 'E  put it down      MOUSE  move it      RIGHT MOUSE  closer      Q  text',
     transcriptClose: 'Q  hide text',
@@ -312,6 +315,29 @@ the phones ring for you. let them
 my last tape's in here. it's for you. I'm going to try the rope again
 — M.`,
       },
+      marta_last: {
+        head: 'a page torn out of a spiral notebook, under the radio on the sheeted table, ballpoint',
+        hand: `D
+
+this is the store. it isn't. it doesn't know what the store looked like with the lights on. look at the sofas
+
+the radio picks me up sometimes. if you hear me on it, that's me. if you hear me anywhere else **it isn't**
+
+it comes when the TV goes off. ~~the~~ there's a crack in the back wall next to the staff door. the door doesn't open, don't waste time on it. a phone rings back there. go to the phone
+
+there's a fire door. I opened it once and went down and came back up. I don't know why I came back up
+>>M.`,
+        body: `D
+
+this is the store. it isn't. it doesn't know what the store looked like with the lights on. look at the sofas
+
+the radio picks me up sometimes. if you hear me on it, that's me. if you hear me anywhere else it isn't
+
+it comes when the TV goes off. there's a crack in the back wall next to the staff door. the door doesn't open, don't waste time on it. a phone rings back there. go to the phone
+
+there's a fire door. I opened it once and went down and came back up. I don't know why I came back up
+— M.`,
+      },
     },
     endCard: `This tape was recovered in March 1997 from the sub-basement stairwell of a vacant office building, 40 km from where its owner was last seen.
 
@@ -386,6 +412,9 @@ The owner of the camera has not been found.`,
     crawl: '钻进去',
     unlatch: '打开',
     study: '看看',
+    push: '推开',
+    listen: '听',
+    answer: '接电话',
     close: 'E / ESC  关闭',
     readHint: 'E  放下      鼠标  移动纸张      右键  拿近      Q  文字',
     transcriptClose: 'Q  收起文字',
@@ -628,6 +657,29 @@ __别把它弄醒__
 电话是冲你响的。随它响去
 
 我最后一盘带子在里面，给你的。我再去试试那根绳子
+—— M.`,
+      },
+      marta_last: {
+        head: '一页从线圈本上撕下来的纸，压在盖着布的桌子上那台收音机底下，圆珠笔写的',
+        hand: `阿丹
+
+这里是那家店。又不是。它不知道开着灯的时候这家店是什么样子。你看那些沙发
+
+收音机有时候能收到我。你要是在收音机里听到我，那是我。在别的地方听到我，**那不是我**
+
+电视一关它就来。~~后~~后墙上员工门旁边有条缝。那扇门打不开，别在门上浪费时间。后面有个电话在响。往电话那边走
+
+那边有扇防火门。我开过一次，下去了，又上来了。我也不知道我为什么又上来
+>>M.`,
+        body: `阿丹
+
+这里是那家店。又不是。它不知道开着灯的时候这家店是什么样子。你看那些沙发
+
+收音机有时候能收到我。你要是在收音机里听到我，那是我。在别的地方听到我，那不是我
+
+电视一关它就来。后墙上员工门旁边有条缝。那扇门打不开，别在门上浪费时间。后面有个电话在响。往电话那边走
+
+那边有扇防火门。我开过一次，下去了，又上来了。我也不知道我为什么又上来
 —— M.`,
       },
     },

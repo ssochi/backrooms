@@ -10,6 +10,7 @@ import { buildStoreProps } from './storeprops.js';
 import { buildGalleryProps } from './galleryprops.js';
 import { buildHouseProps } from './houseprops.js';
 import { buildPitsProps } from './pitsprops.js';
+import { buildCopyProps } from './copyprops.js';
 import { FireDoors } from './doors.js';
 
 const PROP_FILES = {
@@ -138,6 +139,7 @@ export class Props {
     this.gallery = !!(level && level.id === 'gallery');
     this.house = !!(level && level.id === 'house');
     this.pits = !!(level && level.id === 'pits');
+    this.copy = !!(level && level.id === 'copy');
     this.noteIds = this.lobby ? { camp: 'lobby_camp', cut: 'lobby_cut' } : { camp: 'camp_note', cut: 'cut_note' };
     this.ready = Promise.resolve();
   }
@@ -152,7 +154,11 @@ export class Props {
 
   async load() {
     const files = this.lobby ? { ...PROP_FILES, ...LOBBY_MODELS } : { ...PROP_FILES };
-    if (this.store || this.a2) files.radio_portable = 'models/props/radio_portable.glb';
+    if (this.store || this.a2 || this.copy) files.radio_portable = 'models/props/radio_portable.glb';
+    if (this.copy) {
+      files.tv = 'models/props/tv_cart.glb';
+      files.vent_grille = 'models/props/vent_grille.glb';
+    }
     if (this.store) {
       files.wall_poster_closing = 'models/props/wall_poster_closing.glb';
     }
@@ -206,6 +212,7 @@ export class Props {
     if (this.writeWallMap && strings[lang].wallMap) this.writeWallMap(strings[lang].wallMap);
     if (this.writeGalleryMap && strings[lang].galleryMap) this.writeGalleryMap(strings[lang].galleryMap, lang);
     if (this.writeBoardMap && strings[lang].boardMap) this.writeBoardMap(strings[lang].boardMap, lang);
+    if (this.writeAdvert && strings[lang].advert) this.writeAdvert(strings[lang].advert);
     if (this.writeMissing && strings[lang].missing) this.writeMissing(strings[lang].missing);
     const jobs = Object.values(this.notes).map((n) => n.write(lang, notes[n.id] ? notes[n.id].hand : ''));
     if (this.writeWallWriting) jobs.push(this.writeWallWriting(strings[lang].wallWriting, lang));
@@ -430,6 +437,7 @@ export class Props {
     if (this.gallery) this.ready = buildGalleryProps(this);
     if (this.house) this.ready = buildHouseProps(this);
     if (this.pits) buildPitsProps(this);
+    if (this.copy) buildCopyProps(this);
   }
 
   _instanced(kind, list) {
@@ -552,8 +560,9 @@ export class Props {
       const dot = (dx * camDir.x + dy * camDir.y + dz * camDir.z) / d;
       if (dot < 0.86) continue;
       if (!this.level.grid.los(px, pz, px + dx * 0.85, pz + dz * 0.85)) continue;
-      // the one you are looking at, then the nearer one
-      const score = (1 - dot) * 4 + d * 0.15;
+      // the one you are looking at, then the nearer one (by the angle off
+      // the centre of the picture, not its cosine: small angles count)
+      const score = Math.acos(Math.min(1, dot)) * 2 + d * 0.15;
       if (score < bd) {
         bd = score;
         best = it;

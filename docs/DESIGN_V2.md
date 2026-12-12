@@ -328,51 +328,75 @@ of the pool and swaps it in while the picture is black).
    sunk into the walls, a sideboard sunk into the floor, a bulb on a long flex.
    A screech from somewhere behind the walls a few seconds after you enter. A
    wall vent with its grille on the floor: crawl in → A5 (connector
-   `pits_copy`; until A5 exists, the tape ends there).
+   `pits_copy`).
 
 Checkpoints: vestibule, hall, pit room, offices, the street (where the lure
 sprang), far landing, warped room. Rooms' reverb: hall and pit room `ir_hall`,
 offices `ir_office`, closet `ir_cellar`, the street its own `acoustic` area.
 
-### A5 · The copy (92–107 min) — finale — build plan (zone `copy`)
-Zone 57.6 × 57.6 m, one level (y = 0) except the stair down. Entered from the
-warped room's vent (connector `pits_copy`: the pits' vent mouth is the duct's
-mouth here, same heading).
+### A5 · The copy (92–107 min) — finale — as built (zone `copy`, `src/game/copy.js`)
+Zone 57.6 × 57.6 m (`tools/zones/copy.py`; props in `src/world/copyprops.js`),
+one level (y = 0) except the stair down. Entered from the warped room's vent
+through connector `pits_copy`: the pits prefetch the zone once the rope has
+hauled you up, and the vent crawl's end swaps it in in the dark. You arrive
+still on hands and knees.
 
-1. **The duct** (x 0.6–12, z 3.8–9.6; 0.6 m high, 0.7 wide, one dog-leg). On
-   hands and knees in galvanised steel, the camera light the only light. The
-   duct pops and ticks; halfway something knocks on it from outside, twice.
-   Ahead, faint, a jingle. The grille at the end is loose: you push it out
-   and it clangs onto carpet.
-2. **Sign room · Rest 4** (x 12–31.2, z 4.8–14.4; lit). Rows of identical
-   wooden CLOSING DOWN A-boards all facing the duct, posters of the same sign
-   every 1.2 m along both walls, two boards sunk to their hinges in the floor.
-   The store's carpet and ceiling. The jingle is behind the east wall; there,
-   one drywall sheet is loose, blue light flickering at its edges. E: you
-   pull it off and it falls into the dark beyond.
-3. **The store copy** (x 31.2–57.6, z 0–38.4; ceiling 3.0, nearly dark). The
-   prologue's showroom built by something that never saw it lit: dust-sheeted
-   sofas and dressers half sunk into the carpet, the checkout counter facing
-   the wall, the storefront's papered windows and glass doors opening onto
-   brick, steel shelving in a ring of aisles at the back. **Beacon:** a TV on
-   a cart in the middle plays the store's own advert (ours, drawn in-engine:
-   HALVORSEN HOME FURNISHINGS, the closing-down sale) over and over, its light
-   the only light. **Marta:** by the TV her radio on a sheeted table, hissing;
-   her last note under it (the door by the phone is the real one). When you
-   come close the radio finds her: her own voice, through the radio, words
-   you have not heard ("it's you", "over there"). From the dark between the
-   shelves, the same voice answers, unfiltered, with her old words ("hello?",
-   "I need your help"). The radio goes dead.
-4. **Final chase · Set piece.** The hum drops; the tubes that still burn go
-   out one after another in a line towards you; footsteps; silence; then the
-   scream as soon as it can see you. The ring of aisles loops; at its far end a
-   last crack between a shelf unit and the wall (it cannot follow). Beyond, a
-   back corridor; a wall phone ringing by a fire door with a lit EXIT sign.
-5. **The exit.** Through the fire door a stairwell going down, two flights,
-   a bulkhead flickering. At the bottom the door is bricked up from the inside.
-   The camera's battery warning, the picture breaks up, black, hiss.
-6. **Epilogue.** A dim room somewhere else: a TV on a stand plays the tape's
-   last seconds (the bricked doorway), then snow. The end card.
+1. **The duct** (x 0.6–12, z 3.85–9.6; 0.6 m high, 0.7 wide, two dog-legs).
+   Every cell is CROUCH (eye 0.45 m); galvanised steel, the camera light the
+   only light. The duct pops and ticks every few seconds; halfway something
+   knocks on it from outside, twice. Ahead, faint, the jingle. The grille at
+   the end is loose: E pushes it out, it tips over and clangs onto carpet.
+2. **Sign room · Rest 4** (x 12–31.2, z 4.8–14.4; lit, two tubes flicker).
+   24 identical CLOSING DOWN A-boards in four rows, all facing the duct;
+   posters of the same sign every 1.2 m along both walls; two boards sunk to
+   their hinges in the carpet. One board stands alone in the aisle facing the
+   other way; once you are past it and not looking, it has turned to face you
+   (a scrape). The jingle is behind the east wall; one drywall sheet there is
+   loose, blue light at its cracks. E: you push it and it falls flat into the
+   dark beyond.
+3. **The store copy** (x 31.2–56.4, z 1.2–34.8; ceiling 3.0; blue-grey haze).
+   The prologue's showroom made by something that never saw it lit:
+   dust-sheeted sofas, armchairs, tables and dressers, some sunk into the
+   floor; the checkout counter in the middle of the floor facing the wall;
+   papered windows; glass doors opening onto brick. **Beacon:** a TV on a cart
+   plays the store's advert (drawn in-engine: HALVORSEN HOME FURNISHINGS, the
+   closing-down banner, a sofa and its price, 40–70% OFF, LAST DAYS) over and
+   over; its flicker is most of the light. Marta's radio hisses on a sheeted
+   table beside it, her last note by it ("if you hear me on it, that's me. if
+   you hear me anywhere else it isn't"; the crack, the phone, the fire door).
+4. **The radio.** Within 2.8 m of it in sight (or E) it tunes and finds her:
+   four lines in her voice through the radio's band (the only time she is
+   filtered like that). Static; it dies. Then, from the dark by the shelving
+   at the back, the same voice unfiltered, with her old words. The TV whines
+   and goes black. The line of tubes still burning along the cross aisle goes
+   out one after another, the far end first, towards you; the hum goes with
+   them. Footsteps. At 30 s it comes: it appears 11–16 m off where you cannot
+   see it (inside the shelf island if it can; the back-to-back racks block its
+   sight and yours), away from the crack, and hunts you; when it sees you, the
+   scream, the chase. A phone starts ringing behind the back wall.
+5. **Final chase · Set piece.** The ring of shelving loops (you can run round
+   and round the island). The way out is the crack in the back wall next to
+   the locked staff door: wide enough for you, not for it. Its arm comes
+   through after you; it screams and gives up. The first time it catches you,
+   you come to where you fell; after that, at the last checkpoint. Either way
+   it comes looking again 9–13 s later until you are through.
+6. **Back corridor** (x 42–49.2, z 34.8–37.2): tiles, block walls, one
+   bulkhead flickering. The ringing wall phone: E answers — her breathing, one
+   word, a whisper, the line. The fire door with its lit EXIT sign: push bar.
+7. **The exit.** A stairwell (x 49.2–56.4, z 34.8–45.6) going down two flights
+   round a core to y −3, bulkheads on the landings. At the bottom the door is
+   bricked up from the inside. The camera turns to it and the light comes on;
+   that picture is kept (rendered into a small target). The battery warning,
+   the stair lights die, the picture breaks up, black, hiss.
+8. **Epilogue** (x 2.4–9.6, z 40.8–48.0, a sealed room in the same zone): a
+   dim living room, an armchair, a rug, a sideboard, a lamp that is off. The
+   camera sits looking at a TV on a stand that plays the tape's last picture,
+   the bricked doorway, under the set's hiss. Ten seconds later the tape runs
+   out: snow and static. Fade, end card.
+
+Checkpoints: duct, sign room, store, back corridor, stair. Rooms' reverb: duct
+`ir_cellar`, sign room `ir_room`, store `ir_hall`, back corridor `ir_cellar`,
+stairwell `ir_stair`, epilogue `ir_room`.
 
 ### 3.1 Content budget [EXP pacing §0]
 

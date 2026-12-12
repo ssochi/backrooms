@@ -65,7 +65,7 @@ await page.evaluate(([lazy, fromChase, trace]) => {
     }
     const gallery = g.level.id === 'gallery';
     const store = g.level.id === 'store';
-    const lobby = g.level.id === 'lobby' || gallery || store || g.level.id === 'house' || g.level.id === 'pits';
+    const lobby = g.level.id === 'lobby' || gallery || store || ['house', 'pits', 'copy'].includes(g.level.id);
     if (store) {
       // the prologue: through the staff door, the note in the office, down to
       // the stockroom, back into the seam (the zone then becomes Level 0)
@@ -180,6 +180,35 @@ await page.evaluate(([lazy, fromChase, trace]) => {
       goals.push({ name: 'warped_in', x: 61.6, z: 19.2, reach: 0.6 });
       const vt = it('vent');
       goals.push({ name: 'vent', x: vt.x - 0.6, z: vt.z, interact: 'vent', reach: 0.9 });
+    } else if (g.level.id === 'copy') {
+      // A5: along the duct on hands and knees, the grille out, down the sign
+      // room's aisle, the loose sheet in, to the radio (her voice; the other
+      // one; the lights go), her note, wait for it, round the shelving to the
+      // crack by the staff door, the phone, the fire door, down the stairs
+      goals.push({ name: 'duct1', x: 6.95, z: 4.2, reach: 0.3 });
+      goals.push({ name: 'duct2', x: 6.95, z: 9.25, reach: 0.3 });
+      goals.push({ name: 'duct3', x: 11.3, z: 9.25, reach: 0.3 });
+      goals.push({ name: 'grille', x: 11.5, z: 9.25, interact: 'grille', reach: 0.6 });
+      const pn = F('panel');
+      goals.push({ name: 'signs_in', x: 13.0, z: pn.pos[1], reach: 0.5 });
+      goals.push({ name: 'aisle_end', x: pn.x - 1.0, z: pn.pos[1], reach: 0.5 });
+      goals.push({ name: 'panel', x: pn.x - 0.8, z: pn.pos[1], interact: 'panel', reach: 0.6 });
+      goals.push({ name: 'store_in', x: pn.x + 1.4, z: pn.pos[1], reach: 0.6 });
+      const rd = it('radio');
+      goals.push({ name: 'radio', x: rd.x - 1.3, z: rd.z - 0.4, reach: 0.8, until: 'radio' });
+      goals.push({ name: 'last_note', x: rd.x - 1.0, z: rd.z, interact: 'marta_last', reach: 0.9 });
+      goals.push({ name: 'wait_it', x: rd.x - 1.0, z: rd.z, reach: 1.5, until: 'hunted' });
+      const ck = F('crack');
+      goals.push({ name: 'crack_near', x: ck.pos[0], z: ck.pos[1] - 1.0, reach: 0.5, run: true });
+      goals.push({ name: 'crack', x: ck.pos[0], z: ck.pos[1] + 0.9, reach: 0.4, run: true, until: 'crack' });
+      const ph = it('wall_phone');
+      goals.push({ name: 'phone', x: ph.x, z: ph.z - 0.8, interact: 'wall_phone', reach: 0.7 });
+      const fd = it('door_exit_copy');
+      goals.push({ name: 'fire_door', x: fd.x - 0.3, z: fd.z, interact: 'door_exit_copy', reach: 0.6 });
+      const st = F('stair');
+      goals.push({ name: 'stair_top', x: st.top[0], z: st.top[1], reach: 0.5 });
+      goals.push({ name: 'stair_mid', x: (st.rect[0] + st.rect[2]) / 2, z: st.rect[3] - 1.6, reach: 0.8 });
+      goals.push({ name: 'stair_bottom', x: st.bottom[0], z: st.bottom[1], reach: 0.5, until: 'end' });
     } else if (lobby) {
       // the rebuilt Level 0: camp -> the line -> the cut -> the cord to the TV
       // -> Dan's way through the dark rooms -> the crack -> the door
