@@ -339,6 +339,7 @@ uniform sampler2D uEmMap;
 uniform float uHasEmMap;
 uniform float uEmFlipY;       // 1: a picture made in the browser (a canvas, a render target) on a glTF model's UVs
 uniform float uOpacity;
+uniform float uBlend;         // < 1: a see-through material (glass, a bottle), blended
 uniform float uWallH;
 ${commonPars}
 varying vec3 vWorld;
@@ -380,7 +381,9 @@ void main() {
   vec3 em = uEmissive * (uHasEmMap > 0.5 ? texture(uEmMap, euv).rgb : vec3(1.0));
   vec3 col = diffuse * (irr * ao + extraAt(P) + lamp) + E * spec * mix(vec3(1.0), alb, uMetal) + lampSpec + em;
   col = applyFog(col, P, E);
-  gl_FragColor = vec4(col, 1.0);
+  // see-through: the highlights stay bright on the glass
+  float alpha = uBlend < 0.999 ? clamp(uBlend + dot(E * spec + lampSpec, vec3(0.333)), 0.0, 1.0) : 1.0;
+  gl_FragColor = vec4(col, alpha);
 }
 `;
 

@@ -120,10 +120,18 @@ export class Materials {
         uHasEmMap: { value: em ? 1 : 0 },
         uEmFlipY: { value: 0 },
         uOpacity: { value: 1 },
+        uBlend: { value: 1 },
       },
     });
     if (map) map.colorSpace = THREE.SRGBColorSpace;
     if (em) em.colorSpace = THREE.SRGBColorSpace;
+    // a see-through glTF material (alphaMode BLEND, no texture: a bottle, a
+    // cabinet's glass) is blended over what is behind it
+    if (src && src.transparent && src.opacity < 0.999 && !map) {
+      mat.transparent = true;
+      mat.depthWrite = false;
+      mat.uniforms.uBlend.value = src.opacity;
+    }
     return mat;
   }
 
