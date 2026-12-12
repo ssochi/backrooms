@@ -428,7 +428,29 @@ export class Props {
       c.translateZ(0);
     }
     for (const f of lv.features('box')) this.add(this.make('box', [0.5, 0.35, 0.4, 0x8a6a40]), f.pos[0], f.pos[1], f.y ?? 0, f.yaw);
-    this._instanced('vent', lv.features('vent').map((f) => ({ x: f.pos[0], z: f.pos[1], y: (f.y ?? 0) + lv.wallH, yaw: 0 })));
+    // ceiling diffusers: the generator gives a point on a wall face and the
+    // wall's normal; the diffuser goes in the ceiling tile clear of that wall
+    // (not straddling its top), and not over a troffer's lens
+    const LF = lv.lights;
+    const ventAt = (f) => {
+      const [nx, nz] = f.normal || [0, 0];
+      const tile = (v) => (Math.floor(v / 0.6) + 0.5) * 0.6;
+      let x = tile(f.pos[0] + nx * 0.65), z = tile(f.pos[1] + nz * 0.65);
+      if (LF && LF.lensGrid) {
+        const cx = Math.floor(x / 2.4), cz = Math.floor(z / 2.4);
+        const ccx = (cx + 0.5) * 2.4, ccz = (cz + 0.5) * 2.4;
+        const i = LF.byCell[(((cz % LF.cells) + LF.cells) % LF.cells) * LF.cells + (((cx % LF.cells) + LF.cells) % LF.cells)];
+        if (i >= 0 && Math.abs(x - ccx) < 0.6 && Math.abs(z - ccz) < 0.6) {
+          // one tile along the wall, away from the lens
+          const tx = -nz, tz = nx;
+          const s = (x - ccx) * tx + (z - ccz) * tz >= 0 ? 1 : -1;
+          x += tx * s * 0.6 * 2;
+          z += tz * s * 0.6 * 2;
+        }
+      }
+      return { x, z, y: (f.y ?? 0) + lv.wallH, yaw: 0 };
+    };
+    this._instanced('vent', lv.features('vent').map(ventAt));
     this._instanced(
       'outlet',
       lv.features('outlet').map((f) => ({ x: f.pos[0], z: f.pos[1], y: (f.y ?? 0) + 0.3, yaw: faceYaw(f.normal[0], f.normal[1]) }))

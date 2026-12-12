@@ -316,7 +316,9 @@ export async function buildLobbyProps(P) {
     m.rotation.order = 'YXZ';
     m.rotation.x = -Math.PI / 2;
     const it = P.add(m, f.pos[0], f.pos[1], 0.004);
-    m.rotation.y = f.yaw + Math.PI + (R() - 0.5) * 0.12;
+    // (f.yaw is a view yaw along Dan's route: laid flat, the texture's up
+    // points along it as it is; they lead from the kitchen to the crack)
+    m.rotation.y = f.yaw + (R() - 0.5) * 0.12;
     it.yawFixed = true;
   }
 
