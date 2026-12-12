@@ -3501,5 +3501,149 @@
       "title": "AMB_Int_RoomTone_Traffic_001.wav",
       "excerpt": "from 26.5 s to 53.5 s, crossfaded loop (2.5 s tail crossfaded into the head)"
     }
+  ],
+  "ir_pool": [
+    {
+      "file": "ir/ir_pool_1",
+      "loop": false,
+      "duration": 1.821,
+      "gain_hint": 1.0,
+      "rt60": 2.73,
+      "source_url": "https://freesound.org/people/Henrythetrain/sounds/174509/",
+      "author": "Henrythetrain",
+      "license": "CC0 1.0",
+      "title": "Pool Claps.wav"
+    },
+    {
+      "file": "ir/ir_pool_2",
+      "loop": false,
+      "duration": 1.621,
+      "gain_hint": 1.0,
+      "rt60": 1.94,
+      "source_url": "https://freesound.org/people/juskiddink/sounds/130794/",
+      "author": "juskiddink",
+      "license": "CC BY 4.0",
+      "title": "Clap with natural reverb.wav"
+    }
+  ],
+  "ir_stair": [
+    {
+      "file": "ir/ir_stair_1",
+      "loop": false,
+      "duration": 1.212,
+      "gain_hint": 1.0,
+      "rt60": 1.67,
+      "source_url": "https://freesound.org/people/TRP/sounds/616847/",
+      "author": "TRP",
+      "license": "CC0 1.0",
+      "title": "Staircase echo large reverb, footsteps, doors open close, claps for IRs (2012) .wav"
+    },
+    {
+      "file": "ir/ir_stair_2",
+      "loop": false,
+      "duration": 2.45,
+      "gain_hint": 1.0,
+      "rt60": 1.99,
+      "source_url": "https://freesound.org/people/djericmark/sounds/731451/",
+      "author": "djericmark",
+      "license": "CC0 1.0",
+      "title": "3.80s Hotel Staircase IR Reverb"
+    }
+  ],
+  "ir_room": [
+    {
+      "file": "ir/ir_room_1",
+      "loop": false,
+      "duration": 0.99,
+      "gain_hint": 1.0,
+      "rt60": 0.44,
+      "source_url": "https://freesound.org/people/Fission9/sounds/466020/",
+      "author": "Fission9",
+      "license": "CC0 1.0",
+      "title": "Living Room Impulse"
+    },
+    {
+      "file": "ir/ir_room_2",
+      "loop": false,
+      "duration": 0.8,
+      "gain_hint": 1.0,
+      "rt60": 0.29,
+      "source_url": "https://freesound.org/people/KenMix/sounds/645087/",
+      "author": "KenMix",
+      "license": "CC0 1.0",
+      "title": "Living Room (fireplace).flac"
+    }
+  ],
+  "ir_office": [
+    {
+      "file": "ir/ir_office_1",
+      "loop": false,
+      "duration": 0.83,
+      "gain_hint": 1.0,
+      "rt60": 0.52,
+      "source_url": "https://freesound.org/people/MastersDisaster/sounds/218131/",
+      "author": "MastersDisaster",
+      "license": "CC BY 4.0",
+      "title": "Spinnerij TDG Studio conferenceroom.wav"
+    },
+    {
+      "file": "ir/ir_office_2",
+      "loop": false,
+      "duration": 0.602,
+      "gain_hint": 1.0,
+      "rt60": 0.4,
+      "source_url": "https://freesound.org/people/el-bee/sounds/704989/",
+      "author": "el-bee",
+      "license": "CC BY 4.0",
+      "title": "VG Conference Room 5m distance Spaced.wav"
+    }
+  ],
+  "ir_hall": [
+    {
+      "file": "ir/ir_hall_1",
+      "loop": false,
+      "duration": 1.821,
+      "gain_hint": 1.0,
+      "rt60": 1.23,
+      "source_url": "https://freesound.org/people/MastersDisaster/sounds/218132/",
+      "author": "MastersDisaster",
+      "license": "CC BY 4.0",
+      "title": "Spinnerij TDG Studio small hallway.wav"
+    },
+    {
+      "file": "ir/ir_hall_2",
+      "loop": false,
+      "duration": 1.051,
+      "gain_hint": 1.0,
+      "rt60": 0.99,
+      "source_url": "https://freesound.org/people/jonsept/sounds/579140/",
+      "author": "jonsept",
+      "license": "CC0 1.0",
+      "title": "Clap at One Church Corridor 2.wav"
+    }
+  ],
+  "ir_cellar": [
+    {
+      "file": "ir/ir_cellar_1",
+      "loop": false,
+      "duration": 0.622,
+      "gain_hint": 1.0,
+      "rt60": 0.63,
+      "source_url": "https://freesound.org/people/greysound/sounds/769038/",
+      "author": "greysound",
+      "license": "CC0 1.0",
+      "title": "Clap Impulse Responses - Fort Anne Powder Room"
+    },
+    {
+      "file": "ir/ir_cellar_2",
+      "loop": false,
+      "duration": 0.7,
+      "gain_hint": 1.0,
+      "rt60": 0.93,
+      "source_url": "https://freesound.org/people/djericmark/sounds/732132/",
+      "author": "djericmark",
+      "license": "CC0 1.0",
+      "title": "GARAGE 0.78s CORRIDOR-STAIRS IR REVERB"
+    }
   ]
 }

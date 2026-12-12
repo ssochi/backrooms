@@ -24,10 +24,12 @@ export const LEVEL0_SOUNDS = [
 /** the room the mic is in, by zone and district: [impulse response, wet].
  *  Concrete stairs ring wherever they are; a zone's own 'acoustic' features
  *  (rect, ir, wet, y0/y1) come first. Low ceilings and carpet are nearly dry. */
+// wet = the echo's level against the dry sound (audio.js calibrates each
+// recording): 0.05 is -26 dB, 0.1 -20 dB, 0.2 -14 dB, 0.4 -8 dB
 const ACOUSTICS = {
   store: { def: ['ir_room', 0.06], showroom: ['ir_office', 0.1], stockroom: ['ir_cellar', 0.14] },
-  lobby: { def: ['ir_office', 0.05] },
-  a2: { def: ['ir_office', 0.05] },
+  lobby: { def: ['ir_office', 0.07] },
+  a2: { def: ['ir_office', 0.07] },
   gallery: { def: ['ir_office', 0.05], cellar: ['ir_cellar', 0.16], gallery: ['ir_hall', 0.14], fire_stair: ['ir_stair', 0.32] },
   house: {
     def: ['ir_room', 0.08], crawl: [null, 0], yellow: ['ir_office', 0.05], household: ['ir_room', 0.14],

@@ -1476,3 +1476,117 @@ they are not existing or known songs.
 - Note: Traffic on Ventura Boulevard heard through the closed window of the uploader's office; the glass muffles the street. The uploader does not say what time of day it is. The excerpt has a steady low traffic hum with a few distant car passes and no voices, sirens, horns or music (checked on the spectrogram and with a speech recognizer: no speech found).
 - Used for:
   - `amb/street_loop_1` (sound id `street_loop`): excerpt 26.5-53.5 s; the last 2.5 s crossfaded into the first 2.5 s (equal-power quarter-sine curves) to make a seamless 24.5 s loop; seam checked: no click (sample step at the wrap 0.00003, against 0.014 for the 99.9th percentile elsewhere), level change at the wrap 1.3 dB (typical frame-to-frame change 1.6 dB); resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain +18.54 dB)
+
+## Impulse responses (convolution reverb)
+
+These recordings are used only as impulse responses for the game's runtime convolution reverb (Web Audio `ConvolverNode`); they are never played as sounds of their own.
+
+Every file below is an edited excerpt of a real recording downloaded from [Freesound](https://freesound.org)
+(the HQ MP3 preview of each sound). Nothing was synthesized or generated: each impulse is a real hand clap,
+balloon pop or cracker bang recorded in the space, or the uploader's own measured impulse response of it.
+The license of each recording was checked on its own Freesound page. Editing used ffmpeg only: a
+sample-exact trim so that each file starts 1-2 ms before the impulse's onset (where the uploader's file
+starts less than that before the onset, the excerpt starts at the beginning of the file; no silence was
+added) and keeps the decay until it reaches the recording's noise floor (at most 4.5 s), resampling to
+44.1 kHz (soxr) where the preview was 48 kHz, stereo kept, a linear fade-out over the last 15 % of the
+excerpt, linear gain so that the decoded MP3 peaks at -1 dBFS (the gain listed is the one applied), MP3
+encode (LAME VBR `-q:a 2`). No fade-in, EQ, reverb, denoising, compression/limiting or other effects were
+added. Excerpt times are positions in the preview as decoded by ffmpeg. RT60 is measured on each
+delivered file: Schroeder backward integration of the decay (noise floor subtracted), line fit from -5 to
+-25 dB (T20), extrapolated to -60 dB.
+
+### "Pool Claps.wav" by Henrythetrain
+
+- Source: https://freesound.org/people/Henrythetrain/sounds/174509/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Hand claps inside an indoor swimming pool (the uploader's description: "Claps inside a swimming pool awesome reverb"). The first of the five claps is used; its decay reaches the hall's noise floor before an edit point (digital silence) in the uploader's file at 3.57 s.
+- Used for:
+  - `ir/ir_pool_1` (sound id `ir_pool`): trimmed to 0.705-2.5265 s (1.821 s); starts 1.5 ms before the clap's onset; no fade-in; 273 ms linear fade-out (the last 15 %); resampled from 48 kHz to 44.1 kHz; stereo; peak normalized to -1 dBFS (gain +4.77 dB); RT60 2.73 s (from T20)
+
+### "Clap with natural reverb.wav" by juskiddink
+
+- Source: https://freesound.org/people/juskiddink/sounds/130794/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Note: A single hand clap recorded in the large changing rooms at the uploader's local swimming baths (Zoom H4 onboard microphones; "Unprocessed", per the uploader). Used as the second, smaller tiled pool-hall candidate. The excerpt ends before the short fade at the end of the uploader's file. A faint sub-60 Hz rumble, about 40 dB below the clap, is audible on a spectrogram around 1.05 s.
+- Used for:
+  - `ir/ir_pool_2` (sound id `ir_pool`): trimmed to 0-1.6206 s (1.621 s); starts at the beginning of the uploader's file, which is 0.6 ms before the clap's onset; no fade-in; 243 ms linear fade-out (the last 15 %); 44.1 kHz preview (no resampling); stereo; peak normalized to -1 dBFS (gain -0.74 dB); RT60 1.94 s (from T20)
+
+### "Staircase echo large reverb, footsteps, doors open close, claps for IRs (2012) .wav" by TRP
+
+- Source: https://freesound.org/people/TRP/sounds/616847/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Footsteps, doors and hand claps in "a large, echoey stairwell", recorded by the uploader in 2012 (Sony M10) to make convolution-reverb impulse responses. One clap is used; the excerpt ends before the next sound. The stairwell's building material is not stated.
+- Used for:
+  - `ir/ir_stair_1` (sound id `ir_stair`): trimmed to 43.2913-44.5028 s (1.212 s); starts 1.5 ms before the clap's onset; no fade-in; 182 ms linear fade-out (the last 15 %); resampled from 48 kHz to 44.1 kHz; stereo; peak normalized to -1 dBFS (gain -1.14 dB); RT60 1.67 s (from T20)
+
+### "3.80s Hotel Staircase IR Reverb" by djericmark
+
+- Source: https://freesound.org/people/djericmark/sounds/731451/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: A ready-made impulse response of "a staircase in an apartment complex in Boca Raton, FL", from the uploader's pack of impulse responses, most of which the uploader made with sine sweeps.
+- Used for:
+  - `ir/ir_stair_2` (sound id `ir_stair`): trimmed to 0-2.4502 s (2.450 s); starts at the beginning of the uploader's file, which is 0.2 ms before the impulse's onset; no fade-in; 368 ms linear fade-out (the last 15 %); resampled from 48 kHz to 44.1 kHz; stereo; peak normalized to -1 dBFS (gain -1.32 dB); RT60 1.99 s (from T20)
+
+### "Living Room Impulse" by Fission9
+
+- Source: https://freesound.org/people/Fission9/sounds/466020/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Impulse response of the dining room in the uploader's house, made with the bang of a Christmas cracker (Zoom H4n Pro); the uploader edited the file in Audacity and WaveLab LE.
+- Used for:
+  - `ir/ir_room_1` (sound id `ir_room`): trimmed to 0-0.99 s (0.990 s); starts at the beginning of the uploader's file, which begins with the cracker bang; no fade-in; 148 ms linear fade-out (the last 15 %); resampled from 48 kHz to 44.1 kHz; stereo; peak normalized to -1 dBFS (gain +0.26 dB; the decoded MP3 peaks at -1.16 dBFS); RT60 0.44 s (from T20)
+
+### "Living Room (fireplace).flac" by KenMix
+
+- Source: https://freesound.org/people/KenMix/sounds/645087/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: One of the uploader's "Small Room Reverb" impulse responses of Butternut Lodge (Sugar Hill, New Hampshire, built 1940): wooden rooms with rugs and furniture. Swept sine through a small speaker, recorded with an M/S stereo microphone and deconvolved by the uploader.
+- Used for:
+  - `ir/ir_room_2` (sound id `ir_room`): trimmed to 0-0.8 s (0.800 s); starts at the beginning of the uploader's file, which begins with the impulse; no fade-in; 120 ms linear fade-out (the last 15 %); 44.1 kHz preview (no resampling); stereo; peak normalized to -1 dBFS (gain +0.60 dB); RT60 0.29 s (from T20)
+
+### "Spinnerij TDG Studio conferenceroom.wav" by MastersDisaster
+
+- Source: https://freesound.org/people/MastersDisaster/sounds/218131/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Note: Conference room impulse response from the Spinnerij TDG studio (Neumann KM84 microphones). The impulse response takes up the first 0.8 s of the uploader's 23 s file.
+- Used for:
+  - `ir/ir_office_1` (sound id `ir_office`): trimmed to 0-0.8303 s (0.830 s); starts at the beginning of the uploader's file, which is 0.3 ms before the impulse's onset; no fade-in; 124 ms linear fade-out (the last 15 %); 44.1 kHz preview (no resampling); stereo; peak normalized to -1 dBFS (gain +4.77 dB); RT60 0.52 s (from T20)
+
+### "VG Conference Room 5m distance Spaced.wav" by el-bee
+
+- Source: https://freesound.org/people/el-bee/sounds/704989/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Note: Balloon-pop impulse response of a medium-size conference room on board the cruise ferry Viking Glory (Stockholm to Turku), take 1, recorded 5 m from the pop with a spaced pair of omni microphones (Roland R26). Processed by the uploader: "Some denoising, lowpass + highpass filtering and tail fade out applied".
+- Used for:
+  - `ir/ir_office_2` (sound id `ir_office`): trimmed to 0-0.6009 s (0.602 s); starts at the beginning of the uploader's file, which is 0.9 ms before the balloon pop's onset; no fade-in; 90 ms linear fade-out (the last 15 %); resampled from 48 kHz to 44.1 kHz; stereo; peak normalized to -1 dBFS (gain +4.05 dB); RT60 0.40 s (from T20)
+
+### "Spinnerij TDG Studio small hallway.wav" by MastersDisaster
+
+- Source: https://freesound.org/people/MastersDisaster/sounds/218132/
+- License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Note: Small hallway impulse response from the Spinnerij TDG studio (Neumann KM84 microphones, ORTF).
+- Used for:
+  - `ir/ir_hall_1` (sound id `ir_hall`): trimmed to 0.2239-2.0454 s (1.821 s); starts 1.5 ms before the impulse's onset; no fade-in; 273 ms linear fade-out (the last 15 %); 44.1 kHz preview (no resampling); stereo; peak normalized to -1 dBFS (gain +10.18 dB); RT60 1.23 s (from T20)
+
+### "Clap at One Church Corridor 2.wav" by jonsept
+
+- Source: https://freesound.org/people/jonsept/sounds/579140/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: A hand clap in a corridor of "One Church" (the place is named in the title); from the uploader's pack of claps recorded "in echoey spots to capture the impulse-response".
+- Used for:
+  - `ir/ir_hall_2` (sound id `ir_hall`): trimmed to 0-1.0511 s (1.051 s); starts 1.1 ms before the clap's onset; no fade-in; 158 ms linear fade-out (the last 15 %); resampled from 48 kHz to 44.1 kHz; stereo; peak normalized to -1 dBFS (gain +4.07 dB); RT60 0.99 s (from T20)
+
+### "Clap Impulse Responses - Fort Anne Powder Room" by greysound
+
+- Source: https://freesound.org/people/greysound/sounds/769038/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Hand claps in "a stone powder room (for canons) at Fort Anne, Annapolis Royal, Nova Scotia" (24-bit, 96 kHz). One clap is used, as a stand-in for a cellar; the excerpt ends before the next clap.
+- Used for:
+  - `ir/ir_cellar_1` (sound id `ir_cellar`): trimmed to 11.3866-12.0081 s (0.622 s); starts 1.5 ms before the clap's onset; no fade-in; 93 ms linear fade-out (the last 15 %); resampled from 48 kHz to 44.1 kHz; stereo; peak normalized to -1 dBFS (gain -0.70 dB); RT60 0.63 s (from T20)
+
+### "GARAGE 0.78s CORRIDOR-STAIRS IR REVERB" by djericmark
+
+- Source: https://freesound.org/people/djericmark/sounds/732132/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Impulse response "from a parking garage, 3 stories underground. Taken from the stairway corridor", used as a stand-in for a basement. The excerpt ends at 0.70 s, inside the short fade at the end of the uploader's 0.78 s file.
+- Used for:
+  - `ir/ir_cellar_2` (sound id `ir_cellar`): trimmed to 0-0.7 s (0.700 s); starts at the beginning of the uploader's file, which begins with the impulse; no fade-in; 105 ms linear fade-out (the last 15 %); resampled from 48 kHz to 44.1 kHz; stereo; peak normalized to -1 dBFS (gain -1.81 dB); RT60 0.93 s (from T20)

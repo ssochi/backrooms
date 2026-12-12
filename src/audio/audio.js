@@ -131,10 +131,17 @@ export class AudioEngine {
       if (nv.id !== id) {
         // (the first listed recording is the chosen one; decodes finish in any order)
         const first = this.manifest && this.manifest[id] && this.manifest[id][0];
-        nv.cv.buffer = (first && this._pick(id, undefined, first.file)) || this._pick(id, 0);
+        const buf = (first && this._pick(id, undefined, first.file)) || this._pick(id, 0);
+        nv.cv.buffer = buf;
         nv.id = id;
+        // normalize = true leaves a long recording louder than a short one
+        // (the browser scales by RMS power: 0.00125 * 44100 / rate / power,
+        // so the tail's energy grows with its length). Undo that, so that a
+        // room's wet is its echo's level against the dry sound (0.1 = -20 dB)
+        const E = buf ? Math.pow((0.00125 * 44100) / buf.sampleRate, 2) * buf.length : 1;
+        nv.cal = 1 / Math.sqrt(Math.max(E, 1e-4));
       }
-      nv.g.gain.setTargetAtTime(1, t, tc);
+      nv.g.gain.setTargetAtTime(nv.cal || 1, t, tc);
       if (ov !== nv) ov.g.gain.setTargetAtTime(0, t, tc);
       this.verbK = k;
       this.verbId = id;
