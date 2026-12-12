@@ -113,22 +113,37 @@ function posterTexture(seed) {
   });
 }
 
-/** the seam: a soft vertical line of warm light, wider at the middle */
+/** the seam: a crooked crack in the block wall with warm light coming through,
+ *  thin at the ends, a little open in the middle, a haze round it */
 function seamTexture() {
-  return canvasTex(64, 512, (g, w, h) => {
+  return canvasTex(128, 1024, (g, w, h) => {
+    const R = rng(1996);
+    // the crack's path: a smoothed random walk down the wall, kinks at the joints
+    const xs = new Float32Array(h);
+    let x = 0, v = 0;
+    for (let y = 0; y < h; y++) {
+      v += (R() - 0.5) * 0.35;
+      v *= 0.94;
+      if (y % 64 === 0) v += (R() - 0.5) * 2.2; // a block course: it steps
+      x += v * 0.12;
+      xs[y] = x;
+    }
+    const mid = xs[h >> 1];
     const img = g.createImageData(w, h);
     for (let y = 0; y < h; y++) {
-      const v = y / h;
-      const along = Math.sin(Math.PI * v) ** 0.6;
-      for (let x = 0; x < w; x++) {
-        const u = (x / (w - 1)) * 2 - 1;
-        const core = Math.exp(-(u * u) / 0.012) * along;
-        const halo = Math.exp(-(u * u) / 0.12) * along * 0.35;
-        const a = Math.min(1, core + halo);
-        const i = (y * w + x) * 4;
+      const t = y / h;
+      const open = Math.pow(Math.sin(Math.PI * t), 0.7);
+      const cx = w / 2 + (xs[y] - mid) * 3.2;
+      const wid = 0.6 + 2.4 * open * (0.7 + 0.3 * Math.sin(y * 0.05 + 1.3));
+      for (let xx = 0; xx < w; xx++) {
+        const d = xx - cx;
+        const core = Math.exp(-(d * d) / (wid * wid));
+        const halo = Math.exp(-(d * d) / (380 * open + 30)) * 0.28 * open;
+        const a = Math.min(1, core * (0.75 + 0.25 * open) + halo);
+        const i = (y * w + xx) * 4;
         img.data[i] = 255;
-        img.data[i + 1] = 222;
-        img.data[i + 2] = 130;
+        img.data[i + 1] = 214 + 30 * core;
+        img.data[i + 2] = 120 + 60 * core;
         img.data[i + 3] = Math.round(a * 255);
       }
     }
@@ -174,7 +189,7 @@ export function buildStoreProps(P) {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34, seam.h || 2.3), mat);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, seam.h || 2.3), mat);
     P.add(m, seam.pos[0] + nx * 0.006, seam.pos[1] + nz * 0.006, (seam.y ?? 0) + (seam.h || 2.3) / 2, yawOf(nx, nz));
     P.seam = { mesh: m, mat, f: seam, base: 1 };
   }

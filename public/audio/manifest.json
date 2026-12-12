@@ -1560,5 +1560,329 @@
       "title": "plastic bucket drop.wav",
       "excerpt": "from 4.45 s to 5.7 s"
     }
+  ],
+  "pipe_knock": [
+    {
+      "file": "amb/pipe_knock_1",
+      "loop": false,
+      "duration": 0.47,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/dBMockingbird/sounds/689883/",
+      "author": "dBMockingbird",
+      "license": "CC0 1.0",
+      "title": "Radiator.wav",
+      "excerpt": "from 298.53 s to 299 s"
+    },
+    {
+      "file": "amb/pipe_knock_2",
+      "loop": false,
+      "duration": 0.43,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/dBMockingbird/sounds/689883/",
+      "author": "dBMockingbird",
+      "license": "CC0 1.0",
+      "title": "Radiator.wav",
+      "excerpt": "from 103.215 s to 103.65 s"
+    },
+    {
+      "file": "amb/pipe_knock_3",
+      "loop": false,
+      "duration": 0.41,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/dBMockingbird/sounds/689883/",
+      "author": "dBMockingbird",
+      "license": "CC0 1.0",
+      "title": "Radiator.wav",
+      "excerpt": "from 744.385 s to 744.8 s"
+    },
+    {
+      "file": "amb/pipe_knock_4",
+      "loop": false,
+      "duration": 0.36,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/flood-mix/sounds/413478/",
+      "author": "flood-mix",
+      "license": "CC0 1.0",
+      "title": "Radiator - Fills up with water",
+      "excerpt": "from 61.197 s to 61.56 s"
+    }
+  ],
+  "duct_pop": [
+    {
+      "file": "amb/duct_pop_1",
+      "loop": false,
+      "duration": 0.8,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/CaptainYulef/sounds/638613/",
+      "author": "CaptainYulef",
+      "license": "CC0 1.0",
+      "title": "metal-thud.wav",
+      "excerpt": "from 0 s to 0.8 s"
+    },
+    {
+      "file": "amb/duct_pop_2",
+      "loop": false,
+      "duration": 0.73,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/Ev-Dawg/sounds/336355/",
+      "author": "Ev-Dawg",
+      "license": "CC0 1.0",
+      "title": "Heater Vent Hit Lower Part",
+      "excerpt": "from 0.02 s to 0.745 s"
+    },
+    {
+      "file": "amb/duct_pop_3",
+      "loop": false,
+      "duration": 0.75,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/Ev-Dawg/sounds/336356/",
+      "author": "Ev-Dawg",
+      "license": "CC0 1.0",
+      "title": "Heater Vent Hit Higher Part.wav",
+      "excerpt": "from 0.019 s to 0.77 s"
+    }
+  ],
+  "tile_shift": [
+    {
+      "file": "amb/tile_shift_1",
+      "loop": false,
+      "duration": 0.46,
+      "gain_hint": 0.4,
+      "source_url": "https://freesound.org/people/ME_Studios_Official/sounds/649765/",
+      "author": "ME_Studios_Official",
+      "license": "CC0 1.0",
+      "title": "Vent Removal",
+      "excerpt": "from 1.098 s to 1.56 s"
+    },
+    {
+      "file": "amb/tile_shift_2",
+      "loop": false,
+      "duration": 0.9,
+      "gain_hint": 0.4,
+      "source_url": "https://freesound.org/people/ME_Studios_Official/sounds/649765/",
+      "author": "ME_Studios_Official",
+      "license": "CC0 1.0",
+      "title": "Vent Removal",
+      "excerpt": "from 2.896 s to 3.8 s"
+    },
+    {
+      "file": "amb/tile_shift_3",
+      "loop": false,
+      "duration": 0.42,
+      "gain_hint": 0.4,
+      "source_url": "https://freesound.org/people/qubodup/sounds/822566/",
+      "author": "qubodup",
+      "license": "CC0 1.0",
+      "title": "Plastic Metal Bang Bass",
+      "excerpt": "from 0 s to 0.42 s"
+    }
+  ],
+  "chair_scrape": [
+    {
+      "file": "amb/chair_scrape_1",
+      "loop": false,
+      "duration": 1.51,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/funkysandwich/sounds/871017/",
+      "author": "funkysandwich",
+      "license": "CC0 1.0",
+      "title": "dragging chair on concrete floor, wide room 05",
+      "excerpt": "from 0.036 s to 1.55 s"
+    },
+    {
+      "file": "amb/chair_scrape_2",
+      "loop": false,
+      "duration": 1.17,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/lreeve/sounds/874901/",
+      "author": "lreeve",
+      "license": "CC0 1.0",
+      "title": "There's someone upstairs",
+      "excerpt": "from 88.684 s to 89.85 s"
+    },
+    {
+      "file": "amb/chair_scrape_3",
+      "loop": false,
+      "duration": 1.75,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/lreeve/sounds/874901/",
+      "author": "lreeve",
+      "license": "CC0 1.0",
+      "title": "There's someone upstairs",
+      "excerpt": "from 107.947 s to 109.7 s"
+    }
+  ],
+  "door_far": [
+    {
+      "file": "amb/door_far_1",
+      "loop": false,
+      "duration": 1.09,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/B.Harkins/sounds/683700/",
+      "author": "B.Harkins",
+      "license": "CC0 1.0",
+      "title": "Distant Door Open & Close.wav",
+      "excerpt": "from 3.658 s to 4.75 s"
+    },
+    {
+      "file": "amb/door_far_2",
+      "loop": false,
+      "duration": 0.53,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/B.Harkins/sounds/683700/",
+      "author": "B.Harkins",
+      "license": "CC0 1.0",
+      "title": "Distant Door Open & Close.wav",
+      "excerpt": "from 13.622 s to 14.15 s"
+    },
+    {
+      "file": "amb/door_far_3",
+      "loop": false,
+      "duration": 1.66,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/IanStarGem/sounds/478076/",
+      "author": "IanStarGem",
+      "license": "CC0 1.0",
+      "title": "door close distant 1.wav",
+      "excerpt": "from 1.744 s to 3.4 s"
+    }
+  ],
+  "relay_click": [
+    {
+      "file": "amb/relay_click_1",
+      "loop": false,
+      "duration": 0.38,
+      "gain_hint": 0.4,
+      "source_url": "https://freesound.org/people/tt_runscript/sounds/807384/",
+      "author": "tt_runscript",
+      "license": "CC0 1.0",
+      "title": "Contactor/motor overload relay noises",
+      "excerpt": "from 34.322 s to 34.7 s"
+    },
+    {
+      "file": "amb/relay_click_2",
+      "loop": false,
+      "duration": 0.4,
+      "gain_hint": 0.4,
+      "source_url": "https://freesound.org/people/tt_runscript/sounds/807384/",
+      "author": "tt_runscript",
+      "license": "CC0 1.0",
+      "title": "Contactor/motor overload relay noises",
+      "excerpt": "from 38.929 s to 39.33 s"
+    },
+    {
+      "file": "amb/relay_click_3",
+      "loop": false,
+      "duration": 0.38,
+      "gain_hint": 0.4,
+      "source_url": "https://freesound.org/people/xdrav/sounds/112844/",
+      "author": "xdrav",
+      "license": "CC0 1.0",
+      "title": "rotary_swich_relay.wav",
+      "excerpt": "from 1.473 s to 1.85 s"
+    },
+    {
+      "file": "amb/relay_click_4",
+      "loop": false,
+      "duration": 0.43,
+      "gain_hint": 0.4,
+      "source_url": "https://freesound.org/people/kyles/sounds/451933/",
+      "author": "kyles",
+      "license": "CC0 1.0",
+      "title": "switch big breaker metal click on, off.flac",
+      "excerpt": "from 0.189 s to 0.62 s"
+    }
+  ],
+  "wall_knock": [
+    {
+      "file": "amb/wall_knock_1",
+      "loop": false,
+      "duration": 0.83,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/CapsLok/sounds/181923/",
+      "author": "CapsLok",
+      "license": "CC0 1.0",
+      "title": "Door Knocks.wav",
+      "excerpt": "from 2.968 s to 3.8 s"
+    },
+    {
+      "file": "amb/wall_knock_2",
+      "loop": false,
+      "duration": 0.77,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/CapsLok/sounds/181923/",
+      "author": "CapsLok",
+      "license": "CC0 1.0",
+      "title": "Door Knocks.wav",
+      "excerpt": "from 14.776 s to 15.55 s"
+    },
+    {
+      "file": "amb/wall_knock_3",
+      "loop": false,
+      "duration": 0.85,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/ragamuffin/sounds/186517/",
+      "author": "ragamuffin",
+      "license": "CC0 1.0",
+      "title": "door-knock-open-wooden_Distant.wav",
+      "excerpt": "from 5.697 s to 6.55 s"
+    },
+    {
+      "file": "amb/wall_knock_4",
+      "loop": false,
+      "duration": 0.69,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/ragamuffin/sounds/186517/",
+      "author": "ragamuffin",
+      "license": "CC0 1.0",
+      "title": "door-knock-open-wooden_Distant.wav",
+      "excerpt": "from 8.167 s to 8.86 s"
+    }
+  ],
+  "thud_far": [
+    {
+      "file": "amb/thud_far_1",
+      "loop": false,
+      "duration": 0.88,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/lreeve/sounds/874901/",
+      "author": "lreeve",
+      "license": "CC0 1.0",
+      "title": "There's someone upstairs",
+      "excerpt": "from 26.472 s to 27.35 s"
+    },
+    {
+      "file": "amb/thud_far_2",
+      "loop": false,
+      "duration": 0.74,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/lreeve/sounds/874901/",
+      "author": "lreeve",
+      "license": "CC0 1.0",
+      "title": "There's someone upstairs",
+      "excerpt": "from 70.206 s to 70.95 s"
+    },
+    {
+      "file": "amb/thud_far_3",
+      "loop": false,
+      "duration": 0.57,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/lreeve/sounds/874901/",
+      "author": "lreeve",
+      "license": "CC0 1.0",
+      "title": "There's someone upstairs",
+      "excerpt": "from 142.111 s to 142.68 s"
+    },
+    {
+      "file": "amb/thud_far_4",
+      "loop": false,
+      "duration": 0.6,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/KaleidacousticsAudio/sounds/630413/",
+      "author": "KaleidacousticsAudio",
+      "license": "CC0 1.0",
+      "title": "Noisy Neighbours_Renovation works (dropping and dragging objects).wav",
+      "excerpt": "from 8.117 s to 8.72 s"
+    }
   ]
 }

@@ -188,9 +188,17 @@ await page.evaluate(([lazy, fromChase, trace]) => {
       return;
     }
     if (goal.interact) {
+      // close enough once the game would actually offer it (what the player
+      // sees as the E prompt); keep walking in until then
+      const item = it(goal.interact);
+      let offered = false;
       if (d < 1.1) {
+        const fwd = new g.camera.position.constructor(0, 0, -1).applyQuaternion(g.camera.quaternion);
+        const pk = g.props.pick(g.camera.position, fwd, p.x, p.z);
+        offered = !!pk && pk.id === goal.interact;
+      }
+      if (d < 1.1 && (offered || d < 0.3 || bot.aimT > 0)) {
         // aim at it and press E
-        const item = it(goal.interact);
         const ix = wd(p.x, item.x), iz = wd(p.z, item.z);
         p.yaw = Math.atan2(-ix, -iz);
         const camY = g.camera.position.y;

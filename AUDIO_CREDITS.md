@@ -682,3 +682,165 @@ pitch shift, time stretch, noise reduction, compression/limiting or other effect
 - License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
 - Used for:
   - `beacon/bucket_kick_3` (sound id `bucket_kick`): trimmed to 4.45-5.7 s; 5 ms fade-in / 200 ms fade-out; resampled to 44.1 kHz; downmixed to mono; peak normalized to -1 dBFS (gain +3.2 dB)
+
+## Ambient building noises (Tape 1 v2)
+
+Every file below is an edited excerpt of a real recording downloaded from [Freesound](https://freesound.org)
+(the HQ MP3 preview of each sound). Nothing was synthesized or generated. The license of each recording was
+checked on its own Freesound page. Editing used ffmpeg only: trim, resample to 44.1 kHz (where the preview
+was 48 kHz), mono (average of both channels, or one channel where noted), 10 ms linear fade-in and 30-80 ms
+linear fade-out, linear gain so that the decoded MP3 peaks at -6 dBFS (within 0.2 dB; for a few files the
+gain was trimmed after a first encode because MP3 coding moved the peak, and the gain listed is the one
+applied), MP3 encode (LAME VBR `-q:a 3`). No EQ, reverb, pitch shift, time stretch, noise reduction,
+compression/limiting or other effects were added. Excerpt times are positions in the preview as decoded by
+ffmpeg. Some recordings are stand-ins for the exact thing a sound id names (for example a vent cover for a
+ceiling tile); the Note of each such entry says so.
+
+### Public domain (CC0 1.0)
+
+#### "Radiator.wav" by dBMockingbird
+
+- Source: https://freesound.org/people/dBMockingbird/sounds/689883/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: A 15-minute recording of a steam radiator gurgling and clanking (Rode NT3 mics, Zoom H6). Each excerpt is one clank of the radiator and its pipes (the first has a smaller second tick 0.27 s later); the radiator's faint gurgle is audible underneath.
+- Used for:
+  - `amb/pipe_knock_1` (sound id `pipe_knock`): trimmed to 298.53-299 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono; peak normalized to -6 dBFS (gain -0.03 dB)
+  - `amb/pipe_knock_2` (sound id `pipe_knock`): trimmed to 103.215-103.65 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono; peak normalized to -6 dBFS (gain +0.47 dB)
+  - `amb/pipe_knock_3` (sound id `pipe_knock`): trimmed to 744.385-744.8 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono; peak normalized to -6 dBFS (gain +0.25 dB)
+
+#### "Radiator - Fills up with water" by flood-mix
+
+- Source: https://freesound.org/people/flood-mix/sounds/413478/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: A radiator filling up with water. The excerpt is one knock with its short metallic ring, over faint water gurgle, with a small water pop near the end.
+- Used for:
+  - `amb/pipe_knock_4` (sound id `pipe_knock`): trimmed to 61.197-61.56 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain -4.35 dB)
+
+#### "metal-thud.wav" by CaptainYulef
+
+- Source: https://freesound.org/people/CaptainYulef/sounds/638613/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: The author lightly slapped a metal air vent. Used as a stand-in for a duct popping on its own: no recording of a duct's thermal-expansion pop with usable quality was found.
+- Used for:
+  - `amb/duct_pop_1` (sound id `duct_pop`): trimmed to 0-0.8 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain -1.26 dB)
+
+#### "Heater Vent Hit Lower Part" by Ev-Dawg
+
+- Source: https://freesound.org/people/Ev-Dawg/sounds/336355/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: A home heater duct hit with a fist (the lower duct). Used as a stand-in for a duct popping on its own.
+- Used for:
+  - `amb/duct_pop_2` (sound id `duct_pop`): trimmed to 0.02-0.745 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain -2.29 dB)
+
+#### "Heater Vent Hit Higher Part.wav" by Ev-Dawg
+
+- Source: https://freesound.org/people/Ev-Dawg/sounds/336356/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: A home heater duct hit with a fist (the higher, ceiling duct). Used as a stand-in for a duct popping on its own.
+- Used for:
+  - `amb/duct_pop_3` (sound id `duct_pop`): trimmed to 0.019-0.77 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain -5.96 dB)
+
+#### "Vent Removal" by ME_Studios_Official
+
+- Source: https://freesound.org/people/ME_Studios_Official/sounds/649765/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: A vent cover being taken off and set aside. Used as a stand-in for a ceiling tile or loose panel shifting: no usable recording of a suspended ceiling tile moving was found. The original upload is a 128 kbps MP3.
+- Used for:
+  - `amb/tile_shift_1` (sound id `tile_shift`): trimmed to 1.098-1.56 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain -5.03 dB)
+  - `amb/tile_shift_2` (sound id `tile_shift`): trimmed to 2.896-3.8 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain +10.46 dB)
+
+#### "Plastic Metal Bang Bass" by qubodup
+
+- Source: https://freesound.org/people/qubodup/sounds/822566/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: A plastic cover snapping into place in a hole in a metal panel (part of a washer, per the author), recorded in a kitchen; split from a stereo recording, normalized and trimmed by the author in Audacity (the clip starts on the impact). Used as a stand-in for a ceiling tile or panel settling into its frame.
+- Used for:
+  - `amb/tile_shift_3` (sound id `tile_shift`): trimmed to 0-0.42 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain -5.57 dB)
+
+#### "dragging chair on concrete floor, wide room 05" by funkysandwich
+
+- Source: https://freesound.org/people/funkysandwich/sounds/871017/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: A chair dragged along a concrete floor in a storage shed/warehouse-type building.
+- Used for:
+  - `amb/chair_scrape_1` (sound id `chair_scrape`): trimmed to 0.036-1.55 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono; peak normalized to -6 dBFS (gain +1.41 dB)
+
+#### "There's someone upstairs" by lreeve
+
+- Source: https://freesound.org/people/lreeve/sounds/874901/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Movement upstairs, recorded through the ceiling. `amb/chair_scrape_2` and `amb/chair_scrape_3` are furniture being dragged across the floor upstairs (the author does not say what was dragged); `amb/thud_far_1` to `amb/thud_far_3` are single thuds of things set down or dropped upstairs.
+- Used for:
+  - `amb/chair_scrape_2` (sound id `chair_scrape`): trimmed to 88.684-89.85 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +11.68 dB)
+  - `amb/chair_scrape_3` (sound id `chair_scrape`): trimmed to 107.947-109.7 s; 10 ms fade-in / 80 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +11.81 dB)
+  - `amb/thud_far_1` (sound id `thud_far`): trimmed to 26.472-27.35 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +9.25 dB)
+  - `amb/thud_far_2` (sound id `thud_far`): trimmed to 70.206-70.95 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +7.70 dB)
+  - `amb/thud_far_3` (sound id `thud_far`): trimmed to 142.111-142.68 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +7.60 dB)
+
+#### "Distant Door Open & Close.wav" by B.Harkins
+
+- Source: https://freesound.org/people/B.Harkins/sounds/683700/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: A wooden door with a clanky handle, recorded from a distance, opened and closed three times (normal, soft, slammed); the first (normal) and second (soft) closes were used. The recording is very quiet (peaks around -46 dBFS), so the gain is large and the room's background hiss is raised with it.
+- Used for:
+  - `amb/door_far_1` (sound id `door_far`): trimmed to 3.658-4.75 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +40.93 dB)
+  - `amb/door_far_2` (sound id `door_far`): trimmed to 13.622-14.15 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +39.67 dB)
+
+#### "door close distant 1.wav" by IanStarGem
+
+- Source: https://freesound.org/people/IanStarGem/sounds/478076/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: An old sliding door closing in an empty house; real room acoustics, no reverb added by the author. Only the left channel was used: the two channels of the author's high-separation stereo microphones are slightly anti-correlated (about -0.17 during the event), so a mono sum would partly cancel.
+- Used for:
+  - `amb/door_far_3` (sound id `door_far`): trimmed to 1.744-3.4 s; 10 ms fade-in / 80 ms fade-out; 44.1 kHz preview (no resampling); left channel only; peak normalized to -6 dBFS (gain -3.46 dB)
+
+#### "Contactor/motor overload relay noises" by tt_runscript
+
+- Source: https://freesound.org/people/tt_runscript/sounds/807384/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: A Siemens 90 A contactor opening and closing, switched with the buttons of its overload relay. The excerpts are two of the loud contactor clunks. The original upload is an M4A (AAC) file.
+- Used for:
+  - `amb/relay_click_1` (sound id `relay_click`): trimmed to 34.322-34.7 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain -4.97 dB)
+  - `amb/relay_click_2` (sound id `relay_click`): trimmed to 38.929-39.33 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain -4.95 dB)
+
+#### "rotary_swich_relay.wav" by xdrav
+
+- Source: https://freesound.org/people/xdrav/sounds/112844/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: A rotary switch in a boiler room switching a relay (double click), recorded from about 1.5 m, with the boiler room's quiet background noise.
+- Used for:
+  - `amb/relay_click_3` (sound id `relay_click`): trimmed to 1.473-1.85 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); downmixed to mono; peak normalized to -6 dBFS (gain +2.38 dB)
+
+#### "switch big breaker metal click on, off.flac" by kyles
+
+- Source: https://freesound.org/people/kyles/sounds/451933/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: A big metal breaker switch; the "on" click was used.
+- Used for:
+  - `amb/relay_click_4` (sound id `relay_click`): trimmed to 0.189-0.62 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; mono source; peak normalized to -6 dBFS (gain -3.70 dB)
+
+#### "Door Knocks.wav" by CapsLok
+
+- Source: https://freesound.org/people/CapsLok/sounds/181923/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Muffled knocks on a door (AKG C214). Door knocks used for knocks on a wall: dull wood knocks, no street or outdoor sound.
+- Used for:
+  - `amb/wall_knock_1` (sound id `wall_knock`): trimmed to 2.968-3.8 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain -3.90 dB)
+  - `amb/wall_knock_2` (sound id `wall_knock`): trimmed to 14.776-15.55 s; 10 ms fade-in / 60 ms fade-out; 44.1 kHz preview (no resampling); mono source; peak normalized to -6 dBFS (gain -5.16 dB)
+
+#### "door-knock-open-wooden_Distant.wav" by ragamuffin
+
+- Source: https://freesound.org/people/ragamuffin/sounds/186517/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Knocking on a door inside a house, recorded from about 10 m. The large gain also raises the recording's low background hum.
+- Used for:
+  - `amb/wall_knock_3` (sound id `wall_knock`): trimmed to 5.697-6.55 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +19.87 dB)
+  - `amb/wall_knock_4` (sound id `wall_knock`): trimmed to 8.167-8.86 s; 10 ms fade-in / 50 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +21.40 dB)
+
+#### "Noisy Neighbours_Renovation works (dropping and dragging objects).wav" by KaleidacousticsAudio
+
+- Source: https://freesound.org/people/KaleidacousticsAudio/sounds/630413/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Renovation work in the apartment upstairs (X/Y stereo, Zoom H5); the excerpt is one object dropped on the floor.
+- Used for:
+  - `amb/thud_far_4` (sound id `thud_far`): trimmed to 8.117-8.72 s; 10 ms fade-in / 60 ms fade-out; resampled from 48 kHz to 44.1 kHz; downmixed to mono; peak normalized to -6 dBFS (gain +19.41 dB)
