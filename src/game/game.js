@@ -375,7 +375,7 @@ export class Game {
       el.classList.toggle('on', on);
     }
     if (on) {
-      const txt = this.ui.s.loading + '.'.repeat(1 + (Math.floor(now / 450) % 3));
+      const txt = this.ui.s.zoneLoading + '.'.repeat(1 + (Math.floor(now / 450) % 3));
       if (el.textContent !== txt) el.textContent = txt;
     }
   }
