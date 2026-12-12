@@ -8,7 +8,7 @@ refractor bowl in its door frame underneath). Zinc spangle, dark weathering stre
 rust, a rusty foot; the housing chalky and grimy.
 
 Origin: ground at the pole centre; the arm reaches toward -Y (glTF +Z, over the street).
-The pier stands 0.06 m proud of the ground.
+The pier stands 0.06 m proud of the ground (nothing below it).
 Nodes:
   street_lamp   all of it
 Materials of note:
@@ -114,7 +114,7 @@ def build():
     glass = L.material('lens', '#d6d0bc', rough=0.25)
     p = []
     # ------------------------------------------------------------------ pier, base plate, anchor bolts
-    p.append(L.cylinder(0.30, PIER_H + 0.05, (0, 0, (PIER_H - 0.05) / 2), mat=pier, segs=24, bev=0.012, bseg=1))
+    p.append(L.cylinder(0.30, PIER_H, (0, 0, PIER_H / 2), mat=pier, segs=24, bev=0.012, bseg=1))
     p.append(L.box_mm(-0.17, 0.17, -0.17, 0.17, PIER_H, Z_FOOT, galv, bev=0.006, seg=1))
     for sx in (-1, 1):
         for sy in (-1, 1):
@@ -136,9 +136,10 @@ def build():
     # hand-hole cover on the back (away from the street), two screws
     zh = 0.58
     rh = pole_r(zh)
-    p.append(L.box_mm(-0.042, 0.042, rh - 0.012, rh + 0.006, zh - 0.11, zh + 0.11, galv, bev=0.004, seg=1))
-    for dz in (-0.085, 0.085):
-        p.append(L.cylinder(0.006, 0.006, (0, rh + 0.008, zh + dz), rot=(90, 0, 0), mat=galv, segs=8))
+    p.append(L.box_mm(-0.046, 0.046, rh - 0.03, rh + 0.004, zh - 0.12, zh + 0.12, galv, bev=0.005, seg=1))
+    p.append(L.box_mm(-0.038, 0.038, rh, rh + 0.010, zh - 0.11, zh + 0.11, galv, bev=0.004, seg=1))
+    for dz in (-0.09, 0.09):
+        p.append(L.cylinder(0.007, 0.006, (0, rh + 0.012, zh + dz), rot=(90, 0, 0), mat=galv, segs=8))
     # ------------------------------------------------------------------ clamp sleeve and the upswept arm
     za = 6.88
     p.append(L.cylinder(pole_r(za) + 0.010, 0.34, (0, 0, za + 0.02), mat=galv, segs=20, bev=0.004, bseg=1))

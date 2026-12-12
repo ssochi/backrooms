@@ -56,7 +56,10 @@ ALL = ['troffer_1200', 'exit_door', 'exit_sign', 'tripod_camcorder', 'flight_cas
        'wall_poster_closing', 'shelf_rack', 'checkout_counter', 'radio_portable', 'filing_cabinet',
        # A3 "the house"
        'grandfather_clock', 'bookshelf', 'tv_stand', 'sideboard', 'armchair', 'rug', 'portrait', 'backpack',
-       'pool_ladder', 'interior_door', 'growth_a', 'growth_b', 'growth_c']
+       'pool_ladder', 'interior_door', 'growth_a', 'growth_b', 'growth_c',
+       # A4 the pits / the offices / the red street
+       'cubicle_panel', 'cubicle_post', 'desk_phone', 'whiteboard', 'plank', 'plank_snap', 'suitcase',
+       'plastic_chair', 'house_facade', 'street_lamp', 'mailbox', 'water_cooler']
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 
