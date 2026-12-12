@@ -65,7 +65,7 @@ await page.evaluate(([lazy, fromChase, trace]) => {
     }
     const gallery = g.level.id === 'gallery';
     const store = g.level.id === 'store';
-    const lobby = g.level.id === 'lobby' || gallery || store || g.level.id === 'house';
+    const lobby = g.level.id === 'lobby' || gallery || store || g.level.id === 'house' || g.level.id === 'pits';
     if (store) {
       // the prologue: through the staff door, the note in the office, down to
       // the stockroom, back into the seam (the zone then becomes Level 0)
@@ -138,6 +138,48 @@ await page.evaluate(([lazy, fromChase, trace]) => {
       goals.push({ name: 'alcove', x: el.rect[0] + 0.3, z: (el.rect[1] + el.rect[3]) / 2, reach: 0.4, run: true, until: 'poolOut' });
       const pe = F('passage_end');
       goals.push({ name: 'passage_end', x: pe.rect[0] + 0.6, z: pe.pos[1], reach: 0.4 });
+    } else if (g.level.id === 'pits') {
+      // A4: out of the vestibule into the dark hall (her glove and a battery;
+      // something stands between the pillars), under the boards, the plank
+      // walkway (the board over pit 9 gives), down the chute; the suitcase on
+      // her rope, the phones one after another to her map; across the street
+      // to the voice at the open door; back to the rope, which pulls you up;
+      // the green door, the room that went wrong, the vent
+      goals.push({ name: 'hall_in', x: 8.6, z: 6.6, reach: 0.8 });
+      const bt = it('battery');
+      if (bt) goals.push({ name: 'battery', x: bt.x + 0.4, z: bt.z + 0.7, interact: 'battery', reach: 0.9 });
+      goals.push({ name: 'sighting', x: 31.2, z: 16.8, reach: 1.0 });
+      goals.push({ name: 'boards_hall', x: 39.6, z: 19.2, reach: 0.5 });
+      goals.push({ name: 'boards_through', x: 41.8, z: 19.2, reach: 0.5 });
+      const pl = F('planks').list;
+      for (const k of pl) {
+        const cx = (k.rect[0] + k.rect[2]) / 2, cz = (k.rect[1] + k.rect[3]) / 2;
+        goals.push({ name: 'plank' + k.n, x: cx, z: cz, reach: 0.35, until: k.snap ? 'chute' : undefined });
+        if (k.snap) break;
+      }
+      const sc = it('suitcase');
+      goals.push({ name: 'suitcase', x: sc.x - 0.7, z: sc.z, interact: 'suitcase', reach: 0.9 });
+      goals.push({ name: 'closet_door', x: 25.4, z: 42.5, reach: 0.7 });
+      for (const ph of F('phones').list) goals.push({ name: 'phone' + ph.n, x: ph.pos[0], z: ph.pos[2] - 1.4, reach: 1.6 });
+      const wb = it('whiteboard');
+      goals.push({ name: 'whiteboard', x: wb.x + 1.0, z: wb.z, interact: 'whiteboard', reach: 1.4 });
+      const ex = F('exit_doors');
+      const exm = (ex.x[0] + ex.x[1]) / 2;
+      goals.push({ name: 'window', x: exm, z: ex.z - 1.6, reach: 0.8, until: 'lure' });
+      goals.push({ name: 'doors_out', x: exm, z: ex.z + 1.2, reach: 0.7 });
+      const lf = F('lure');
+      goals.push({ name: 'porch', x: lf.pos[0], z: lf.trigger[1] - 0.8, reach: 0.5 });
+      goals.push({ name: 'door', x: lf.pos[0], z: lf.trigger[1] + 0.5, reach: 0.3, until: 'lured' });
+      goals.push({ name: 'flee_street', x: exm, z: ex.z + 1.2, reach: 0.8, run: true });
+      goals.push({ name: 'flee_doors', x: exm, z: ex.z - 1.2, reach: 0.8, run: true });
+      goals.push({ name: 'flee_closet', x: 25.4, z: 42.5, reach: 0.8, run: true });
+      const cr = it('chute_rope');
+      goals.push({ name: 'rope', x: cr.x - 0.6, z: cr.z, interact: 'chute_rope', reach: 0.9, run: true, until: 'hauled' });
+      const gd = it('green_door');
+      goals.push({ name: 'green_door', x: gd.x - 0.5, z: gd.z, interact: 'green_door', reach: 0.9 });
+      goals.push({ name: 'warped_in', x: 61.6, z: 19.2, reach: 0.6 });
+      const vt = it('vent');
+      goals.push({ name: 'vent', x: vt.x - 0.6, z: vt.z, interact: 'vent', reach: 0.9 });
     } else if (lobby) {
       // the rebuilt Level 0: camp -> the line -> the cut -> the cord to the TV
       // -> Dan's way through the dark rooms -> the crack -> the door
@@ -399,7 +441,8 @@ await page.evaluate(([lazy, fromChase, trace]) => {
     p.pitch = 0;
     keys.add('KeyW');
     const chasing = g.chapter.chase && (e.state === 'chase' || e.state === 'scream' || e.state === 'hunt');
-    if (goal.run || (chasing && !lazy)) keys.add('ShiftLeft');
+    // (--lazy: walks whenever it is being chased, even where the route runs)
+    if ((goal.run && !(lazy && chasing)) || (chasing && !lazy)) keys.add('ShiftLeft');
     // stuck detection
     const mv = Math.hypot(wd(bot.lastPos[0], p.x), wd(bot.lastPos[1], p.z));
     bot.lastPos = [p.x, p.z];

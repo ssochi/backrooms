@@ -545,12 +545,17 @@ export class Props {
       const dx = wrapDelta(px, it.x, S), dz = wrapDelta(pz, it.z, S);
       const dy = it.y - camPos.y;
       const d = Math.hypot(dx, dy, dz);
-      if (d > it.r) continue;
+      // reach: how far it is from you, not counting the first 0.9 m of
+      // height (a thing on the floor is in reach when you stand over it)
+      const reach = Math.hypot(dx, dz, Math.max(0, Math.abs(dy) - 0.9));
+      if (reach > it.r) continue;
       const dot = (dx * camDir.x + dy * camDir.y + dz * camDir.z) / d;
       if (dot < 0.86) continue;
       if (!this.level.grid.los(px, pz, px + dx * 0.85, pz + dz * 0.85)) continue;
-      if (d < bd) {
-        bd = d;
+      // the one you are looking at, then the nearer one
+      const score = (1 - dot) * 4 + d * 0.15;
+      if (score < bd) {
+        bd = score;
         best = it;
       }
     }

@@ -679,7 +679,8 @@ export class PitsChapter extends Chapter1 {
     s.t += dt;
     const k = smoothstep(0, 1.2, s.t);
     p.yaw = s.yaw0 + Math.atan2(Math.sin(Math.PI / 2 * -1 - s.yaw0), Math.cos(Math.PI / 2 * -1 - s.yaw0)) * k;
-    rig.extraY = -1.25 * k;
+    // (down to 0.4 m, wherever the eye is: by the vent you are already low)
+    rig.extraY = -Math.max(0, p.eye - 0.4) * k;
     p.x += (vf.x - 0.2 - p.x) * Math.min(1, dt * 1.5 * k);
     p.z += (vf.pos[1] - p.z) * Math.min(1, dt * 1.5 * k);
     g.cam.mCamera.uniforms.uFade.value = smoothstep(1.4, 3.2, s.t);

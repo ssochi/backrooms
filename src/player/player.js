@@ -2,10 +2,12 @@
 // handheld camcorder rig (spring-damped look, sway, bob, breathing, zoom).
 import * as THREE from 'three';
 import { clamp, damp, lerp, mod, fbm1, Spring, smoothstep } from '../core/util.js';
+import { CROUCH as LOW_CELL } from '../world/grid.js';
 
 const RADIUS = 0.2;
 const EYE = 1.6;
 const EYE_CROUCH = 1.05;
+const EYE_LOW = 0.45; // on hands and knees, under something (raster CROUCH)
 const WALK = 1.45;
 const RUN = 3.6;
 const CROUCH = 0.8;
@@ -26,6 +28,7 @@ export class Player {
     this.staminaDelay = 0;
     this.crouch = 0;
     this.crouching = false;
+    this.low = 0; // 0..1 down on hands and knees (a low opening)
     this.running = false;
     this.stepDist = 0;
     this.stepPhase = 0;
@@ -92,6 +95,17 @@ export class Player {
     const clr = lv.grid.clearance(this.x, this.z, 0.5);
     this.squeeze = damp(this.squeeze, clr < 0.62 ? 1 : 0, 8, dt);
     target = lerp(target, Math.min(target, 0.75), this.squeeze);
+    // a low opening (boards across a doorway): down on hands and knees a
+    // little before you get to it, up again once you are through
+    let low = (lv.grid.flagsAt(this.x, this.z) & LOW_CELL) !== 0;
+    const vl = Math.hypot(this.vx, this.vz);
+    if (!low && vl > 0.05) {
+      const ux = this.vx / vl, uz = this.vz / vl;
+      for (const a of [0.25, 0.5, 0.75]) if ((lv.grid.flagsAt(this.x + ux * a, this.z + uz * a) & LOW_CELL) !== 0) low = true;
+    }
+    this.low = damp(this.low, low ? 1 : 0, low ? 7 : 4, dt);
+    if (this.low > 0.4) this.running = false;
+    target = lerp(target, Math.min(target, 0.5), this.low);
     // world-space wish velocity
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     const wx = (fx * c + fz * s) * target;
@@ -162,8 +176,9 @@ export class Player {
     if (this.stepDist >= stepLen) {
       this.stepDist -= stepLen;
       const wading = this.wade > 0.12;
-      const loud = wading ? 0.55 : this.crouching ? 0.08 : this.running ? 1.0 : 0.32;
-      this.steps.push({ loud, run: this.running, crouch: this.crouching, wade: wading ? this.wade : 0 });
+      const soft = this.crouching || this.low > 0.5;
+      const loud = wading ? 0.55 : soft ? 0.08 : this.running ? 1.0 : 0.32;
+      this.steps.push({ loud, run: this.running, crouch: soft, wade: wading ? this.wade : 0 });
       this.lastNoise = Math.max(this.lastNoise, loud);
     }
     this.lastNoise = Math.max(0, this.lastNoise - dt * 0.8);
@@ -186,7 +201,7 @@ export class Player {
   }
 
   get eye() {
-    return lerp(EYE, EYE_CROUCH, this.crouch);
+    return lerp(lerp(EYE, EYE_CROUCH, this.crouch), EYE_LOW, this.low);
   }
 }
 

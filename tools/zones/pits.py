@@ -292,7 +292,8 @@ def boards(z, feats):
     obox(z, (x - 0.35, 0.62, BOARD_Z[0] - 0.55), (0.0, 0.97, 0.243), (0.0, -0.243, 0.97), (1.0, 0.0, 0.0),
          0.65, 0.095, 0.017, 'board')
     # walking: the doorway is open below 0.7 m only
-    z.block(PH[2] - T / 2 - 0.1, BOARD_Z[0], PH[2] + T / 2, BOARD_Z[1], CROUCH, sight=False)
+    # (it does not fit under them: NOENTITY)
+    z.block(PH[2] - T / 2 - 0.1, BOARD_Z[0], PH[2] + T / 2, BOARD_Z[1], CROUCH | NOENTITY, sight=False)
     feats.append(('boarded', dict(rect=[PH[2] - 0.6, BOARD_Z[0], PH[2] + 0.6, BOARD_Z[1]], x=PH[2],
                                   z=list(BOARD_Z), gap=0.7)))
 
@@ -325,16 +326,17 @@ def pit_room(z, feats):
         z.block(px0, pz0, px1, pz1, PIT, sight=False)
     feats.append(('pits', dict(list=pits, depth=PIT_DEPTH)))
     # the walkway: two scaffold boards side by side over each pit, bearing on
-    # the floor either side (walkable 0.6 m wide)
+    # the floor either side (walkable 0.8 m wide: with a 0.2 m body radius
+    # your centre stays over the 0.46 m of boards)
     planks = []
     for (ij, ax) in WALK:
         cx, cz = pit_centre(*ij)
         if ax == 'x':
-            rect = [cx - 1.2, cz - 0.3, cx + 1.2, cz + 0.3]
+            rect = [cx - 1.2, cz - 0.4, cx + 1.2, cz + 0.4]
             yaw = 0.0
             offs = [(0.0, -0.117), (0.0, 0.117)]
         else:
-            rect = [cx - 0.3, cz - 1.2, cx + 0.3, cz + 1.2]
+            rect = [cx - 0.4, cz - 1.2, cx + 0.4, cz + 1.2]
             yaw = math.pi / 2
             offs = [(-0.117, 0.0), (0.117, 0.0)]
         snap = ij == SNAP
@@ -385,7 +387,11 @@ def pit_room(z, feats):
             power=5.0)
     z.light('green_crack', (x1 - T / 2 - 0.01, 1.0, GREEN_Z[1] + 0.01), size=(0.04, 1.9), dir=(-1.0, 0.0, 0.0),
             circuit='green', power=1.5)
-    feats.append(('green_door', dict(pos=[x1, gz], z=list(GREEN_Z), x=x1, normal=[-1, 0], y=0.0)))
+    # (shut until it is opened: the game clears this when the leaf swings)
+    dr = [x1 - T / 2 - 0.05, GREEN_Z[0], x1 + T / 2 + 0.05, GREEN_Z[1]]
+    z.block(dr[0], dr[1], dr[2], dr[3], SOLID, sight=True)
+    feats.append(('green_door', dict(pos=[x1, gz], z=list(GREEN_Z), x=x1, normal=[-1, 0], y=0.0,
+                                     rect=[round(v, 3) for v in dr])))
     # fixtures: most burn
     troffer_grid(z, PR, CEIL, lambda cx, cz: 'on' if rng.random() < 0.8 else ('flicker' if rng.random() < 0.3 else 'off'),
                  'pits', power=52.0)
@@ -663,6 +669,10 @@ def street(z, feats):
     hy = y + KERB + PORCH
     z.vbase = hy
     z.floor(hx0, hz0 + 0.3, hx1, hz1, y=hy, mat='floor_hall')
+    # the threshold through the front wall (the porch's top to the hall): a
+    # floor, or the export takes the doorway for a drop and walls it off
+    z.floor(door_x - 0.5, FRONT_Z, door_x + 0.5, hz0 + 0.3, y=hy, mat='floor_hall')
+    z.set_height(door_x - 0.5, FRONT_Z - 0.15, door_x + 0.5, hz0 + 0.3, hy)
     z.ceiling(hx0, hz0 + 0.3, hx1, hz1, y=hy + 2.5, mat='ceil_w')
     wall(z, (hx0, hz1), (hx0, hz0 + 0.3), 'wall_hall', 'wall_ext', y0=hy, y1=hy + 2.5)
     wall(z, (hx1, hz0 + 0.3), (hx1, hz1), 'wall_hall', 'wall_ext', y0=hy, y1=hy + 2.5)

@@ -388,7 +388,16 @@ function pitsUpdate(P, dt, t) {
   if (gd && gd.opening && gd.open < 1) {
     gd.open = Math.min(1, gd.open + dt * 0.6);
     const e = gd.open < 0.5 ? 2 * gd.open * gd.open : 1 - Math.pow(-2 * gd.open + 2, 2) / 2;
-    if (gd.leaf) gd.leaf.rotation.y = -e * 1.45;
+    // (pushed: it swings away from you, into the room beyond)
+    if (gd.leaf) gd.leaf.rotation.y = e * 1.55;
     gd.crack.visible = gd.open < 0.05;
+    // the doorway is passable once the leaf is out of the way
+    const r = gd.f.rect;
+    if (r && gd.open > 0.4 && !gd.cleared) {
+      gd.cleared = true;
+      const lv = P.level;
+      lv.grid.setBlocked(r[0], r[1], r[2], r[3], false);
+      if (lv.nav && lv.nav.refresh) lv.nav.refresh(r[0], r[1], r[2], r[3]);
+    }
   }
 }

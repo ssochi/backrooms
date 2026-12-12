@@ -260,71 +260,119 @@ One 115 m wrap-around map, now laid out as districts [V2 wayfinding §5]:
    household, where you were when it woke, pool, passage). The Director keeps
    its own scares out of the crawl, the nest, the pool and the passage.
 
-### A4 · The pits (74–92 min) — build plan (zone `pits`)
-Zone 76.8 × 76.8 m. Levels never overlap in plan (2D collision): the pillar
-hall, the pit room and the warped room at y = 0 in the north half; the offices
-and the street at y = −6 in the south half; the chute is a sequence, not a
-place.
+### A4 · The pits (74–92 min) — as built (zone `pits`, `src/game/pits.js`)
+Zone 76.8 × 76.8 m (`tools/zones/pits.py`). Levels never overlap in plan (2D
+collision): vestibule, pillar hall, pit room and warped room at y = 0 in the
+north half; the offices and the street at y = −6 in the south half; the chute
+and the haul are sequences, not places. Entered from the house's passage end
+through connector `house_pits` (the house prefetches the zone on the climb out
+of the pool and swaps it in while the picture is black).
 
-1. **Pillar hall** (x 0–38.4, z 0–28.8; ceiling 3.0). You squeeze out of the
-   house's split into a hall of square papered pillars on a 4.8 m grid. Nearly
-   all of it is dark; three fixtures still burn far off. **Guidance:** the
-   expedition's green glow sticks on the floor every 6–8 m (some dimmer than
-   others), one short false branch that ends at a dropped glove and a spare
-   battery. **Fear:** footsteps that keep pace in the dark and stop when you
-   stop; halfway, the camera light catches something tall between two pillars
-   at the edge of its reach, and it steps behind one. Nothing comes.
-2. **Boarded opening.** Planks nailed across a doorway, one missing at the
-   bottom: crouch through. Light and hum behind.
-3. **Pit room** (x 38.4–57.6, z 4.8–24). Lit, humming, ten seconds of relief,
-   then the floor: a grid of square black pits, a strip of floor too narrow to
-   walk between them, the expedition's floor tape and marker numbers beside
-   each one. Their plank walkway zigzags across, a work lamp and a rope coil at
-   its start. Across the room a wooden door with green light at its cracks.
-   From the pits: moving air, and now and then a phone ringing far below.
-   Halfway, the plank over **pit 9** creaks, then snaps.
-4. **The chute** (sequence, ~3 s): dark, a steel chute, scraping, a hard
-   landing on carpet tiles in a supply closet whose door stands open.
-5. **Offices · Rest 3** (x 0–28.8, z 38.4–57.6, y −6; dropped ceiling 2.7).
-   Grey-blue carpet tiles, cubicles, CRT desks, cooler light, some tubes out.
-   **Guidance:** a desk phone rings somewhere ahead; when you get near it
-   stops and another starts further on (four in a row), leading through the
-   cubicles to **Marta's whiteboard** (wall map 3: the pits, the offices, the
-   street; "the house across the street is not them"). At the chute's foot a
-   red rope comes down out of the dark with an old suitcase tied to its end as
-   a weight; in it, her last camcorder cassette (**T4**). The rope will not
-   take your weight. A long window wall looks out on a **red street**.
-6. **The street** (x 0–28.8, z 57.6–72, y −6; open to 12 m). Indoor and
-   wrong: kerbs, asphalt, three house fronts, street lamps, a sky that is a
-   dark red ceiling. Nothing moves. **The lure:** while you read the board,
-   voices from outside ("Hello? Is anyone there?" — the mimic using the
-   expedition's voices); the middle house's door is open. Inside, a short dark
-   hall, the voice once more right in front of you, then the scream. **Set
-   piece chase:** back across the street, through the lobby doors, through
-   the cubicles (phones all ringing at once) to the rope. E on the rope: it
-   goes taut and you are pulled up the chute by something you never see.
-7. **Warped room** (x 57.6–76.8, z 0–28.8; ceiling 4–7 m, uneven). You come
-   up on the far side of the pit room, by the green door; through it, a room
-   that went wrong: wallpaper stretched sideways, a ceiling too high and
-   sagging, a hill of carpet with one white plastic chair on top, furniture
-   half sunk into the walls. A screech from somewhere behind the walls. A wall
-   vent with its grille on the floor → A5.
+1. **Vestibule** (x 2.4–7.2, z 4.8–8.4): a small lit room; the split you came
+   through is a hand wide in its west wall. It opens east onto the dark.
+2. **Pillar hall** (x 7.2–40.8, z 2.4–31.2; ceiling 3.0). Square papered
+   pillars on a 4.8 m grid (one missing, some 1.2 wide). Nearly all of it is
+   dark: three tubes still burn far off and one flickers. **Guidance:** the
+   expedition's green glow sticks on the floor (some dimmer than others), a
+   short false branch that ends at her dropped glove and a spare battery.
+   **Fear:** footsteps among the pillars that keep pace with yours, off to one
+   side, and stop when you stop (the first 28 s in the hall); at the trigger
+   halfway, something tall stands between two pillars at the edge of the light,
+   facing you; once you have seen it (or come within 7 m, or 10 s pass) it
+   steps behind a pillar and is gone. Nothing comes.
+3. **Boarded doorway** (x 40.8, z 18.6–19.8): boards nailed across it, the
+   bottom one gone. Coming up to it you go down on hands and knees (any cell
+   marked CROUCH in the move raster lowers the eye to 0.45 m) and under. The
+   tall one does not fit.
+4. **Pit room** (x 40.8–60, z 9.6–28.8). Lit, humming. The floor is a grid of
+   7 × 9 square pits (1.8 × 1.85 m, 3.4 m deep), 0.3 m of floor between them
+   (too narrow to walk), five islands, floor tape and marker numbers. The
+   expedition's walkway: pairs of scaffold boards over six pits, zigzagging
+   between the islands; a work lamp, a rope spool and a flight case at its
+   start. Across the room the green door, light at its cracks, and Marta's red
+   rope tied to a filing cabinet and over the edge of pit 12. Now and then a
+   phone rings once, far down one of the pits. On the board over **pit 9** you
+   look down as it flexes and creaks; it snaps.
+5. **The chute** (sequence, 6 s): black, scraping, a second slide, a hard
+   landing on carpet tiles in a supply closet in the offices' north-east corner.
+6. **Offices · Rest 3** (x 2.4–31.2, z 40.8–60, y −6; ceiling 2.7). Grey-blue
+   carpet tiles, five cubicle pods, private offices with CRT desks and filing
+   cabinets, a copier, a water cooler, plants. At the chute's foot her rope
+   comes down out of the dark with an old suitcase tied to it as a weight: in
+   it her note and her last cassette (**T4**). The rope creaks and takes a
+   little weight, then nothing. **Guidance:** a desk phone rings; within 3 m in
+   sight of it, it stops and the next one starts further on (four in a row),
+   the last by **Marta's whiteboard** (wall map 3: the hall, her sticks, the
+   pits, the offices, the street; "rope = mine / can't climb it", "the house
+   across the street is NOT THEM"). A long window wall with glass doors looks
+   out onto the street.
+7. **The street** (x 2.4–40.8, z 60–76.8, y −6). Indoors and wrong:
+   pavements and kerbs, asphalt, three house fronts, sodium street lamps gone
+   red (one out), a sky that is a dark red self-lit ceiling, red haze (zone
+   atmos area). Nothing moves. **The lure:** a few seconds after you step back
+   from the board, voices from the middle house ("hello?", "help") every 7–11
+   s; its door stands open onto a short dark hall. On the porch the voice once
+   more, right in front of you; 1.5 s later it is standing in the hall; 0.8 s
+   after that it comes. **Set-piece chase:** back across the street, through
+   the glass doors, through the cubicles (every phone ringing at once) to the
+   closet and the rope. E on the rope: it goes taut, you are dragged into the
+   chute as its hand comes through behind you, and pulled up in the dark by
+   something you never see. (Never going: it stops calling after 80 s and
+   comes out looking. Never reading the board: the calling starts after 150 s
+   on the floor anyway. Pulling the rope before then: two tries hurry it.)
+8. **Far landing → warped room** (x 60–74.4, z 7.2–31.2): you come up out of
+   pit 12 onto the far side, by the green door, which now opens (pushed, it
+   swings away into the room beyond). A room that went wrong: the same
+   wallpaper stretched sideways, a ceiling that rises and slopes, a hill of
+   carpet with one white plastic chair on top, a sofa and a kitchen chair half
+   sunk into the walls, a sideboard sunk into the floor, a bulb on a long flex.
+   A screech from somewhere behind the walls a few seconds after you enter. A
+   wall vent with its grille on the floor: crawl in → A5 (connector
+   `pits_copy`; until A5 exists, the tape ends there).
 
-### A5 · The copy (92–107 min) — finale
-1. **Sign wall.** A room of identical CLOSING DOWN signs, two sunk into the
-   floor — the prologue store's signs. Counting them points at a hollow
-   wall; a loose drywall panel.
-2. **The store copy.** Dark. A copy of Halvorsen's built by someone who never
-   saw it lit: furniture clipped into the floor, mannequins, signs hanging,
-   aisles that loop. A TV on a cart plays the store's own local-TV advert
-   (ours, rendered in-engine) — the beacon. **Marta's real voice** on a radio:
-   new words that react to you; the mimic answers with her old ones.
-3. **Final chase · Set piece.** Hum drop, lights dying behind you in a line,
-   footsteps, silence, then the scream once it has line of sight. A route you
-   have already walked, a loop, a last crack. The ringing leads to the real
-   fire door. A stairwell going down, the door bricked from the inside. NO
-   SIGNAL. Epilogue: the tape playing on a TV in another room (Kane's FF2
-   ending, our room).
+Checkpoints: vestibule, hall, pit room, offices, the street (where the lure
+sprang), far landing, warped room. Rooms' reverb: hall and pit room `ir_hall`,
+offices `ir_office`, closet `ir_cellar`, the street its own `acoustic` area.
+
+### A5 · The copy (92–107 min) — finale — build plan (zone `copy`)
+Zone 57.6 × 57.6 m, one level (y = 0) except the stair down. Entered from the
+warped room's vent (connector `pits_copy`: the pits' vent mouth is the duct's
+mouth here, same heading).
+
+1. **The duct** (x 0.6–12, z 3.8–9.6; 0.6 m high, 0.7 wide, one dog-leg). On
+   hands and knees in galvanised steel, the camera light the only light. The
+   duct pops and ticks; halfway something knocks on it from outside, twice.
+   Ahead, faint, a jingle. The grille at the end is loose: you push it out
+   and it clangs onto carpet.
+2. **Sign room · Rest 4** (x 12–31.2, z 4.8–14.4; lit). Rows of identical
+   wooden CLOSING DOWN A-boards all facing the duct, posters of the same sign
+   every 1.2 m along both walls, two boards sunk to their hinges in the floor.
+   The store's carpet and ceiling. The jingle is behind the east wall; there,
+   one drywall sheet is loose, blue light flickering at its edges. E: you
+   pull it off and it falls into the dark beyond.
+3. **The store copy** (x 31.2–57.6, z 0–38.4; ceiling 3.0, nearly dark). The
+   prologue's showroom built by something that never saw it lit: dust-sheeted
+   sofas and dressers half sunk into the carpet, the checkout counter facing
+   the wall, the storefront's papered windows and glass doors opening onto
+   brick, steel shelving in a ring of aisles at the back. **Beacon:** a TV on
+   a cart in the middle plays the store's own advert (ours, drawn in-engine:
+   HALVORSEN HOME FURNISHINGS, the closing-down sale) over and over, its light
+   the only light. **Marta:** by the TV her radio on a sheeted table, hissing;
+   her last note under it (the door by the phone is the real one). When you
+   come close the radio finds her: her own voice, through the radio, words
+   you have not heard ("it's you", "over there"). From the dark between the
+   shelves, the same voice answers, unfiltered, with her old words ("hello?",
+   "I need your help"). The radio goes dead.
+4. **Final chase · Set piece.** The hum drops; the tubes that still burn go
+   out one after another in a line towards you; footsteps; silence; then the
+   scream as soon as it can see you. The ring of aisles loops; at its far end a
+   last crack between a shelf unit and the wall (it cannot follow). Beyond, a
+   back corridor; a wall phone ringing by a fire door with a lit EXIT sign.
+5. **The exit.** Through the fire door a stairwell going down, two flights,
+   a bulkhead flickering. At the bottom the door is bricked up from the inside.
+   The camera's battery warning, the picture breaks up, black, hiss.
+6. **Epilogue.** A dim room somewhere else: a TV on a stand plays the tape's
+   last seconds (the bricked doorway), then snow. The end card.
 
 ### 3.1 Content budget [EXP pacing §0]
 
