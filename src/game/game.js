@@ -20,7 +20,13 @@ export class Game {
   constructor() {
     this.canvas = document.getElementById('view');
     this.ui = new UI();
-    this.renderer = new Renderer(this.canvas);
+    try {
+      this.renderer = new Renderer(this.canvas);
+    } catch (e) {
+      // no WebGL 2 (acceleration off, blocklisted GPU, remote desktop...)
+      this.ui.fatal(this.ui.s.noWebGL, e);
+      throw e;
+    }
     this.renderer.onResize = (vp) => this.ui.layout(vp);
     this.ui.layout(this.renderer.cssViewport);
     this.cam = this.renderer.cam;
@@ -50,15 +56,35 @@ export class Game {
       if (this.reading && this.reading.transcript) this.ui.note(this.reading.id);
     };
     this.input.onLockChange = (locked) => {
-      if (!locked && this.state === 'play' && !this.paused && !this.input.lockFailed) {
+      if (locked && this.paused && this._resumeWanted) this._finishResume();
+      else if (!locked && this.state === 'play' && !this.paused && !this.input.lockFailed) {
         if (this.modal) this.closeNote();
         this.pause();
       }
     };
+    // a refused lock while resuming: in a frame that forbids the lock, play on
+    // with drag-to-look; otherwise wait for the next click
+    this.input.onLockRefused = () => {
+      this._lockAnswered = true;
+      if (this.paused && this._resumeWanted && this.input.lockUnavailable) this._finishResume();
+    };
     window.addEventListener('keydown', (e) => this._key(e));
+    // the wheel must not scroll the page the game is embedded in
     window.addEventListener('wheel', (e) => {
+      if (this.state !== 'play' || this.paused) return;
+      e.preventDefault();
       if (this.modal) this._scrollNote(e.deltaY);
-    }, { passive: true });
+    }, { passive: false });
+    // focus elsewhere (the chat, another window, another tab): stop the tape
+    const away = () => {
+      if (this.state !== 'play' || this.paused) return;
+      if (this.modal) this.closeNote();
+      this.pause();
+    };
+    window.addEventListener('blur', away);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) away();
+    });
     this._wireMenus();
   }
 
@@ -113,7 +139,43 @@ export class Game {
     this.rig.update(0.016, this.player);
     this._updateWorld(0.016);
     this.renderer.gl.compile(this.scene, this.camera);
+    await this._warmUp();
     this.state = 'title';
+  }
+
+  /** upload every texture and draw everything once behind the loading bar, so
+   *  the first look around does not stall on lightmap decodes */
+  async _warmUp() {
+    if (this.renderer.norender) return;
+    const gl = this.renderer.gl;
+    const texs = new Set();
+    const add = (v) => {
+      if (v && v.isTexture && !v.isRenderTargetTexture) texs.add(v);
+    };
+    const flip = [];
+    this.scene.traverse((o) => {
+      flip.push([o, o.visible, o.frustumCulled]);
+      o.visible = true;
+      o.frustumCulled = false;
+      const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      for (const m of mats) {
+        if (m.uniforms) for (const k in m.uniforms) add(m.uniforms[k].value);
+        for (const k of ['map', 'normalMap', 'aoMap', 'emissiveMap', 'roughnessMap', 'alphaMap']) add(m[k]);
+      }
+    });
+    let i = 0;
+    for (const t of texs) {
+      gl.initTexture(t);
+      if (++i % 6 === 0) await new Promise((r) => setTimeout(r, 0));
+    }
+    try {
+      if (!this.renderer.nopost) this.cam.renderScene(this.scene, this.camera, this.renderer.overlay);
+    } finally {
+      for (const [o, v, f] of flip) {
+        o.visible = v;
+        o.frustumCulled = f;
+      }
+    }
   }
 
   _wireMenus() {
@@ -133,6 +195,10 @@ export class Game {
       this.ui.show('settings');
     };
     $('p-restart').onclick = () => {
+      // a capture is already rewinding, the exit is already leaving: let them run
+      const seq = this.chapter.seq;
+      if (seq && seq.block) return this.resume();
+      if (seq) this.chapter.abortSeq();
       this.reader.drop();
       this.resume();
       this.chapter.restoreCheckpoint();
@@ -140,31 +206,41 @@ export class Game {
     };
     $('p-quit').onclick = () => this.toTitle();
     $('note').onclick = () => (this.reading ? this._toggleTranscript() : this.closeNote());
+    // "CLICK TO RESUME": the click is the gesture the pointer lock needs
     $('view').addEventListener('click', () => {
-      if (this.state === 'play' && this.paused && !this.modal && this.ui.current !== 'pause') this.resume();
+      if (this.state === 'play' && this.paused && !this.modal && !this.ui.current) this.resume();
     });
   }
 
   _key(e) {
-    if (this.state !== 'play') return;
-    if (this.modal && (e.code === 'KeyE' || e.code === 'Escape')) {
-      e.preventDefault();
-      this.closeNote();
+    const cur = this.ui.current;
+    if (this.state !== 'play') {
+      // Esc backs out of the title's sub-screens
+      if (e.code === 'Escape' && !e.repeat && this.state === 'title' && (cur === 'credits' || cur === 'settings')) this.ui.show('title');
       return;
     }
     if (this.modal) {
+      if (e.code === 'KeyE' || e.code === 'Escape') {
+        e.preventDefault();
+        if (!e.repeat) this.closeNote();
+        return;
+      }
       // the pointer is locked, so the wheel and W/S keys scroll the page
       const k = { KeyW: -1, ArrowUp: -1, KeyS: 1, ArrowDown: 1, PageUp: -4, PageDown: 4 }[e.code];
       if (k) this._scrollNote(k * 40);
       return;
     }
+    if (e.repeat) return;
     if (this.reading && !this.paused && e.code === 'KeyQ') {
       this._toggleTranscript();
       return;
     }
     if (e.code === 'Escape' || e.code === 'KeyP') {
-      if (this.paused) this.resume();
-      else this.pause();
+      if (!this.paused) this.pause();
+      else if (cur === 'settings') this.ui.show('pause');
+      else if (cur === 'pause') this.resume();
+      else if (e.code === 'Escape') this._showPauseMenu(); // back from "click to resume"
+      else this.resume();
     }
   }
 
@@ -202,9 +278,12 @@ export class Game {
     await this.audio.load(LEVEL0_SOUNDS, this.assets);
     this.ui.hideAll();
     this.audio.play('vcr_insert', { gain: 0.8, bus: 'ui' });
+    this.resetWorld();
     this.state = 'play';
     this.paused = false;
+    this._resumeWanted = false;
     this.input.enabled = true;
+    this.input.discardLook();
     if (!this.input.locked) this.input.requestLock();
     this.cam.resetExposure = true;
     this.chapter = new Chapter1(this);
@@ -215,37 +294,139 @@ export class Game {
   pause() {
     if (this.state !== 'play' || this.paused) return;
     this.paused = true;
+    this._resumeWanted = false;
     this.input.exitLock();
+    this.input.enabled = false; // menus get Tab / Space / arrows back
+    this.input.discardLook();
     if (this.reading) this.reading.transcript = false;
     this.ui.readHint('');
-    this.ui.show('pause');
-    this.ui.osd('tl', '‖ ' + this.ui.s.pauseOsd, 0);
+    this.ui.prompt('');
+    this._showPauseMenu();
     if (this.audio.ctx) this.audio.ctx.suspend();
   }
 
+  _showPauseMenu() {
+    this._resumeWanted = false;
+    if (this._clickPrompt) {
+      this._clickPrompt = false;
+      this.ui.osd('center', '', 1);
+    }
+    this.ui.show('pause');
+    this.ui.osd('tl', '‖ ' + this.ui.s.pauseOsd, 0);
+  }
+
+  /** unpausing needs the mouse back first: ask for the lock (this runs from a
+   *  click or key press) and finish in onLockChange once it is granted. If the
+   *  browser refuses (Esc carries no gesture; Chrome refuses for 1.25 s after
+   *  the user's Esc), say so and let the next click try again. */
   resume() {
     if (!this.paused) return;
+    const inp = this.input;
+    if (inp.locked || inp.lockUnavailable) return this._finishResume();
+    this._resumeWanted = true;
+    this.ui.hideAll();
+    this._clickPrompt = true;
+    this.ui.osd('center', this.ui.s.lockLost, 0);
+    this._lockAnswered = false;
+    inp.requestLock(true);
+    // a browser that neither grants nor refuses: play on with drag-to-look
+    clearTimeout(this._resumeT);
+    this._resumeT = setTimeout(() => {
+      if (this.paused && this._resumeWanted && !this.input.locked && !this._lockAnswered) this._finishResume();
+    }, 1500);
+  }
+
+  _finishResume() {
+    if (!this.paused) return;
     this.paused = false;
+    this._resumeWanted = false;
+    if (this._clickPrompt) {
+      this._clickPrompt = false;
+      this.ui.osd('center', '', 1);
+    }
+    this.input.enabled = true;
+    this.input.discardLook();
     this.ui.hideAll();
     this.ui.osd('tl', '▶ ' + this.ui.s.playOsd, 2000);
-    this.input.requestLock();
     if (this.audio.ctx) this.audio.ctx.resume();
     this.last = performance.now();
   }
 
+  /** put everything a run can change back the way the tape starts */
+  resetWorld() {
+    if (this.chapter) this.chapter.abortSeq(true);
+    this.reader.drop();
+    const L = this.level.lights;
+    L.resetAll();
+    const d = this.props.door;
+    if (d) {
+      d.open = 0;
+      d.opening = false;
+      if (d.leaf) d.leaf.rotation.y = 0;
+    }
+    for (const it of this.props.interactables) if (it.prompt0) it.prompt = it.prompt0;
+    const p = this.player;
+    p.battery = 1;
+    p.lampOn = false;
+    p.crouching = false;
+    p.crouch = 0;
+    p.zoom = 0;
+    p.zoomHold = null;
+    p.lastNoise = 0;
+    p.frozen = false;
+    p.lookLocked = false;
+    p.lampWhileFrozen = false;
+    this.soundscape.silence = 0;
+    this.soundscape.fear = 0;
+    this.entity.despawn();
+    this.entity.lastSeen = null;
+    this._clearScreen();
+  }
+
+  /** camcorder and on-screen state left over from a sequence */
+  _clearScreen() {
+    const cam = this.cam;
+    cam.mVHS.uniforms.uRewind.value = 0;
+    cam.mVHS.uniforms.uNoSignal.value = 0;
+    cam.mCamera.uniforms.uFade.value = 0;
+    cam.glitch = cam.glitchTarget = 0;
+    const rig = this.rig;
+    rig.extraY = rig.extraRoll = rig.extraPitch = 0;
+    rig.shake = 0;
+    rig.reach = 0;
+    this._clickPrompt = false;
+    for (const side of ['tl', 'tr', 'center']) this.ui.osd(side, '', 1);
+    this.ui.prompt('');
+    this.ui.hint('', 0);
+    this.ui.readHint('');
+    this.ui.battery(1, false);
+  }
+
   toTitle() {
+    clearTimeout(this._endT1);
+    clearTimeout(this._endT2);
+    if (this.chapter) this.chapter.abortSeq(true);
     this.reader.drop();
     this.paused = false;
+    this._resumeWanted = false;
+    this.input.enabled = false;
     this.audio.stopAll(0.1);
     if (this.soundscape) {
       this.soundscape.started = false;
       this.soundscape.humSlots = [];
     }
     if (this.audio.ctx) this.audio.ctx.resume();
-    this.ui.osd('tl', '', 1);
     this.input.exitLock();
-    this.cam.mCamera.uniforms.uFade.value = 0;
-    this.cam.mVHS.uniforms.uNoSignal.value = 0;
+    this._clearScreen();
+    // the title drifts in the spawn hall, not wherever the tape stopped
+    if (this.entity) this.entity.despawn();
+    const sp = this.level && this.level.feature('spawn');
+    if (sp) {
+      this.player.spawn(sp.pos[0], sp.pos[1], sp.yaw + Math.PI);
+      this.player.crouching = false;
+      this.player.crouch = 0;
+      this.rig.snap(this.player);
+    }
     this.showTitle();
   }
 
@@ -280,17 +461,21 @@ export class Game {
     const m = this.modal;
     this.modal = null;
     this.ui.hideAll();
+    // the E that closed it must not open it again on the next frame
+    this.input.pressed.delete('KeyE');
+    this.input.discardLook();
     if (m.onClose) m.onClose();
     if (!this.input.locked) this.input.requestLock();
   }
 
   ending() {
     this.state = 'ending';
+    this.input.enabled = false;
     this.input.exitLock();
     const s = this.ui.s;
     this.ui.card(s.endCard);
-    setTimeout(() => this.ui.card(s.endChapter + '\n\n' + s.thanks), 14000);
-    setTimeout(() => this.toTitle(), 19000);
+    this._endT1 = setTimeout(() => this.ui.card(s.endChapter + '\n\n' + s.thanks), 14000);
+    this._endT2 = setTimeout(() => this.toTitle(), 19000);
   }
 
   /** is a world point (map coords) visible in the camera frustum? */
@@ -398,6 +583,7 @@ export class Game {
       this.cam.blurVec.copy(this.rig.blur);
     } else if (this.state === 'play' && this.modal) {
       this.cam.blurVec.set(0, 0);
+      this.input.discardLook();
     } else if (this.state === 'title' || this.state === 'ending') {
       // idle camera drifting in the spawn hall behind the menu
       if (this.player) {

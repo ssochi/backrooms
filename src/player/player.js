@@ -70,7 +70,8 @@ export class Player {
       if (input.down('KeyS') || input.down('ArrowDown')) fz += 1;
       if (input.down('KeyA') || input.down('ArrowLeft')) fx -= 1;
       if (input.down('KeyD') || input.down('ArrowRight')) fx += 1;
-      if (input.hit('KeyC') || input.hit('ControlLeft') || input.hit('ControlRight')) this.crouching = !this.crouching;
+      // (not Ctrl: Ctrl+W would close the tab mid-sneak)
+      if (input.hit('KeyC')) this.crouching = !this.crouching;
     }
     const len = Math.hypot(fx, fz);
     if (len > 0) {

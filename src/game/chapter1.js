@@ -33,6 +33,31 @@ export class Chapter1 {
     this.checkpoint = { id, pos: cp.pos, yaw: cp.yaw, flags: { ...this.flags } };
   }
 
+  /** stop a running sequence and undo what it does to the camera and the
+   *  screen (full: also every pending timer, for a new run or the title) */
+  abortSeq(full = false) {
+    const g = this.g;
+    const name = this.seq && this.seq.name;
+    this.seq = null;
+    if (full) {
+      this.timers.length = 0;
+      this.chase = null;
+      this.sight = null;
+    }
+    g.player.frozen = false;
+    g.player.lookLocked = false;
+    const rig = g.rig;
+    rig.extraY = rig.extraRoll = rig.extraPitch = 0;
+    rig.shake = 0;
+    const cam = g.cam;
+    cam.mCamera.uniforms.uFade.value = 0;
+    cam.mVHS.uniforms.uRewind.value = 0;
+    cam.mVHS.uniforms.uNoSignal.value = 0;
+    cam.glitchTarget = 0;
+    // cut short before the room tone came up
+    if (!full && name === 'intro') g.soundscape.start();
+  }
+
   // ---------------------------------------------------------------- start
   start() {
     const g = this.g;
@@ -385,7 +410,7 @@ export class Chapter1 {
     const ty = Math.atan2(-wrapDelta(p.x, e.x, S), -wrapDelta(p.z, e.z, S));
     p.yaw += (((ty - p.yaw + Math.PI) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 8) * (t < 0.6 ? 1 : 0);
     p.pitch += (0.32 - p.pitch) * Math.min(1, dt * 6) * (t < 0.6 ? 1 : 0);
-    if (t > 0.7) {
+    if (t > 0.7 && !s.rew) {
       const k = smoothstep(0.7, 1.05, t);
       rig.extraY = -1.4 * k;
       rig.extraRoll = 1.2 * k;
@@ -425,7 +450,8 @@ export class Chapter1 {
       g.ui.osd('tl', '▶ ' + g.ui.s.playOsd, 2500);
       g.audio.play('cam_button', { gain: 0.6, bus: 'ui' });
       g.soundscape.start();
-      if (this.blackoutList && this.flags.blackout) g.soundscape.silence = 1;
+      rig.extraY = rig.extraRoll = rig.extraPitch = 0;
+      rig.shake = 0;
       p.frozen = false;
       p.lookLocked = false;
       this.seq = null;
@@ -441,8 +467,14 @@ export class Chapter1 {
     this.timers.length = 0;
     this.flags = { ...cp.flags };
     g.player.spawn(cp.pos[0], cp.pos[1], cp.yaw + Math.PI);
+    g.player.crouching = false;
+    g.player.crouch = 0;
     g.rig.snap(g.player);
     g.rig.extraY = g.rig.extraRoll = g.rig.extraPitch = 0;
+    // the hum belongs to the lights: silent only if the mark is after the
+    // blackout (and it creeps back later, as it did the first time)
+    g.soundscape.silence = this.flags.blackout ? 1 : 0;
+    if (this.flags.blackout) this.after(40, () => (g.soundscape.silence = Math.min(g.soundscape.silence, 0.6)));
     if (cp.id === 'chase') {
       // a breath before it comes again (wherever you are by then); after two
       // failures, point the way

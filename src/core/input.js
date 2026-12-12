@@ -1,6 +1,10 @@
 // Keyboard / mouse input with pointer lock, plus a drag-to-look fallback for
 // embedded contexts where pointer lock is unavailable.
 
+// keys whose browser default (scrolling the page around the game, moving
+// focus) must not fire while the game has the keyboard
+const GAME_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'PageUp', 'PageDown', 'Home', 'End']);
+
 export class Input {
   constructor(element) {
     this.el = element;
@@ -12,23 +16,29 @@ export class Input {
     this.clicked = new Set();
     this.locked = false;
     this.lockFailed = false;
+    this.lockUnavailable = false; // the frame forbids pointer lock: drag to look
     this.dragging = false;
     this.enabled = false;
     this.sensitivity = 1.0;
     this.invertY = false;
     this.onLockChange = null;
+    this.onLockRefused = null;
+    this._strikes = 0;
+    this._skipMoves = 0;
 
     window.addEventListener('keydown', (e) => {
+      if (this.enabled && GAME_KEYS.has(e.code)) e.preventDefault();
       if (e.repeat) return;
       const k = e.code;
       this.keys.add(k);
       this.pressed.add(k);
-      if (this.enabled && ['Space', 'ArrowUp', 'ArrowDown', 'Tab', 'ControlLeft'].includes(k)) e.preventDefault();
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => {
       this.keys.clear();
       this.buttons = 0;
+      this.dragging = false;
+      this.mouseDX = this.mouseDY = 0;
     });
     element.addEventListener('contextmenu', (e) => e.preventDefault());
     element.addEventListener('mousedown', (e) => {
@@ -41,44 +51,69 @@ export class Input {
     });
     window.addEventListener('mouseup', (e) => {
       this.buttons &= ~(1 << e.button);
-      if (e.button === 0) this.dragging = false;
+      // drag-look lasts while any button is held (right-drag aims while zoomed)
+      if ((e.buttons & 7) === 0) this.dragging = false;
     });
     window.addEventListener('mousemove', (e) => {
       if (!this.enabled) return;
       // without pointer lock (refused, or the frame forbids it) drag to look
-      if (this.locked || this.dragging) {
-        this.mouseDX += e.movementX || 0;
-        this.mouseDY += e.movementY || 0;
+      if (!(this.locked || this.dragging)) return;
+      const mx = e.movementX || 0, my = e.movementY || 0;
+      // the first event after the lock engages, and absurd jumps, are bogus on
+      // some browser / mouse combinations: never let them spin the view
+      if (this._skipMoves > 0) {
+        this._skipMoves--;
+        return;
       }
+      if (Math.abs(mx) > 1500 || Math.abs(my) > 1500) return;
+      this.mouseDX += mx;
+      this.mouseDY += my;
     });
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === this.el;
       if (this.locked) {
         this.lockFailed = false;
-        this.gestureFails = 0;
+        this._strikes = 0;
+        this._skipMoves = 1;
       }
       if (this.onLockChange) this.onLockChange(this.locked);
     });
     document.addEventListener('pointerlockerror', () => {
-      this.lockFailed = true;
+      // browsers whose request returns no promise only report this event; after
+      // a click it means the frame does not allow the lock at all
+      if (!this._promiseApi && this._reqGesture && performance.now() - this._reqAt < 1500) this.lockUnavailable = true;
+      this._refused();
     });
-    this.gestureFails = 0;
-    this.lockUnavailable = false;
   }
 
-  /** ask for pointer lock; only reliable from a click handler (gesture=true) */
+  /** ask for pointer lock; only reliable from a click or key handler (gesture=true) */
   requestLock(gesture = false) {
     if (this.lockUnavailable || this.locked) return;
-    const fail = () => {
-      this.lockFailed = true; // drag-to-look until a lock succeeds
-      if (gesture && ++this.gestureFails >= 3) this.lockUnavailable = true;
-    };
+    this._reqAt = performance.now();
+    this._reqGesture = gesture;
+    let p;
     try {
-      const p = this.el.requestPointerLock();
-      if (p && p.catch) p.catch(fail);
+      p = this.el.requestPointerLock();
     } catch (e) {
-      fail();
+      this._judge(e, gesture);
+      return;
     }
+    this._promiseApi = !!(p && p.catch);
+    if (this._promiseApi) p.catch((e) => this._judge(e, gesture));
+  }
+
+  /** sort a refusal: the sandbox says no for good; "no gesture" and Chrome's
+   *  1.25 s cooldown after the user's Esc are temporary (the next click works) */
+  _judge(err, gesture) {
+    const msg = String((err && (err.message || err.name)) || err || '');
+    if (/sandbox|allow-pointer-lock/i.test(msg)) this.lockUnavailable = true;
+    else if (gesture && !/gesture|exited the lock|activation/i.test(msg) && ++this._strikes >= 3) this.lockUnavailable = true;
+    this._refused();
+  }
+
+  _refused() {
+    this.lockFailed = true; // drag-to-look until a lock succeeds
+    if (this.onLockRefused) this.onLockRefused();
   }
 
   exitLock() {
@@ -101,6 +136,11 @@ export class Input {
     this.mouseDX = 0;
     this.mouseDY = 0;
     return [dx, dy];
+  }
+  /** throw away mouse travel made while the game was not looking */
+  discardLook() {
+    this.mouseDX = 0;
+    this.mouseDY = 0;
   }
   endFrame() {
     this.pressed.clear();

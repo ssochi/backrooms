@@ -248,7 +248,8 @@ ${hashGLSL}
 varying vec2 vUv;
 const mat3 toYIQ = mat3(0.299, 0.596, 0.211, 0.587, -0.274, -0.523, 0.114, -0.322, 0.312);
 void main() {
-  float line = floor(vUv.y * 480.0);
+  // (vUv.y = 0 is the bottom row: count video lines from the top)
+  float line = floor((1.0 - vUv.y) * 480.0);
   vec2 iq = vec2(0.0);
   float wsum = 0.0;
   for (int i = -8; i <= 8; i++) {
@@ -298,7 +299,8 @@ float lumaAt(vec2 uv) {
 
 void main() {
   float field = floor(uFrame);
-  float line = floor(vUv.y * 480.0);
+  // video lines count from the top of the picture (vUv.y = 0 is the bottom)
+  float line = floor((1.0 - vUv.y) * 480.0);
   float lineN = line / 480.0;
   // --- timebase: per-line jitter (correlated), slow wobble, top flagging
   float j = vnoise(line * 0.05 + field * 3.7) * 0.6 + vnoise(line * 0.31 + field * 1.3) * 0.35;
@@ -339,7 +341,7 @@ void main() {
   float Y = y0 + uSharp * (y0 - y1);
   // --- chroma: 160 px source, delayed, blended with previous line
   vec2 cuv = vec2(uv.x - uChromaDelay / 640.0, vUv.y);
-  vec2 iq = texture(tChroma, cuv).rg * 0.6 + texture(tChroma, cuv - vec2(0.0, 1.0 / 480.0)).rg * 0.4;
+  vec2 iq = texture(tChroma, cuv).rg * 0.6 + texture(tChroma, cuv + vec2(0.0, 1.0 / 480.0)).rg * 0.4; // + the line above
   // --- noise: streaky luma noise, stronger in the mids
   float streak = vnoise(uv.x * 640.0 / 2.7 + line * 91.7 + field * 37.0);
   float fine = hash12(vec2(floor(uv.x * 640.0), line + field * 480.0)) - 0.5;
@@ -584,7 +586,12 @@ export class Camcorder {
     mv.uGlitch.value = this.glitch;
     mv.uTracking.value = Math.min(1, this.tracking + this.glitch * 0.6);
     this.pass(this.mVHS, this.vhs);
-    // output
+    this.present(viewport, target);
+  }
+
+  /** draw the last processed picture into the 4:3 viewport (also used to
+   *  redraw a frozen frame after the canvas was resized) */
+  present(viewport, target = null) {
     const r = this.r;
     if (target) target.viewport.set(viewport.x, viewport.y, viewport.w, viewport.h);
     r.setRenderTarget(target);

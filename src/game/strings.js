@@ -41,6 +41,8 @@ export const STRINGS = {
     noSignal: 'NO SIGNAL',
     batteryLow: 'BATTERY',
     lockLost: 'CLICK TO RESUME',
+    scrollCue: 'W / S · WHEEL  scroll',
+    noWebGL: 'This tape needs WebGL 2. Turn on hardware acceleration in your browser settings, or try another browser.',
     creditsText: `<b>BACKROOMS — LOST TAPE</b><br>A fan-made game inspired by Kane Pixels' <i>The Backrooms</i> (found-footage series).
       Original story, characters and code; not affiliated with Kane Parsons or A24.<br><br>
       Rendering: three.js · Lighting baked with Blender Cycles · Textures: ambientCG (CC0) ·
@@ -99,8 +101,7 @@ door's locked. magnet lock, you can hear it hum. same power as the lights??
 crack in a wall near the end. it can't get in there`,
       },
     },
-    endCard: `This tape was recovered in March 1997 from the sub-basement stairwell of a vacant
-office building, 40 km from where its owner was last seen.
+    endCard: `This tape was recovered in March 1997 from the sub-basement stairwell of a vacant office building, 40 km from where its owner was last seen.
 
 The stairwell door had been bricked over from the inside since 1981.
 
@@ -148,6 +149,8 @@ The owner of the camera has not been found.`,
     noSignal: 'NO SIGNAL',
     batteryLow: 'BATTERY',
     lockLost: '点击画面继续',
+    scrollCue: 'W / S · 滚轮  翻看',
+    noWebGL: '这盘录像带需要 WebGL 2。请在浏览器设置里打开硬件加速，或者换一个浏览器。',
     creditsText: `<b>后室：遗失的录像带</b><br>受 Kane Pixels《The Backrooms》（伪纪录片系列）启发的同人游戏。
       故事、角色与代码均为原创；与 Kane Parsons 及 A24 无关。<br><br>
       渲染：three.js · 光照：Blender Cycles 烘焙 · 材质：ambientCG（CC0）· 字体：VT323、Reenie Beanie、Caveat、龙藏体 Long Cang（SIL OFL）<br>
@@ -206,8 +209,7 @@ The owner of the camera has not been found.`,
 快到的地方墙上有条缝，它进不去`,
       },
     },
-    endCard: `这盘录像带于 1997 年 3 月，在一栋空置办公楼的地下二层楼梯间被发现，
-距离它的主人最后一次被目击的地点 40 公里。
+    endCard: `这盘录像带于 1997 年 3 月，在一栋空置办公楼的地下二层楼梯间被发现，距离它的主人最后一次被目击的地点 40 公里。
 
 那个楼梯间的门，从 1981 年起就已从内侧用砖封死。
 

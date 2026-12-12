@@ -271,6 +271,7 @@ export class Props {
         y: 1.0,
         r: 1.6,
         prompt: 'open',
+        prompt0: 'open',
       });
       // exit sign above the door
       let sign;

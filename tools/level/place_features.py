@@ -417,7 +417,11 @@ features.append({'type': 'exit_door', 'pos': [round(door_pos[0] % S, 3), round(d
                  'normal': [door_n[0], door_n[1]]})
 
 # checkpoints (respawn after capture)
-features.append({'type': 'checkpoint', 'id': 'camp', 'pos': [round(cpx, 3), round(cpz, 3)],
+# (2.6 m back from the camp, looking at it: not inside the tripod)
+_fx, _fz = nxt[0] - cpx, nxt[1] - cpz
+_fl = math.hypot(_fx, _fz) or 1.0
+features.append({'type': 'checkpoint', 'id': 'camp',
+                 'pos': [round((cpx - 2.6 * _fx / _fl) % S, 3), round((cpz - 2.6 * _fz / _fl) % S, 3)],
                  'yaw': features[1]['yaw']})
 i, p = at(C_m, 0.0)
 j = min(3, len(C_m) - 1)

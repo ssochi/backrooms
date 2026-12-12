@@ -262,6 +262,22 @@ export class LightField {
     this.fieldTex.needsUpdate = true;
   }
 
+  /** every fixture back to its baked state (a new run of the tape) */
+  resetAll() {
+    for (const f of this.fixtures) {
+      f.s = f.target = f.baked;
+      f.fl = f.state === 'flicker';
+      f.flMode = 0;
+      f.dying = 0;
+      f.delay = 0;
+    }
+    this.dirtyTexels.clear();
+    this.dirtyCells.clear();
+    this.recomputeAll();
+    this.writeFixtures();
+    this.events.length = 0;
+  }
+
   writeFixtures() {
     const c = this.cells, d = this.fxData;
     for (const f of this.fixtures) {

@@ -44,7 +44,12 @@ export class Renderer {
   resize() {
     const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.gl.setSize(Math.round(w * this.dpr), Math.round(h * this.dpr), false);
+    // the picture is 640x480 inside: past ~1440 device pixels tall a bigger
+    // backing store only costs fill rate (5K screens), so cap the scale there
+    const picH = Math.min(h, (w * 3) / 4);
+    this.scale = Math.max(1, Math.min(this.dpr, 1440 / picH));
+    if (this.scale > this.dpr) this.scale = this.dpr;
+    this.gl.setSize(Math.round(w * this.scale), Math.round(h * this.scale), false);
     this.canvas.style.width = w + 'px';
     this.canvas.style.height = h + 'px';
     const dw = this.gl.domElement.width, dh = this.gl.domElement.height;
@@ -55,7 +60,7 @@ export class Renderer {
       vw = Math.round((dh * 4) / 3);
     }
     this.viewport = { x: Math.floor((dw - vw) / 2), y: Math.floor((dh - vh) / 2), w: vw, h: vh };
-    const r = this.dpr;
+    const r = this.scale;
     this.cssViewport = {
       x: this.viewport.x / r,
       y: this.viewport.y / r,
@@ -63,6 +68,9 @@ export class Renderer {
       h: this.viewport.h / r,
     };
     if (this.onResize) this.onResize(this.cssViewport);
+    // setSize cleared the canvas: put the last picture back (a paused game
+    // does not render, and its frozen frame would turn black)
+    if (this.cam.frame > 0 && !this.offscreen && !this.norender && !this.nopost) this.cam.present(this.viewport);
   }
 
   render(scene, camera, dt) {

@@ -14,6 +14,10 @@ export class UI {
     this.hintT = 0;
     this.onSettings = null;
     this.onLang = null;
+    // a first size for the boot screen, before the renderer lays the frame out
+    const h0 = Math.min(window.innerHeight, window.innerWidth * 0.75) || 480;
+    document.documentElement.style.setProperty('--vh', h0 + 'px');
+    document.documentElement.style.setProperty('--vw', (h0 * 4) / 3 + 'px');
     this.applyLang();
     this._wireSettings();
   }
@@ -129,6 +133,8 @@ export class UI {
   show(name) {
     for (const s of this.screens) $(s).classList.toggle('on', s === name);
     this.current = name;
+    // a menu over the picture hides the in-picture prompts under it
+    this.frame.classList.toggle('covered', !!name && name !== 'note');
   }
   hideAll() {
     this.show(null);
@@ -141,6 +147,7 @@ export class UI {
     f.style.width = vp.w + 'px';
     f.style.height = vp.h + 'px';
     document.documentElement.style.setProperty('--vh', vp.h + 'px');
+    document.documentElement.style.setProperty('--vw', vp.w + 'px');
   }
 
   boot(progress) {
@@ -186,9 +193,21 @@ export class UI {
     if (!n) return;
     $('n-head').textContent = n.head;
     $('n-body').textContent = n.body;
-    $('n-close').textContent = transcript ? this.s.transcriptClose : this.s.close;
     $('note').classList.toggle('transcript', transcript);
     this.show('note');
+    // more text than fits: fade the bottom edge and say how to scroll
+    const paper = $('note').querySelector('.paper');
+    paper.scrollTop = 0;
+    const closeText = transcript ? this.s.transcriptClose : this.s.close;
+    const more = paper.scrollHeight > paper.clientHeight + 2;
+    paper.classList.toggle('more', more);
+    $('n-close').textContent = more ? closeText + '      ' + this.s.scrollCue : closeText;
+    if (!paper._wired) {
+      paper._wired = true;
+      paper.addEventListener('scroll', () => {
+        if (paper.scrollTop + paper.clientHeight >= paper.scrollHeight - 2) paper.classList.remove('more');
+      });
+    }
   }
 
   /** small control line under a held note */
@@ -215,5 +234,13 @@ export class UI {
 
   error(msg) {
     $('err').textContent = msg;
+  }
+
+  /** the tape cannot play at all (no WebGL 2): say why on the boot screen */
+  fatal(msg, e) {
+    $('boot-bar').textContent = msg;
+    $('boot-bar').classList.add('fatal');
+    $('boot-warn').textContent = '';
+    if (e) $('err').textContent = String((e && e.message) || e);
   }
 }
