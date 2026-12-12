@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BACKROOMS — LOST TAPE</title>
+    <style>
+      @font-face {
+        font-family: 'VT323';
+        src: url('./fonts/VT323.woff2') format('woff2');
+        font-display: block;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+        color: #eee;
+        font-family: 'VT323', 'Courier New', monospace;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #view {
+        position: fixed;
+        inset: 0;
+        display: block;
+        cursor: none;
+      }
+      #frame {
+        position: fixed;
+        pointer-events: none;
+      }
+      #frame > * {
+        position: absolute;
+      }
+      .osd {
+        font-family: 'VT323', monospace;
+        color: #f4f4f4;
+        text-shadow: 0 0 1px #fff, 2px 2px 0 rgba(0, 0, 0, 0.55), 0 0 6px rgba(255, 255, 255, 0.35);
+        letter-spacing: 0.06em;
+        filter: blur(0.35px);
+      }
+      #osd-tl {
+        left: 6.5%;
+        top: 7%;
+        font-size: calc(var(--vh) * 0.062);
+      }
+      #osd-tr {
+        right: 6.5%;
+        top: 7%;
+        font-size: calc(var(--vh) * 0.062);
+        text-align: right;
+      }
+      #osd-center {
+        left: 0;
+        right: 0;
+        top: 44%;
+        text-align: center;
+        font-size: calc(var(--vh) * 0.075);
+      }
+      #hint {
+        left: 0;
+        right: 0;
+        bottom: 8%;
+        text-align: center;
+        font-size: calc(var(--vh) * 0.042);
+        opacity: 0;
+        transition: opacity 0.8s;
+      }
+      #prompt {
+        left: 0;
+        right: 0;
+        top: 56%;
+        text-align: center;
+        font-size: calc(var(--vh) * 0.045);
+        opacity: 0;
+        transition: opacity 0.25s;
+      }
+      #battery {
+        right: 6.5%;
+        bottom: 9%;
+        font-size: calc(var(--vh) * 0.05);
+        opacity: 0;
+      }
+      .screen {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        pointer-events: auto;
+        z-index: 10;
+      }
+      .screen.on {
+        display: flex;
+      }
+      #title,
+      #pause {
+        background: transparent;
+      }
+      .menu {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.35em;
+        font-size: calc(var(--vh) * 0.055);
+      }
+      .menu button,
+      .menu .row {
+        all: unset;
+        cursor: pointer;
+        color: #f2f2f2;
+        font-family: 'VT323', monospace;
+        letter-spacing: 0.08em;
+        text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.6), 0 0 6px rgba(255, 255, 255, 0.3);
+        padding: 0 0.3em;
+      }
+      .menu button:hover,
+      .menu button:focus-visible {
+        background: #f2f2f2;
+        color: #111;
+        text-shadow: none;
+      }
+      .menu .row {
+        cursor: default;
+        display: flex;
+        gap: 0.6em;
+        align-items: center;
+      }
+      .menu input[type='range'] {
+        width: 9em;
+        accent-color: #ddd;
+      }
+      .big-title {
+        font-size: calc(var(--vh) * 0.15);
+        letter-spacing: 0.12em;
+        line-height: 0.9;
+        text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.6), 0 0 10px rgba(255, 255, 255, 0.35);
+      }
+      .sub-title {
+        font-size: calc(var(--vh) * 0.06);
+        letter-spacing: 0.3em;
+        margin-bottom: 1.2em;
+        opacity: 0.9;
+      }
+      .small {
+        font-size: calc(var(--vh) * 0.032);
+        opacity: 0.7;
+        max-width: 80vw;
+        text-align: center;
+        margin-top: 1.4em;
+        font-family: system-ui, sans-serif;
+        letter-spacing: 0;
+      }
+      #note {
+        background: rgba(0, 0, 0, 0.55);
+      }
+      .paper {
+        width: min(80vw, calc(var(--vh) * 0.95));
+        max-height: 82vh;
+        overflow: auto;
+        background: #ebe5d3;
+        background-image: repeating-linear-gradient(transparent 0 1.55em, rgba(70, 110, 170, 0.25) 1.55em 1.6em);
+        color: #1d1d2e;
+        padding: 1.6em 2em 2em 3.2em;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
+        transform: rotate(-0.6deg);
+        font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', 'Kaiti SC', 'STKaiti', 'KaiTi', cursive;
+        font-size: clamp(14px, calc(var(--vh) * 0.026), 22px);
+        line-height: 1.6em;
+        white-space: pre-wrap;
+        border-left: 2px solid rgba(200, 60, 60, 0.35);
+      }
+      .paper .head {
+        font-family: system-ui, sans-serif;
+        font-style: italic;
+        opacity: 0.6;
+        font-size: 0.8em;
+        margin-bottom: 1em;
+      }
+      .close-hint {
+        margin-top: 1em;
+        font-size: calc(var(--vh) * 0.04);
+      }
+      #card {
+        background: #000;
+        z-index: 20;
+        text-align: center;
+      }
+      #card .txt {
+        max-width: min(80vw, 900px);
+        white-space: pre-wrap;
+        font-size: calc(var(--vh) * 0.04);
+        line-height: 1.35;
+        font-family: 'VT323', monospace;
+        letter-spacing: 0.04em;
+      }
+      #boot {
+        background: #000;
+        z-index: 30;
+      }
+      #boot .bar {
+        font-size: calc(var(--vh) * 0.05);
+        letter-spacing: 0.1em;
+      }
+      #credits .txt {
+        max-width: min(80vw, 820px);
+        font-family: system-ui, sans-serif;
+        font-size: clamp(13px, calc(var(--vh) * 0.024), 18px);
+        line-height: 1.5;
+        text-align: center;
+        opacity: 0.9;
+        margin-bottom: 1.5em;
+      }
+      #credits {
+        background: rgba(0, 0, 0, 0.8);
+      }
+      #err {
+        position: fixed;
+        left: 1em;
+        bottom: 1em;
+        color: #f66;
+        font-family: monospace;
+        font-size: 12px;
+        z-index: 100;
+        white-space: pre-wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="frame">
+      <div id="osd-tl" class="osd"></div>
+      <div id="osd-tr" class="osd"></div>
+      <div id="osd-center" class="osd"></div>
+      <div id="hint" class="osd"></div>
+      <div id="prompt" class="osd"></div>
+      <div id="battery" class="osd"></div>
+    </div>
+
+    <div id="boot" class="screen on">
+      <div class="bar osd" id="boot-bar">LOADING TAPE</div>
+      <div class="small" id="boot-warn"></div>
+    </div>
+
+    <div id="title" class="screen">
+      <div class="big-title osd" id="t-title">BACKROOMS</div>
+      <div class="sub-title osd" id="t-sub">LOST TAPE</div>
+      <div class="menu">
+        <button id="b-play">▶ PLAY TAPE</button>
+        <button id="b-lang">LANGUAGE</button>
+        <button id="b-settings">SETTINGS</button>
+        <button id="b-credits">CREDITS</button>
+      </div>
+      <div class="small" id="t-controls"></div>
+      <div class="small" id="t-warn"></div>
+    </div>
+
+    <div id="pause" class="screen">
+      <div class="menu">
+        <button id="p-resume">RESUME</button>
+        <button id="p-restart">REWIND</button>
+        <button id="p-settings">SETTINGS</button>
+        <button id="p-quit">EJECT</button>
+      </div>
+      <div class="small" id="p-controls"></div>
+    </div>
+
+    <div id="settings" class="screen">
+      <div class="menu">
+        <div class="row"><span id="s-sens-l">SENSITIVITY</span><input id="s-sens" type="range" min="0.2" max="3" step="0.05" /></div>
+        <div class="row"><span id="s-vol-l">VOLUME</span><input id="s-vol" type="range" min="0" max="1" step="0.02" /></div>
+        <div class="row"><span id="s-bri-l">BRIGHTNESS</span><input id="s-bri" type="range" min="0" max="1" step="0.02" /></div>
+        <button id="s-inv">INVERT</button>
+        <button id="s-back">BACK</button>
+      </div>
+    </div>
+
+    <div id="credits" class="screen">
+      <div class="txt" id="c-text"></div>
+      <div class="menu"><button id="c-back">BACK</button></div>
+    </div>
+
+    <div id="note" class="screen">
+      <div class="paper"><div class="head" id="n-head"></div><div id="n-body"></div></div>
+      <div class="close-hint osd" id="n-close"></div>
+    </div>
+
+    <div id="card" class="screen">
+      <div class="txt" id="card-text"></div>
+    </div>
+    <div id="err"></div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

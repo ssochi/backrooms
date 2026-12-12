@@ -1,0 +1,453 @@
+// Set dressing and interactive props: expedition camp, guide rope, tape
+// arrows, exit door + sign, outlets, vents, chairs, boxes. Every object keeps
+// a map-space anchor and is moved to the wrap copy nearest the player.
+import * as THREE from 'three';
+import { rng, wrapDelta } from '../core/util.js';
+
+const PROP_FILES = {
+  tripod: 'models/props/tripod_camcorder.glb',
+  case: 'models/props/flight_case.glb',
+  spool: 'models/props/rope_spool.glb',
+  chair: 'models/props/office_chair.glb',
+  box: 'models/props/cardboard_box.glb',
+  vent: 'models/props/air_vent.glb',
+  outlet: 'models/props/wall_outlet.glb',
+  door: 'models/props/exit_door.glb',
+  sign: 'models/props/exit_sign.glb',
+};
+
+/** three.js yaw so that local +Z (model front) faces direction (dx,dz) */
+export const faceYaw = (dx, dz) => Math.atan2(dx, dz);
+
+function canvasTex(w, h, draw, srgb = true) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+function tapeArrowTexture() {
+  return canvasTex(256, 256, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const R = rng(77);
+    const strip = (x0, y0, x1, y1, width) => {
+      const dx = x1 - x0, dy = y1 - y0;
+      const len = Math.hypot(dx, dy);
+      g.save();
+      g.translate(x0, y0);
+      g.rotate(Math.atan2(dy, dx));
+      // torn ends + slight wrinkles
+      g.beginPath();
+      g.moveTo(0, -width / 2);
+      for (let i = 1; i <= 8; i++) g.lineTo((len * i) / 8, -width / 2 + (R() - 0.5) * 2);
+      for (let i = 0; i <= 4; i++) g.lineTo(len + (R() - 0.5) * 6, -width / 2 + (width * i) / 4);
+      for (let i = 8; i >= 0; i--) g.lineTo((len * i) / 8, width / 2 + (R() - 0.5) * 2);
+      for (let i = 4; i >= 0; i--) g.lineTo((R() - 0.5) * 6, -width / 2 + (width * i) / 4);
+      g.closePath();
+      g.fillStyle = 'rgb(34,72,170)';
+      g.fill();
+      g.globalAlpha = 0.18;
+      for (let i = 0; i < 6; i++) {
+        g.fillStyle = R() < 0.5 ? '#fff' : '#000';
+        g.fillRect(R() * len, -width / 2, 2 + R() * 6, width);
+      }
+      g.globalAlpha = 1;
+      g.restore();
+    };
+    // shaft (pointing to +y in texture = forward)
+    strip(128, 236, 128, 70, 30);
+    strip(128, 44, 70, 112, 28);
+    strip(128, 44, 186, 112, 28);
+  });
+}
+
+function tapeSquareTexture() {
+  return canvasTex(256, 256, (g, w, h) => {
+    const R = rng(12);
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = 'rgb(34,72,170)';
+    const t = 20;
+    const jitter = () => (R() - 0.5) * 3;
+    g.fillRect(14 + jitter(), 14, w - 28, t);
+    g.fillRect(14, h - 14 - t + jitter(), w - 28, t);
+    g.fillRect(14 + jitter(), 14, t, h - 28);
+    g.fillRect(w - 14 - t, 14 + jitter(), t, h - 28);
+  });
+}
+
+function paperTexture() {
+  return canvasTex(256, 330, (g, w, h) => {
+    g.fillStyle = '#e9e4d2';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(90,120,170,0.5)';
+    g.lineWidth = 1;
+    for (let y = 40; y < h; y += 14) {
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(w, y);
+      g.stroke();
+    }
+    const R = rng(5);
+    g.strokeStyle = 'rgba(30,30,60,0.85)';
+    g.lineWidth = 1.6;
+    for (let y = 52; y < h - 30; y += 14) {
+      let x = 18;
+      const end = w - 20 - R() * 60;
+      g.beginPath();
+      g.moveTo(x, y);
+      while (x < end) {
+        x += 3 + R() * 5;
+        g.lineTo(x, y - 3 + R() * 5);
+      }
+      g.stroke();
+    }
+  });
+}
+
+function exitSignTexture() {
+  return canvasTex(256, 128, (g, w, h) => {
+    g.fillStyle = '#1a0503';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ff2a12';
+    g.font = 'bold 84px Arial, Helvetica, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('EXIT', w / 2, h / 2 + 4);
+  });
+}
+
+export class Props {
+  constructor(level, mats, assets) {
+    this.level = level;
+    this.mats = mats;
+    this.assets = assets;
+    this.root = new THREE.Group();
+    this.root.name = 'props';
+    this.items = []; // {obj, x, z}
+    this.interactables = [];
+    this.models = {};
+    this.door = null;
+  }
+
+  async load() {
+    const entries = Object.entries(PROP_FILES);
+    const res = await Promise.all(entries.map(([, f]) => this.assets.modelOptional(f)));
+    entries.forEach(([k], i) => (this.models[k] = res[i]));
+  }
+
+  /** clone a prop model (or a fallback box) with probe-lit materials */
+  make(kind, fallback) {
+    const m = this.models[kind];
+    let obj;
+    if (m) {
+      obj = m.scene.clone(true);
+      this.mats.convert(obj);
+    } else {
+      const [w, h, d, color] = fallback || [0.5, 0.5, 0.5, 0x777777];
+      const geo = new THREE.BoxGeometry(w, h, d);
+      geo.translate(0, h / 2, 0);
+      obj = new THREE.Mesh(geo, this.mats.dynamic(null));
+      obj.material.uniforms.uColor.value.set(color);
+    }
+    return obj;
+  }
+
+  add(obj, x, z, y = 0, yaw = 0) {
+    obj.position.set(x, y, z);
+    obj.rotation.y = yaw;
+    this.root.add(obj);
+    const it = { obj, x, z, y };
+    this.items.push(it);
+    return it;
+  }
+
+  build() {
+    const lv = this.level;
+    const R = rng(4242);
+    // --- expedition camp ------------------------------------------------------
+    const camp = lv.feature('camp');
+    if (camp) {
+      const [cx, cz] = camp.pos;
+      // three.js yaw so the model front (+Z) faces along the generator yaw (dx,dz)
+      const yaw = camp.yaw;
+      const fx = Math.sin(yaw), fz = Math.cos(yaw);
+      const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+      const P = (f, r) => [cx + fx * f + rx * r, cz + fz * f + rz * r];
+      // blue tape square on the carpet
+      const sq = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), this.mats.decal(tapeSquareTexture(), new THREE.Color(1, 1, 1), { gloss: 0.5 }));
+      sq.rotation.x = -Math.PI / 2;
+      const sqi = this.add(sq, ...P(0.2, 0.0), 0.004);
+      sq.rotation.z = yaw;
+      // tripod with the dead camcorder, looking back at where you came from
+      const tri = this.make('tripod', [0.3, 1.6, 0.3, 0x222222]);
+      this.add(tri, ...P(0.2, 0.0), 0, yaw + Math.PI + 0.3);
+      // flight cases
+      const c1 = this.make('case', [0.6, 0.25, 0.4, 0x9a9a9a]);
+      this.add(c1, ...P(-0.9, 0.7), 0, yaw + 0.25);
+      const c2 = this.make('case', [0.6, 0.25, 0.4, 0x9a9a9a]);
+      this.add(c2, ...P(-0.75, -0.75), 0, yaw - 1.2);
+      // rope spool at the rope start
+      const sp = this.make('spool', [0.45, 0.45, 0.35, 0xaa2222]);
+      this.add(sp, ...P(0.85, 0.55), 0, yaw + Math.PI / 2);
+      // the note, lying on the first flight case
+      const note = new THREE.Mesh(new THREE.PlaneGeometry(0.216, 0.279), this.mats.decal(paperTexture(), new THREE.Color(1, 1, 1), { gloss: 0.05 }));
+      note.rotation.x = -Math.PI / 2;
+      const [nx, nz] = P(-0.9, 0.7);
+      const ni = this.add(note, nx, nz, 0.262);
+      note.rotation.z = yaw + 0.5;
+      this.interactables.push({ id: 'camp_note', x: nx, z: nz, y: 0.26, r: 1.9, prompt: 'read', item: ni });
+      // cardboard box
+      const bx = this.make('box', [0.5, 0.35, 0.4, 0x8a6a40]);
+      this.add(bx, ...P(-1.3, -0.1), 0, yaw + 0.1);
+      this.campPos = [cx, cz];
+    }
+
+    // --- guide rope -------------------------------------------------------------
+    const rope = lv.feature('rope');
+    if (rope) this._buildRope(rope.points, R);
+
+    // note taped to the floor at the rope cut
+    const cutF = lv.feature('rope_cut');
+    if (cutF) {
+      const cn = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.2), this.mats.decal(paperTexture(), new THREE.Color(1, 1, 1), { gloss: 0.05 }));
+      cn.rotation.x = -Math.PI / 2;
+      const off = 0.35;
+      const ci = this.add(cn, cutF.pos[0] + off, cutF.pos[1] + off * 0.3, 0.006);
+      cn.rotation.z = 0.4;
+      this.interactables.push({ id: 'cut_note', x: cutF.pos[0] + off, z: cutF.pos[1] + off * 0.3, y: 0.0, r: 1.9, prompt: 'read', item: ci });
+    }
+
+    // --- tape arrows --------------------------------------------------------------
+    const arrowTex = tapeArrowTexture();
+    const arrowMat = this.mats.decal(arrowTex, new THREE.Color(1, 1, 1), { gloss: 0.6 });
+    for (const f of lv.features('tape_arrow')) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), arrowMat);
+      m.rotation.order = 'YXZ';
+      m.rotation.x = -Math.PI / 2;
+      const it = this.add(m, f.pos[0], f.pos[1], 0.003);
+      // texture +v points forward: rotate around world Y
+      m.rotation.y = f.yaw + Math.PI;
+      it.yawFixed = true;
+    }
+
+    // --- exit door + sign ----------------------------------------------------------
+    const ex = lv.feature('exit_door');
+    if (ex) {
+      const [nx, nz] = ex.normal;
+      const yaw = faceYaw(nx, nz);
+      let door;
+      if (this.models.door) {
+        door = this.models.door.scene.clone(true);
+        this.mats.convert(door);
+      } else {
+        door = new THREE.Group();
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.2, 0.06), this.mats.dynamic(null));
+        frame.position.set(0, 1.1, 0.0);
+        frame.material.uniforms.uColor.value.set(0x55504a);
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.91, 2.13, 0.045), this.mats.dynamic(null));
+        leaf.geometry.translate(0.455, 1.065, 0);
+        leaf.position.set(-0.455, 0, 0.03);
+        leaf.name = 'door_leaf';
+        leaf.material.uniforms.uColor.value.set(0x8a8478);
+        door.add(frame, leaf);
+      }
+      this.add(door, ex.pos[0], ex.pos[1], 0, yaw);
+      this.door = { obj: door, leaf: door.getObjectByName('door_leaf'), open: 0, x: ex.pos[0], z: ex.pos[1], nx, nz };
+      this.interactables.push({
+        id: 'exit_door',
+        x: ex.pos[0] + nx * 0.35,
+        z: ex.pos[1] + nz * 0.35,
+        y: 1.0,
+        r: 1.6,
+        prompt: 'open',
+      });
+      // exit sign above the door
+      let sign;
+      const signEmit = new THREE.Color(0, 0, 0);
+      if (this.models.sign) {
+        sign = this.models.sign.scene.clone(true);
+        this.mats.convert(sign, {
+          // the model carries its own letter mask (emissiveTexture); without
+          // one fall back to the canvas lettering
+          exit_letters: (m) => {
+            const mm = this.mats.dynamic(m, { emissive: signEmit });
+            if (!m.emissiveMap) {
+              mm.uniforms.uMap.value = exitSignTexture();
+              mm.uniforms.uHasMap.value = 1;
+            }
+            return mm;
+          },
+        });
+      } else {
+        sign = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.19, 0.06), this.mats.dynamic(null, { emissive: signEmit }));
+        sign.geometry.translate(0, -0.095, 0);
+        sign.material.uniforms.uMap.value = exitSignTexture();
+        sign.material.uniforms.uHasMap.value = 1;
+      }
+      const sx = ex.pos[0] + nx * 0.03, sz = ex.pos[1] + nz * 0.03;
+      this.add(sign, sx, sz, 2.62, yaw);
+      this.exitSign = { obj: sign, emit: signEmit };
+      signEmit.setRGB(3.2, 0.25, 0.1);
+    }
+
+    // --- decor -----------------------------------------------------------------------
+    for (const f of lv.features('chair')) this.add(this.make('chair', [0.45, 0.85, 0.5, 0x6a4020]), f.pos[0], f.pos[1], 0, f.yaw);
+    for (const f of lv.features('chair_fallen')) {
+      const c = this.make('chair', [0.45, 0.85, 0.5, 0x6a4020]);
+      const it = this.add(c, f.pos[0], f.pos[1], 0, f.yaw);
+      c.rotation.order = 'YXZ';
+      c.rotation.x = -Math.PI / 2 + 0.06;
+      c.position.y = 0.02;
+      it.y = 0.02;
+      it.yawFixed = true;
+      c.rotation.y = f.yaw;
+      // lift so it rests on its back
+      c.translateZ(0);
+    }
+    for (const f of lv.features('box')) this.add(this.make('box', [0.5, 0.35, 0.4, 0x8a6a40]), f.pos[0], f.pos[1], 0, f.yaw);
+    this._instanced('vent', lv.features('vent').map((f) => ({ x: f.pos[0], z: f.pos[1], y: lv.wallH, yaw: 0 })));
+    this._instanced(
+      'outlet',
+      lv.features('outlet').map((f) => ({ x: f.pos[0], z: f.pos[1], y: 0.3, yaw: faceYaw(f.normal[0], f.normal[1]) }))
+    );
+  }
+
+  _instanced(kind, list) {
+    const m = this.models[kind];
+    if (!m || !list.length) return;
+    const meshes = [];
+    m.scene.updateMatrixWorld(true);
+    m.scene.traverse((o) => {
+      if (o.isMesh) meshes.push(o);
+    });
+    for (const src of meshes) {
+      const mat = this.mats.dynamic(src.material);
+      const inst = new THREE.InstancedMesh(src.geometry, mat, list.length);
+      inst.frustumCulled = false;
+      inst.userData.list = list;
+      inst.userData.local = src.matrixWorld.clone();
+      this.root.add(inst);
+      this.instanced = this.instanced || [];
+      this.instanced.push(inst);
+    }
+    this._lastWrapKey = null;
+  }
+
+  _buildRope(points, R) {
+    const lv = this.level;
+    // split into ~16 m pieces so each piece can be wrap-placed on its own
+    const pts = points.map(([x, z]) => new THREE.Vector3(x, 0.012, z));
+    const pieces = [];
+    let cur = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      cur.push(pts[i]);
+      if (cur.length >= 14 && i < pts.length - 2) {
+        pieces.push(cur);
+        cur = [pts[i]];
+      }
+    }
+    pieces.push(cur);
+    const mat = this.mats.dynamic(null, { rough: 0.85 });
+    mat.uniforms.uColor.value.setRGB(0.55, 0.04, 0.03);
+    this.ropePieces = [];
+    for (const pc of pieces) {
+      if (pc.length < 2) continue;
+      const cx = pc.reduce((a, p) => a + p.x, 0) / pc.length;
+      const cz = pc.reduce((a, p) => a + p.z, 0) / pc.length;
+      // densify with slack wiggle, keep away from walls
+      const curve = new THREE.CatmullRomCurve3(pc.map((p) => new THREE.Vector3(p.x - cx, p.y, p.z - cz)));
+      const n = Math.max(8, Math.round(curve.getLength() * 5));
+      const dense = curve.getSpacedPoints(n).map((p, i) => {
+        const w = Math.sin(i * 0.37 + R() * 0.2) * 0.04;
+        return new THREE.Vector3(p.x + w, 0.011 + Math.abs(Math.sin(i * 0.9)) * 0.004, p.z - w);
+      });
+      const c2 = new THREE.CatmullRomCurve3(dense);
+      const geo = new THREE.TubeGeometry(c2, dense.length * 2, 0.011, 5, false);
+      const mesh = new THREE.Mesh(geo, mat);
+      this.add(mesh, cx, cz, 0, 0);
+      this.ropePieces.push(mesh);
+    }
+    // frayed cut end
+    const end = pts[pts.length - 1];
+    const fray = new THREE.Group();
+    for (let i = 0; i < 6; i++) {
+      const g = new THREE.CylinderGeometry(0.002, 0.003, 0.08 + R() * 0.06, 3);
+      g.rotateZ(Math.PI / 2);
+      g.translate(0.05, 0, 0);
+      const m = new THREE.Mesh(g, mat);
+      m.rotation.y = (R() - 0.5) * 1.2;
+      m.position.y = 0.01;
+      fray.add(m);
+    }
+    const prev = pts[pts.length - 2] || end;
+    this.add(fray, end.x, end.z, 0, Math.atan2(-(end.z - prev.z), end.x - prev.x));
+  }
+
+  /** move props to the wrap copy nearest the player */
+  updateWrap(px, pz) {
+    const lv = this.level;
+    if (!lv.wrap) return;
+    const S = lv.size;
+    for (const it of this.items) {
+      const ox = Math.round((px - it.x) / S) * S;
+      const oz = Math.round((pz - it.z) / S) * S;
+      it.obj.position.x = it.x + ox;
+      it.obj.position.z = it.z + oz;
+    }
+    // instanced decor: rebuild matrices when the player changes chunk
+    const key = Math.floor(px / 9.6) + ',' + Math.floor(pz / 9.6);
+    if (this.instanced && key !== this._lastWrapKey) {
+      this._lastWrapKey = key;
+      const m = new THREE.Matrix4();
+      const q = new THREE.Quaternion();
+      const one = new THREE.Vector3(1, 1, 1);
+      const up = new THREE.Vector3(0, 1, 0);
+      for (const inst of this.instanced) {
+        const list = inst.userData.list;
+        list.forEach((e, i) => {
+          const x = e.x + Math.round((px - e.x) / S) * S;
+          const z = e.z + Math.round((pz - e.z) / S) * S;
+          q.setFromAxisAngle(up, e.yaw);
+          m.compose(new THREE.Vector3(x, e.y, z), q, one).multiply(inst.userData.local);
+          inst.setMatrixAt(i, m);
+        });
+        inst.instanceMatrix.needsUpdate = true;
+      }
+    }
+  }
+
+  /** interactable the camera is aimed at (within reach), or null */
+  pick(camPos, camDir, px, pz) {
+    let best = null, bd = 1e9;
+    const S = this.level.size;
+    for (const it of this.interactables) {
+      if (it.disabled) continue;
+      const dx = wrapDelta(px, it.x, S), dz = wrapDelta(pz, it.z, S);
+      const dy = it.y - camPos.y;
+      const d = Math.hypot(dx, dy, dz);
+      if (d > it.r) continue;
+      const dot = (dx * camDir.x + dy * camDir.y + dz * camDir.z) / d;
+      if (dot < 0.86) continue;
+      if (!this.level.grid.los(px, pz, px + dx * 0.85, pz + dz * 0.85)) continue;
+      if (d < bd) {
+        bd = d;
+        best = it;
+      }
+    }
+    return best;
+  }
+
+  update(dt) {
+    if (this.door && this.door.leaf && this.door.opening) {
+      this.door.open = Math.min(1, this.door.open + dt * 0.9);
+      const t = this.door.open;
+      const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      this.door.leaf.rotation.y = e * 1.6; // +y swings away from the push bar
+    }
+  }
+}

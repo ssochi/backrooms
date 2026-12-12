@@ -1,0 +1,1302 @@
+{
+  "hum_loop_a": [
+    {
+      "file": "amb/hum_loop_a_1",
+      "loop": true,
+      "duration": 19.592,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/Sauron974/sounds/273625/",
+      "author": "Sauron974",
+      "license": "CC0 1.0",
+      "title": "Fluorescent Ballast Buzz - Room Tone"
+    }
+  ],
+  "hum_loop_b": [
+    {
+      "file": "amb/hum_loop_b_1",
+      "loop": true,
+      "duration": 19.544,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/kyles/sounds/454098/",
+      "author": "kyles",
+      "license": "CC0 1.0",
+      "title": "neon tube fluorescent light hum cu2.flac"
+    }
+  ],
+  "hvac_loop": [
+    {
+      "file": "amb/hvac_loop_1",
+      "loop": true,
+      "duration": 24.981,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/kyles/sounds/454167/",
+      "author": "kyles",
+      "license": "CC0 1.0",
+      "title": "room tone office hallway small bassy wider.flac"
+    }
+  ],
+  "basement_loop": [
+    {
+      "file": "amb/basement_loop_1",
+      "loop": true,
+      "duration": 25.018,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/kyles/sounds/451924/",
+      "author": "kyles",
+      "license": "CC0 1.0",
+      "title": "room tone large room church basement heavy deep ventilation or furnace hum.flac"
+    }
+  ],
+  "outdoor_night_loop": [
+    {
+      "file": "amb/outdoor_night_loop_1",
+      "loop": true,
+      "duration": 25.0,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/robmerkle/sounds/162317/",
+      "author": "robmerkle",
+      "license": "CC0 1.0",
+      "title": "Suburban Summer Nights"
+    }
+  ],
+  "drip_loop": [
+    {
+      "file": "amb/drip_loop_1",
+      "loop": true,
+      "duration": 24.7,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/kyles/sounds/454335/",
+      "author": "kyles",
+      "license": "CC0 1.0",
+      "title": "water trickle drips drops small splash onto concrete floor low ceiling unfinished basement.flac"
+    }
+  ],
+  "breath_calm_loop": [
+    {
+      "file": "player/breath_calm_loop_1",
+      "loop": true,
+      "duration": 8.26,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/Kodack/sounds/271045/",
+      "author": "Kodack",
+      "license": "CC0 1.0",
+      "title": "Male Breathing Slow"
+    }
+  ],
+  "breath_heavy_loop": [
+    {
+      "file": "player/breath_heavy_loop_1",
+      "loop": true,
+      "duration": 13.63,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/skyfarmer/sounds/514224/",
+      "author": "skyfarmer",
+      "license": "CC0 1.0",
+      "title": "Heavy Breathing"
+    }
+  ],
+  "heartbeat_loop": [
+    {
+      "file": "player/heartbeat_loop_1",
+      "loop": true,
+      "duration": 10.85,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/TRP/sounds/616836/",
+      "author": "TRP",
+      "license": "CC0 1.0",
+      "title": "Heartbeat, male 42yrs old (2012).wav"
+    }
+  ],
+  "step_carpet_walk": [
+    {
+      "file": "player/step_carpet_walk_1",
+      "loop": false,
+      "duration": 0.26,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/Mihacappy/sounds/848210/",
+      "author": "Mihacappy",
+      "license": "CC0 1.0",
+      "title": "steps_carpet.wav"
+    },
+    {
+      "file": "player/step_carpet_walk_2",
+      "loop": false,
+      "duration": 0.26,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/Mihacappy/sounds/848210/",
+      "author": "Mihacappy",
+      "license": "CC0 1.0",
+      "title": "steps_carpet.wav"
+    },
+    {
+      "file": "player/step_carpet_walk_3",
+      "loop": false,
+      "duration": 0.26,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/Mihacappy/sounds/848210/",
+      "author": "Mihacappy",
+      "license": "CC0 1.0",
+      "title": "steps_carpet.wav"
+    },
+    {
+      "file": "player/step_carpet_walk_4",
+      "loop": false,
+      "duration": 0.26,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/Mihacappy/sounds/848210/",
+      "author": "Mihacappy",
+      "license": "CC0 1.0",
+      "title": "steps_carpet.wav"
+    },
+    {
+      "file": "player/step_carpet_walk_5",
+      "loop": false,
+      "duration": 0.26,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/Mihacappy/sounds/848210/",
+      "author": "Mihacappy",
+      "license": "CC0 1.0",
+      "title": "steps_carpet.wav"
+    },
+    {
+      "file": "player/step_carpet_walk_6",
+      "loop": false,
+      "duration": 0.26,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/Mihacappy/sounds/848210/",
+      "author": "Mihacappy",
+      "license": "CC0 1.0",
+      "title": "steps_carpet.wav"
+    },
+    {
+      "file": "player/step_carpet_walk_7",
+      "loop": false,
+      "duration": 0.26,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/Mihacappy/sounds/848210/",
+      "author": "Mihacappy",
+      "license": "CC0 1.0",
+      "title": "steps_carpet.wav"
+    },
+    {
+      "file": "player/step_carpet_walk_8",
+      "loop": false,
+      "duration": 0.26,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/Mihacappy/sounds/848210/",
+      "author": "Mihacappy",
+      "license": "CC0 1.0",
+      "title": "steps_carpet.wav"
+    }
+  ],
+  "step_carpet_run": [
+    {
+      "file": "player/step_carpet_run_1",
+      "loop": false,
+      "duration": 0.25,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/AlexMurphy53/sounds/542063/",
+      "author": "AlexMurphy53",
+      "license": "CC BY 4.0",
+      "title": "Running on carpet"
+    },
+    {
+      "file": "player/step_carpet_run_2",
+      "loop": false,
+      "duration": 0.25,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/AlexMurphy53/sounds/542063/",
+      "author": "AlexMurphy53",
+      "license": "CC BY 4.0",
+      "title": "Running on carpet"
+    },
+    {
+      "file": "player/step_carpet_run_3",
+      "loop": false,
+      "duration": 0.25,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/AlexMurphy53/sounds/542063/",
+      "author": "AlexMurphy53",
+      "license": "CC BY 4.0",
+      "title": "Running on carpet"
+    },
+    {
+      "file": "player/step_carpet_run_4",
+      "loop": false,
+      "duration": 0.25,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/AlexMurphy53/sounds/542063/",
+      "author": "AlexMurphy53",
+      "license": "CC BY 4.0",
+      "title": "Running on carpet"
+    },
+    {
+      "file": "player/step_carpet_run_5",
+      "loop": false,
+      "duration": 0.25,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/AlexMurphy53/sounds/542063/",
+      "author": "AlexMurphy53",
+      "license": "CC BY 4.0",
+      "title": "Running on carpet"
+    },
+    {
+      "file": "player/step_carpet_run_6",
+      "loop": false,
+      "duration": 0.25,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/AlexMurphy53/sounds/542063/",
+      "author": "AlexMurphy53",
+      "license": "CC BY 4.0",
+      "title": "Running on carpet"
+    }
+  ],
+  "step_concrete_walk": [
+    {
+      "file": "player/step_concrete_walk_1",
+      "loop": false,
+      "duration": 0.28,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/sturmankin/sounds/272261/",
+      "author": "sturmankin",
+      "license": "CC0 1.0",
+      "title": "concrete_16a_trekkingshoes_walk.wav"
+    },
+    {
+      "file": "player/step_concrete_walk_2",
+      "loop": false,
+      "duration": 0.28,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/sturmankin/sounds/272261/",
+      "author": "sturmankin",
+      "license": "CC0 1.0",
+      "title": "concrete_16a_trekkingshoes_walk.wav"
+    },
+    {
+      "file": "player/step_concrete_walk_3",
+      "loop": false,
+      "duration": 0.28,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/sturmankin/sounds/272261/",
+      "author": "sturmankin",
+      "license": "CC0 1.0",
+      "title": "concrete_16a_trekkingshoes_walk.wav"
+    },
+    {
+      "file": "player/step_concrete_walk_4",
+      "loop": false,
+      "duration": 0.28,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/sturmankin/sounds/272261/",
+      "author": "sturmankin",
+      "license": "CC0 1.0",
+      "title": "concrete_16a_trekkingshoes_walk.wav"
+    },
+    {
+      "file": "player/step_concrete_walk_5",
+      "loop": false,
+      "duration": 0.28,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/sturmankin/sounds/272261/",
+      "author": "sturmankin",
+      "license": "CC0 1.0",
+      "title": "concrete_16a_trekkingshoes_walk.wav"
+    },
+    {
+      "file": "player/step_concrete_walk_6",
+      "loop": false,
+      "duration": 0.28,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/sturmankin/sounds/272261/",
+      "author": "sturmankin",
+      "license": "CC0 1.0",
+      "title": "concrete_16a_trekkingshoes_walk.wav"
+    },
+    {
+      "file": "player/step_concrete_walk_7",
+      "loop": false,
+      "duration": 0.2,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/sturmankin/sounds/272261/",
+      "author": "sturmankin",
+      "license": "CC0 1.0",
+      "title": "concrete_16a_trekkingshoes_walk.wav"
+    },
+    {
+      "file": "player/step_concrete_walk_8",
+      "loop": false,
+      "duration": 0.28,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/sturmankin/sounds/272261/",
+      "author": "sturmankin",
+      "license": "CC0 1.0",
+      "title": "concrete_16a_trekkingshoes_walk.wav"
+    }
+  ],
+  "step_concrete_run": [
+    {
+      "file": "player/step_concrete_run_1",
+      "loop": false,
+      "duration": 0.24,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/AlexMurphy53/sounds/580431/",
+      "author": "AlexMurphy53",
+      "license": "CC BY 4.0",
+      "title": "Footsteps - sneakers on concrete (running 2)"
+    },
+    {
+      "file": "player/step_concrete_run_2",
+      "loop": false,
+      "duration": 0.24,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/AlexMurphy53/sounds/580431/",
+      "author": "AlexMurphy53",
+      "license": "CC BY 4.0",
+      "title": "Footsteps - sneakers on concrete (running 2)"
+    },
+    {
+      "file": "player/step_concrete_run_3",
+      "loop": false,
+      "duration": 0.24,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/AlexMurphy53/sounds/580431/",
+      "author": "AlexMurphy53",
+      "license": "CC BY 4.0",
+      "title": "Footsteps - sneakers on concrete (running 2)"
+    },
+    {
+      "file": "player/step_concrete_run_4",
+      "loop": false,
+      "duration": 0.24,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/AlexMurphy53/sounds/580431/",
+      "author": "AlexMurphy53",
+      "license": "CC BY 4.0",
+      "title": "Footsteps - sneakers on concrete (running 2)"
+    },
+    {
+      "file": "player/step_concrete_run_5",
+      "loop": false,
+      "duration": 0.24,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/AlexMurphy53/sounds/580431/",
+      "author": "AlexMurphy53",
+      "license": "CC BY 4.0",
+      "title": "Footsteps - sneakers on concrete (running 2)"
+    },
+    {
+      "file": "player/step_concrete_run_6",
+      "loop": false,
+      "duration": 0.24,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/AlexMurphy53/sounds/580431/",
+      "author": "AlexMurphy53",
+      "license": "CC BY 4.0",
+      "title": "Footsteps - sneakers on concrete (running 2)"
+    }
+  ],
+  "step_metal_stair": [
+    {
+      "file": "player/step_metal_stair_1",
+      "loop": false,
+      "duration": 0.64,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/IENBA/sounds/698697/",
+      "author": "IENBA",
+      "license": "CC0 1.0",
+      "title": "Footsteps on Metal"
+    },
+    {
+      "file": "player/step_metal_stair_2",
+      "loop": false,
+      "duration": 0.904,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/IENBA/sounds/698697/",
+      "author": "IENBA",
+      "license": "CC0 1.0",
+      "title": "Footsteps on Metal"
+    },
+    {
+      "file": "player/step_metal_stair_3",
+      "loop": false,
+      "duration": 0.782,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/IENBA/sounds/698697/",
+      "author": "IENBA",
+      "license": "CC0 1.0",
+      "title": "Footsteps on Metal"
+    },
+    {
+      "file": "player/step_metal_stair_4",
+      "loop": false,
+      "duration": 0.652,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/IENBA/sounds/698697/",
+      "author": "IENBA",
+      "license": "CC0 1.0",
+      "title": "Footsteps on Metal"
+    }
+  ],
+  "step_puddle": [
+    {
+      "file": "player/step_puddle_1",
+      "loop": false,
+      "duration": 0.478,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/duckduckpony/sounds/204014/",
+      "author": "duckduckpony",
+      "license": "CC BY 4.0",
+      "title": "Footsteps_Water_Light_001.wav"
+    },
+    {
+      "file": "player/step_puddle_2",
+      "loop": false,
+      "duration": 0.456,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/duckduckpony/sounds/204017/",
+      "author": "duckduckpony",
+      "license": "CC BY 4.0",
+      "title": "Footsteps_Water_Light_004.wav"
+    },
+    {
+      "file": "player/step_puddle_3",
+      "loop": false,
+      "duration": 0.58,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/duckduckpony/sounds/204018/",
+      "author": "duckduckpony",
+      "license": "CC BY 4.0",
+      "title": "Footsteps_Water_Light_003_9624.wav"
+    },
+    {
+      "file": "player/step_puddle_4",
+      "loop": false,
+      "duration": 0.458,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/duckduckpony/sounds/204032/",
+      "author": "duckduckpony",
+      "license": "CC BY 4.0",
+      "title": "Footsteps_Water_Light_005.wav"
+    }
+  ],
+  "flicker_buzz": [
+    {
+      "file": "light/flicker_buzz_1",
+      "loop": false,
+      "duration": 1.6,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/TRP/sounds/574100/",
+      "author": "TRP",
+      "license": "CC0 1.0",
+      "title": "Light switch fluorescent flickering electric bulb BANFF 190107.flac"
+    },
+    {
+      "file": "light/flicker_buzz_2",
+      "loop": false,
+      "duration": 1.7,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/TRP/sounds/574100/",
+      "author": "TRP",
+      "license": "CC0 1.0",
+      "title": "Light switch fluorescent flickering electric bulb BANFF 190107.flac"
+    },
+    {
+      "file": "light/flicker_buzz_3",
+      "loop": false,
+      "duration": 2.3,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/TRP/sounds/574100/",
+      "author": "TRP",
+      "license": "CC0 1.0",
+      "title": "Light switch fluorescent flickering electric bulb BANFF 190107.flac"
+    },
+    {
+      "file": "light/flicker_buzz_4",
+      "loop": false,
+      "duration": 1.9,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/TRP/sounds/574100/",
+      "author": "TRP",
+      "license": "CC0 1.0",
+      "title": "Light switch fluorescent flickering electric bulb BANFF 190107.flac"
+    }
+  ],
+  "tube_start": [
+    {
+      "file": "light/tube_start_1",
+      "loop": false,
+      "duration": 2.95,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/gilligan_itm/sounds/145119/",
+      "author": "gilligan_itm",
+      "license": "CC0 1.0",
+      "title": "Fluorescent lamp start 9.wav"
+    },
+    {
+      "file": "light/tube_start_2",
+      "loop": false,
+      "duration": 3.95,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/kyles/sounds/637546/",
+      "author": "kyles",
+      "license": "CC0 1.0",
+      "title": "fluorescent light turn on hum buzz various.flac"
+    }
+  ],
+  "power_down": [
+    {
+      "file": "light/power_down_1",
+      "loop": false,
+      "duration": 7.8,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/pimstoltz/sounds/520722/",
+      "author": "pimstoltz",
+      "license": "CC0 1.0",
+      "title": "Old server turning on and off"
+    },
+    {
+      "file": "light/power_down_2",
+      "loop": false,
+      "duration": 2.17,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/kyles/sounds/452626/",
+      "author": "kyles",
+      "license": "CC0 1.0",
+      "title": "fluorescent light switch on off roomy electric hum mono amb +bumps and fly end.wav"
+    }
+  ],
+  "fluorescent_tick": [
+    {
+      "file": "light/fluorescent_tick_1",
+      "loop": false,
+      "duration": 0.238,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/chromakei/sounds/834109/",
+      "author": "chromakei",
+      "license": "CC0 1.0",
+      "title": "Japan fluorescent Overhead ping1 (noise reduction)"
+    },
+    {
+      "file": "light/fluorescent_tick_2",
+      "loop": false,
+      "duration": 0.457,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/chromakei/sounds/834109/",
+      "author": "chromakei",
+      "license": "CC0 1.0",
+      "title": "Japan fluorescent Overhead ping1 (noise reduction)"
+    },
+    {
+      "file": "light/fluorescent_tick_3",
+      "loop": false,
+      "duration": 0.485,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/loganzsound/sounds/875944/",
+      "author": "loganzsound",
+      "license": "CC0 1.0",
+      "title": "Fluorescent Light Clicks"
+    }
+  ],
+  "tape_hiss_loop": [
+    {
+      "file": "cam/tape_hiss_loop_1",
+      "loop": true,
+      "duration": 14.0,
+      "gain_hint": 0.3,
+      "source_url": "https://freesound.org/people/TRP/sounds/572531/",
+      "author": "TRP",
+      "license": "CC0 1.0",
+      "title": "Cassette tape hiss.flac"
+    }
+  ],
+  "cam_button": [
+    {
+      "file": "cam/cam_button_1",
+      "loop": false,
+      "duration": 0.321,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/rsellick/sounds/545527/",
+      "author": "rsellick",
+      "license": "CC0 1.0",
+      "title": "buttons click pastic.wav"
+    },
+    {
+      "file": "cam/cam_button_2",
+      "loop": false,
+      "duration": 0.326,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/rsellick/sounds/545527/",
+      "author": "rsellick",
+      "license": "CC0 1.0",
+      "title": "buttons click pastic.wav"
+    },
+    {
+      "file": "cam/cam_button_3",
+      "loop": false,
+      "duration": 0.28,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/OneKellyOrdered/sounds/624637/",
+      "author": "OneKellyOrdered",
+      "license": "CC0 1.0",
+      "title": "Casio AS-51R Cassette Player Play Button"
+    }
+  ],
+  "cam_light_on": [
+    {
+      "file": "cam/cam_light_on_1",
+      "loop": false,
+      "duration": 0.206,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/loganzsound/sounds/877305/",
+      "author": "loganzsound",
+      "license": "CC0 1.0",
+      "title": "Small Toggle Switch"
+    }
+  ],
+  "cam_light_off": [
+    {
+      "file": "cam/cam_light_off_1",
+      "loop": false,
+      "duration": 0.159,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/loganzsound/sounds/877305/",
+      "author": "loganzsound",
+      "license": "CC0 1.0",
+      "title": "Small Toggle Switch"
+    }
+  ],
+  "tape_rewind": [
+    {
+      "file": "cam/tape_rewind_1",
+      "loop": false,
+      "duration": 6.4,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/lucaslima/sounds/339521/",
+      "author": "lucaslima",
+      "license": "CC0 1.0",
+      "title": "VHS Rewind/Forward and Eject"
+    }
+  ],
+  "vcr_insert": [
+    {
+      "file": "cam/vcr_insert_1",
+      "loop": false,
+      "duration": 2.62,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/spottieleonard/sounds/698643/",
+      "author": "spottieleonard",
+      "license": "CC0 1.0",
+      "title": "Panasonic PV-V4020 Insert"
+    }
+  ],
+  "static_burst": [
+    {
+      "file": "cam/static_burst_1",
+      "loop": false,
+      "duration": 0.7,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/OMogadime/sounds/766740/",
+      "author": "OMogadime",
+      "license": "CC0 1.0",
+      "title": "ELECBuzz_TV Static_ODIMog_OWISFX"
+    },
+    {
+      "file": "cam/static_burst_2",
+      "loop": false,
+      "duration": 0.6,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/HotSoundsGuy/sounds/826949/",
+      "author": "HotSoundsGuy",
+      "license": "CC0 1.0",
+      "title": "Digital Static from TV"
+    },
+    {
+      "file": "cam/static_burst_3",
+      "loop": false,
+      "duration": 0.6,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/SkyernAklea/sounds/508187/",
+      "author": "SkyernAklea",
+      "license": "CC BY 4.0",
+      "title": "VHS VCR Static Noise and Glitches"
+    }
+  ],
+  "radio_static": [
+    {
+      "file": "cam/radio_static_1",
+      "loop": false,
+      "duration": 1.32,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/LukaCafuka/sounds/760335/",
+      "author": "LukaCafuka",
+      "license": "CC0 1.0",
+      "title": "Radio static",
+      "sources": [
+        {
+          "source_url": "https://freesound.org/people/LukaCafuka/sounds/760335/",
+          "author": "LukaCafuka",
+          "license": "CC0 1.0",
+          "title": "Radio static"
+        },
+        {
+          "source_url": "https://freesound.org/people/JovianSounds/sounds/524205/",
+          "author": "JovianSounds",
+          "license": "CC0 1.0",
+          "title": "Radio Sign Off / Squelch"
+        }
+      ]
+    },
+    {
+      "file": "cam/radio_static_2",
+      "loop": false,
+      "duration": 1.81,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/crcavol/sounds/154654/",
+      "author": "crcavol",
+      "license": "CC0 1.0",
+      "title": "Walkie_Talkie_Static.aif",
+      "sources": [
+        {
+          "source_url": "https://freesound.org/people/crcavol/sounds/154654/",
+          "author": "crcavol",
+          "license": "CC0 1.0",
+          "title": "Walkie_Talkie_Static.aif"
+        },
+        {
+          "source_url": "https://freesound.org/people/LukaCafuka/sounds/760245/",
+          "author": "LukaCafuka",
+          "license": "CC0 1.0",
+          "title": "Walkie-talkie end of transmission"
+        }
+      ]
+    }
+  ],
+  "entity_howl_far": [
+    {
+      "file": "entity/entity_howl_far_1",
+      "loop": false,
+      "duration": 7.6,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/gpag1/sounds/391552/",
+      "author": "gpag1",
+      "license": "CC0 1.0",
+      "title": "Monster screams.wav"
+    },
+    {
+      "file": "entity/entity_howl_far_2",
+      "loop": false,
+      "duration": 7.75,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/gpag1/sounds/391552/",
+      "author": "gpag1",
+      "license": "CC0 1.0",
+      "title": "Monster screams.wav"
+    },
+    {
+      "file": "entity/entity_howl_far_3",
+      "loop": false,
+      "duration": 7.1,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/gpag1/sounds/391552/",
+      "author": "gpag1",
+      "license": "CC0 1.0",
+      "title": "Monster screams.wav"
+    }
+  ],
+  "entity_scream_near": [
+    {
+      "file": "entity/entity_scream_near_1",
+      "loop": false,
+      "duration": 2.7,
+      "gain_hint": 1.0,
+      "source_url": "https://freesound.org/people/Vladislav_Sazonov/sounds/865251/",
+      "author": "Vladislav Sazonov (Freesound user Vladislav_Sazonov)",
+      "license": "CC BY 4.0",
+      "title": "Monster scream (no effects)"
+    },
+    {
+      "file": "entity/entity_scream_near_2",
+      "loop": false,
+      "duration": 1.57,
+      "gain_hint": 1.0,
+      "source_url": "https://freesound.org/people/Vladislav_Sazonov/sounds/865251/",
+      "author": "Vladislav Sazonov (Freesound user Vladislav_Sazonov)",
+      "license": "CC BY 4.0",
+      "title": "Monster scream (no effects)"
+    },
+    {
+      "file": "entity/entity_scream_near_3",
+      "loop": false,
+      "duration": 1.22,
+      "gain_hint": 1.0,
+      "source_url": "https://freesound.org/people/Vladislav_Sazonov/sounds/865251/",
+      "author": "Vladislav Sazonov (Freesound user Vladislav_Sazonov)",
+      "license": "CC BY 4.0",
+      "title": "Monster scream (no effects)"
+    }
+  ],
+  "entity_step": [
+    {
+      "file": "entity/entity_step_1",
+      "loop": false,
+      "duration": 0.54,
+      "gain_hint": 0.9,
+      "source_url": "https://freesound.org/people/yadronoff/sounds/320401/",
+      "author": "yadronoff",
+      "license": "CC BY 4.0",
+      "title": "Heavy Footsteps.wav"
+    },
+    {
+      "file": "entity/entity_step_2",
+      "loop": false,
+      "duration": 0.634,
+      "gain_hint": 0.9,
+      "source_url": "https://freesound.org/people/yadronoff/sounds/320401/",
+      "author": "yadronoff",
+      "license": "CC BY 4.0",
+      "title": "Heavy Footsteps.wav"
+    },
+    {
+      "file": "entity/entity_step_3",
+      "loop": false,
+      "duration": 0.632,
+      "gain_hint": 0.9,
+      "source_url": "https://freesound.org/people/yadronoff/sounds/320401/",
+      "author": "yadronoff",
+      "license": "CC BY 4.0",
+      "title": "Heavy Footsteps.wav"
+    },
+    {
+      "file": "entity/entity_step_4",
+      "loop": false,
+      "duration": 0.643,
+      "gain_hint": 0.9,
+      "source_url": "https://freesound.org/people/yadronoff/sounds/320401/",
+      "author": "yadronoff",
+      "license": "CC BY 4.0",
+      "title": "Heavy Footsteps.wav"
+    },
+    {
+      "file": "entity/entity_step_5",
+      "loop": false,
+      "duration": 0.64,
+      "gain_hint": 0.9,
+      "source_url": "https://freesound.org/people/yadronoff/sounds/320401/",
+      "author": "yadronoff",
+      "license": "CC BY 4.0",
+      "title": "Heavy Footsteps.wav"
+    },
+    {
+      "file": "entity/entity_step_6",
+      "loop": false,
+      "duration": 0.633,
+      "gain_hint": 0.9,
+      "source_url": "https://freesound.org/people/yadronoff/sounds/320401/",
+      "author": "yadronoff",
+      "license": "CC BY 4.0",
+      "title": "Heavy Footsteps.wav"
+    }
+  ],
+  "entity_rattle": [
+    {
+      "file": "entity/entity_rattle_1",
+      "loop": false,
+      "duration": 2.5,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/Moss___6/sounds/830016/",
+      "author": "Moss___6",
+      "license": "CC0 1.0",
+      "title": "death rattle - sound samples"
+    },
+    {
+      "file": "entity/entity_rattle_2",
+      "loop": false,
+      "duration": 2.6,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/Moss___6/sounds/830016/",
+      "author": "Moss___6",
+      "license": "CC0 1.0",
+      "title": "death rattle - sound samples"
+    },
+    {
+      "file": "entity/entity_rattle_3",
+      "loop": false,
+      "duration": 2.8,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/Moss___6/sounds/830016/",
+      "author": "Moss___6",
+      "license": "CC0 1.0",
+      "title": "death rattle - sound samples"
+    }
+  ],
+  "crawler_click": [
+    {
+      "file": "entity/crawler_click_1",
+      "loop": false,
+      "duration": 0.835,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/LucasDuff/sounds/467700/",
+      "author": "LucasDuff",
+      "license": "CC0 1.0",
+      "title": "insectoid monster clicking"
+    },
+    {
+      "file": "entity/crawler_click_2",
+      "loop": false,
+      "duration": 0.735,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/LucasDuff/sounds/467700/",
+      "author": "LucasDuff",
+      "license": "CC0 1.0",
+      "title": "insectoid monster clicking"
+    },
+    {
+      "file": "entity/crawler_click_3",
+      "loop": false,
+      "duration": 1.035,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/LucasDuff/sounds/467700/",
+      "author": "LucasDuff",
+      "license": "CC0 1.0",
+      "title": "insectoid monster clicking"
+    },
+    {
+      "file": "entity/crawler_click_4",
+      "loop": false,
+      "duration": 1.15,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/LucasDuff/sounds/467700/",
+      "author": "LucasDuff",
+      "license": "CC0 1.0",
+      "title": "insectoid monster clicking"
+    }
+  ],
+  "door_metal_open": [
+    {
+      "file": "door/door_metal_open_1",
+      "loop": false,
+      "duration": 1.97,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/TRP/sounds/717559/",
+      "author": "TRP",
+      "license": "CC0 1.0",
+      "title": "220331 Metal door, crash push, open close, VideoNTG, BIBT"
+    }
+  ],
+  "door_metal_close": [
+    {
+      "file": "door/door_metal_close_1",
+      "loop": false,
+      "duration": 2.55,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/klangfabrik/sounds/155752/",
+      "author": "klangfabrik",
+      "license": "CC0 1.0",
+      "title": "stairwelldoorsandpanicbar.aiff"
+    },
+    {
+      "file": "door/door_metal_close_2",
+      "loop": false,
+      "duration": 2.25,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/klangfabrik/sounds/155752/",
+      "author": "klangfabrik",
+      "license": "CC0 1.0",
+      "title": "stairwelldoorsandpanicbar.aiff"
+    }
+  ],
+  "door_slam": [
+    {
+      "file": "door/door_slam_1",
+      "loop": false,
+      "duration": 2.2,
+      "gain_hint": 1.0,
+      "source_url": "https://freesound.org/people/klangfabrik/sounds/341176/",
+      "author": "klangfabrik",
+      "license": "CC0 1.0",
+      "title": "stairwell door-panic bar and slam.wav"
+    },
+    {
+      "file": "door/door_slam_2",
+      "loop": false,
+      "duration": 2.0,
+      "gain_hint": 1.0,
+      "source_url": "https://freesound.org/people/clivew/sounds/491118/",
+      "author": "clivew",
+      "license": "CC0 1.0",
+      "title": "Door slam in stair well.wav"
+    }
+  ],
+  "door_locked_rattle": [
+    {
+      "file": "door/door_locked_rattle_1",
+      "loop": false,
+      "duration": 3.55,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/Nox_Sound/sounds/768656/",
+      "author": "Nox_Sound",
+      "license": "CC0 1.0",
+      "title": "Foley_Door_Wood_Handle_Metal_Locked_Sequence_Stereo"
+    },
+    {
+      "file": "door/door_locked_rattle_2",
+      "loop": false,
+      "duration": 1.5,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/DrFahrts/sounds/727791/",
+      "author": "DrFahrts",
+      "license": "CC0 1.0",
+      "title": "doorknob rattle"
+    }
+  ],
+  "door_pushbar": [
+    {
+      "file": "door/door_pushbar_1",
+      "loop": false,
+      "duration": 1.2,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/kyles/sounds/637479/",
+      "author": "kyles",
+      "license": "CC0 1.0",
+      "title": "door metal institutional push bar open close.flac"
+    },
+    {
+      "file": "door/door_pushbar_2",
+      "loop": false,
+      "duration": 1.95,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/launchsite/sounds/557348/",
+      "author": "launchsite",
+      "license": "CC0 1.0",
+      "title": "Hyacinthe_door with push bar_edited.wav"
+    }
+  ],
+  "stinger": [
+    {
+      "file": "misc/stinger_1",
+      "loop": false,
+      "duration": 9.95,
+      "gain_hint": 1.0,
+      "source_url": "https://freesound.org/people/AudioPapkin/sounds/827560/",
+      "author": "AudioPapkin",
+      "license": "CC0 1.0",
+      "title": "Dark  Trailer Impact Sound Effect 002"
+    },
+    {
+      "file": "misc/stinger_2",
+      "loop": false,
+      "duration": 3.27,
+      "gain_hint": 1.0,
+      "source_url": "https://freesound.org/people/LPA134/sounds/329515/",
+      "author": "LPA134",
+      "license": "CC0 1.0",
+      "title": "Big stereo metal hit"
+    },
+    {
+      "file": "misc/stinger_3",
+      "loop": false,
+      "duration": 7.0,
+      "gain_hint": 1.0,
+      "source_url": "https://freesound.org/people/ceich93/sounds/333064/",
+      "author": "ceich93",
+      "license": "CC0 1.0",
+      "title": "BowedCymbal_1.wav"
+    }
+  ],
+  "distant_bang": [
+    {
+      "file": "misc/distant_bang_1",
+      "loop": false,
+      "duration": 0.8,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/vestibule-door/sounds/669702/",
+      "author": "vestibule-door",
+      "license": "CC0 1.0",
+      "title": "semi-distant muffled metal banging clatter.wav"
+    },
+    {
+      "file": "misc/distant_bang_2",
+      "loop": false,
+      "duration": 0.89,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/vestibule-door/sounds/669702/",
+      "author": "vestibule-door",
+      "license": "CC0 1.0",
+      "title": "semi-distant muffled metal banging clatter.wav"
+    },
+    {
+      "file": "misc/distant_bang_3",
+      "loop": false,
+      "duration": 0.93,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/vestibule-door/sounds/669702/",
+      "author": "vestibule-door",
+      "license": "CC0 1.0",
+      "title": "semi-distant muffled metal banging clatter.wav"
+    },
+    {
+      "file": "misc/distant_bang_4",
+      "loop": false,
+      "duration": 0.84,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/vestibule-door/sounds/669702/",
+      "author": "vestibule-door",
+      "license": "CC0 1.0",
+      "title": "semi-distant muffled metal banging clatter.wav"
+    }
+  ],
+  "creak": [
+    {
+      "file": "misc/creak_1",
+      "loop": false,
+      "duration": 2.72,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/Nox_Sound/sounds/585734/",
+      "author": "Nox_Sound",
+      "license": "CC0 1.0",
+      "title": "Foley_Object_Metal_Oven_Creaks_Mono.wav"
+    },
+    {
+      "file": "misc/creak_2",
+      "loop": false,
+      "duration": 1.45,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/Nox_Sound/sounds/585734/",
+      "author": "Nox_Sound",
+      "license": "CC0 1.0",
+      "title": "Foley_Object_Metal_Oven_Creaks_Mono.wav"
+    },
+    {
+      "file": "misc/creak_3",
+      "loop": false,
+      "duration": 2.45,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/Nox_Sound/sounds/585734/",
+      "author": "Nox_Sound",
+      "license": "CC0 1.0",
+      "title": "Foley_Object_Metal_Oven_Creaks_Mono.wav"
+    }
+  ],
+  "thud_body": [
+    {
+      "file": "misc/thud_body_1",
+      "loop": false,
+      "duration": 0.9,
+      "gain_hint": 0.9,
+      "source_url": "https://freesound.org/people/kooust/sounds/455536/",
+      "author": "kooust",
+      "license": "CC0 1.0",
+      "title": "bodyfall on carpet.wav"
+    }
+  ],
+  "paper_pickup": [
+    {
+      "file": "misc/paper_pickup_1",
+      "loop": false,
+      "duration": 0.87,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/usamah/sounds/463689/",
+      "author": "usamah",
+      "license": "CC0 1.0",
+      "title": "Picking up one paper.wav"
+    },
+    {
+      "file": "misc/paper_pickup_2",
+      "loop": false,
+      "duration": 0.88,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/usamah/sounds/463689/",
+      "author": "usamah",
+      "license": "CC0 1.0",
+      "title": "Picking up one paper.wav"
+    }
+  ],
+  "whoosh_noclip": [
+    {
+      "file": "misc/whoosh_noclip_1",
+      "loop": false,
+      "duration": 0.95,
+      "gain_hint": 0.9,
+      "source_url": "https://freesound.org/people/Nox_Sound/sounds/495390/",
+      "author": "Nox_Sound",
+      "license": "CC0 1.0",
+      "title": "Foley_Clothes_Jacket_Whoosh_Sequence_Stereo.wav"
+    }
+  ],
+  "voice_hello": [
+    {
+      "file": "voice/voice_hello_1",
+      "loop": false,
+      "duration": 1.1,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/qubodup/sounds/50940/",
+      "author": "qubodup",
+      "license": "CC0 1.0",
+      "title": "Fearing Hello"
+    },
+    {
+      "file": "voice/voice_hello_2",
+      "loop": false,
+      "duration": 2.45,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/Iceofdoom/sounds/499632/",
+      "author": "Iceofdoom",
+      "license": "CC BY 4.0",
+      "title": "\"Hello, is anyone out there?\" - Curious Male"
+    },
+    {
+      "file": "voice/voice_hello_3",
+      "loop": false,
+      "duration": 1.15,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/pyro13djt/sounds/332130/",
+      "author": "pyro13djt",
+      "license": "CC0 1.0",
+      "title": "Hello.wav"
+    }
+  ],
+  "voice_help": [
+    {
+      "file": "voice/voice_help_1",
+      "loop": false,
+      "duration": 6.6,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/TyrantTim/sounds/814235/",
+      "author": "TyrantTim",
+      "license": "CC0 1.0",
+      "title": "Asking For help"
+    },
+    {
+      "file": "voice/voice_help_2",
+      "loop": false,
+      "duration": 2.316,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/WoodoMusic/sounds/776313/",
+      "author": "WoodoMusic",
+      "license": "CC BY 4.0",
+      "title": "HELP scream raw (no effects)"
+    }
+  ],
+  "voice_whisper": [
+    {
+      "file": "voice/voice_whisper_1",
+      "loop": false,
+      "duration": 4.0,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/geoneo0/sounds/193811/",
+      "author": "geoneo0",
+      "license": "CC0 1.0",
+      "title": "Four_Voices_Whispering_2.wav"
+    },
+    {
+      "file": "voice/voice_whisper_2",
+      "loop": false,
+      "duration": 3.7,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/Augdog/sounds/198434/",
+      "author": "Augdog",
+      "license": "CC BY 4.0",
+      "title": "Whispers.wav"
+    }
+  ]
+}

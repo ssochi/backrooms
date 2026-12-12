@@ -1,0 +1,96 @@
+// WebGL renderer + 4:3 viewport management.
+import * as THREE from 'three';
+import { Camcorder } from './camcorder.js';
+
+export class Renderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.gl = new THREE.WebGLRenderer({
+      canvas,
+      antialias: false,
+      alpha: false,
+      depth: new URLSearchParams(location.search).has('nopost'),
+      stencil: false,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: false,
+    });
+    this.gl.outputColorSpace = THREE.LinearSRGBColorSpace;
+    this.gl.toneMapping = THREE.NoToneMapping;
+    this.gl.autoClear = false;
+    this.gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.cam = new Camcorder(this.gl);
+    this.viewport = { x: 0, y: 0, w: 1, h: 1 };
+    const q = new URLSearchParams(location.search);
+    this.nopost = q.has('nopost');
+    // ?offscreen (automated tests): never present the WebGL canvas; the final
+    // image goes to a render target that capture() reads back. Headless
+    // SwiftShader with software compositing leaks memory on every presented
+    // WebGL frame, which crashed the screenshot harness.
+    this.offscreen = q.has('offscreen');
+    this.norender = q.has('norender'); // logic-only playthrough tests
+    this.outRT = null;
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+  }
+
+  resize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    this.gl.setSize(w, h, false);
+    this.canvas.style.width = w + 'px';
+    this.canvas.style.height = h + 'px';
+    const dw = this.gl.domElement.width, dh = this.gl.domElement.height;
+    // fit 4:3 (pillarbox / letterbox)
+    let vw = dw, vh = Math.round((dw * 3) / 4);
+    if (vh > dh) {
+      vh = dh;
+      vw = Math.round((dh * 4) / 3);
+    }
+    this.viewport = { x: Math.floor((dw - vw) / 2), y: Math.floor((dh - vh) / 2), w: vw, h: vh };
+    const r = window.devicePixelRatio || 1;
+    this.cssViewport = {
+      x: this.viewport.x / r,
+      y: this.viewport.y / r,
+      w: this.viewport.w / r,
+      h: this.viewport.h / r,
+    };
+    if (this.onResize) this.onResize(this.cssViewport);
+  }
+
+  render(scene, camera, dt) {
+    if (this.norender) return;
+    if (this.nopost) {
+      this.gl.setRenderTarget(null);
+      this.gl.setViewport(this.viewport.x, this.viewport.y, this.viewport.w, this.viewport.h);
+      this.gl.clear(true, true, false);
+      this.gl.render(scene, camera);
+      return;
+    }
+    this.cam.renderScene(scene, camera);
+    if (this.offscreen) {
+      const w = this.viewport.w, h = this.viewport.h;
+      if (!this.outRT || this.outRT.width !== w || this.outRT.height !== h) {
+        if (this.outRT) this.outRT.dispose();
+        this.outRT = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false });
+      }
+      this.cam.process(dt, { x: 0, y: 0, w, h }, this.outRT);
+    } else this.cam.process(dt, this.viewport);
+  }
+
+  /** PNG data URL of the last offscreen frame (tests only) */
+  capture() {
+    const rt = this.outRT;
+    if (!rt) return null;
+    const w = rt.width, h = rt.height;
+    const buf = new Uint8Array(w * h * 4);
+    this.gl.readRenderTargetPixels(rt, 0, 0, w, h, buf);
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(w, h);
+    for (let y = 0; y < h; y++) img.data.set(buf.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
+    for (let i = 3; i < img.data.length; i += 4) img.data[i] = 255;
+    ctx.putImageData(img, 0, 0);
+    return c.toDataURL('image/png');
+  }
+}

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+# bake intermediates (hundreds of MB): regenerate with tools/blender/build_level0.py
+tools/level/out/
+*.blend1
+__pycache__/
+.DS_Store

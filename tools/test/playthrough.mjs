@@ -1,0 +1,255 @@
+// Logic-only playthrough bot for Chapter 1 (no rendering: ?norender).
+//   node tools/test/playthrough.mjs [--lazy] [--seed N]
+// Drives the player through every beat (camp note, rope, cut note, blackout,
+// voice, footsteps, chase, escape gap, exit door) with nav paths and prints a
+// timeline. --lazy walks instead of running during the chase (tests the
+// gentle fallback and capture/rewind loop).
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+
+const lazy = process.argv.includes('--lazy');
+const fromChase = process.argv.includes('--from-chase');
+const trace = process.argv.includes('--trace');
+const base = process.env.URL || 'http://127.0.0.1:5173/';
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
+page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+page.on('console', (m) => {
+  if (m.type() === 'error') console.log('[console.error]', m.text().slice(0, 300));
+});
+await page.goto(base + '?manual&noaudio&norender');
+await page.waitForFunction(() => window.__game && window.__game.state === 'title', null, { timeout: 180000 });
+await page.evaluate(() => window.__game.startGame());
+await page.waitForFunction(() => window.__game.state === 'play', null, { timeout: 120000 });
+
+await page.evaluate(([lazy, fromChase, trace]) => {
+  const g = window.__game;
+  const L = g.level, S = L.size;
+  const wd = (a, b) => {
+    let d = b - a;
+    d -= Math.round(d / S) * S;
+    return d;
+  };
+  const keys = new Set(), hits = new Set();
+  g.input.down = (k) => keys.has(k);
+  g.input.hit = (k) => hits.has(k);
+  g.input.consumeLook = () => [0, 0];
+  g.input.requestLock = () => {};
+  const it = (id) => g.props.interactables.find((i) => i.id === id);
+  const F = (t) => L.feature(t);
+  const goals = [];
+  const camp = it('camp_note');
+  goals.push({ name: 'camp_note', x: camp.x, z: camp.z, interact: 'camp_note', reach: 0.9 });
+  const rope = F('rope').points;
+  for (let i = 3; i < rope.length; i += 4) goals.push({ name: 'rope' + i, x: rope[i][0], z: rope[i][1], reach: 1.2 });
+  const cut = F('rope_cut').pos;
+  goals.push({ name: 'rope_cut', x: cut[0], z: cut[1], reach: 1.0 });
+  const cn = it('cut_note');
+  if (cn) goals.push({ name: 'cut_note', x: cn.x, z: cn.z, interact: 'cut_note', reach: 0.9 });
+  for (const t of ['event_blackout', 'event_voice', 'event_footsteps', 'event_chase']) {
+    const f = F(t);
+    goals.push({ name: t, x: f.pos[0], z: f.pos[1], reach: 0.8 });
+  }
+  const gap = F('escape_gap');
+  const hc = L.layout.hc * L.layout.px;
+  goals.push({ name: 'gap_before', x: (gap.before[0] + 0.5) * hc, z: (gap.before[1] + 0.5) * hc, reach: 0.5, run: !lazy });
+  goals.push({ name: 'gap_after', x: (gap.after[0] + 0.5) * hc, z: (gap.after[1] + 0.5) * hc, reach: 0.5, run: !lazy });
+  const door = it('exit_door');
+  goals.push({ name: 'exit_door', x: door.x, z: door.z, interact: 'exit_door', reach: 0.7, run: !lazy });
+
+  const origInteract = g.chapter.interact.bind(g.chapter);
+  g.chapter.interact = (item) => {
+    bot.lastInteract = item.id;
+    return origInteract(item);
+  };
+  const bot = {
+    gi: 0,
+    t: 0,
+    path: null,
+    pathT: 0,
+    log: [],
+    flags: '',
+    estate: 'hidden',
+    minDist: 1e9,
+    chaseStart: null,
+    stuckT: 0,
+    lastPos: [0, 0],
+    aimT: 0,
+    done: false,
+    captures: 0,
+  };
+  window.__bot = bot;
+  const say = (s) => bot.log.push(`${bot.t.toFixed(1).padStart(6)}s  ${s}`);
+  bot.tick = (dt) => {
+    const p = g.player;
+    keys.clear();
+    hits.clear();
+    bot.t += dt;
+    // observe
+    const fl = Object.keys(g.chapter.flags).filter((k) => g.chapter.flags[k]).sort().join(',');
+    if (fl !== bot.flags) {
+      say('flags: ' + fl);
+      bot.flags = fl;
+    }
+    const e = g.entity;
+    if (e.state !== bot.estate) {
+      say(`entity ${bot.estate} -> ${e.state} (dist ${e.distToPlayer?.toFixed(1)})`);
+      bot.estate = e.state;
+    }
+    if (g.chapter.captures !== bot.captures) {
+      bot.captures = g.chapter.captures;
+      say('CAPTURED #' + bot.captures);
+      bot.path = null;
+    }
+    if (e.state === 'chase' || e.state === 'scream') bot.minDist = Math.min(bot.minDist, e.distToPlayer);
+    if (bot.trace && g.chapter.chase && (bot.traceT = (bot.traceT || 0) + dt) > 0.5) {
+      bot.traceT = 0;
+      say(`  trace d ${e.distToPlayer?.toFixed(1)} e.v ${e.speed.toFixed(2)} p.v ${p.speed.toFixed(2)} stam ${p.stamina.toFixed(2)} sq ${p.squeeze.toFixed(2)} run ${p.running} pathCost ${e.pathCost?.toFixed(1)}`);
+    }
+    if (g.modal) {
+      say('note open: ' + g.modal.id);
+      g.closeNote();
+      return;
+    }
+    if (g.state !== 'play') return;
+    if (g.chapter.seq) return; // scripted sequence running
+    // after a capture we are back at a checkpoint: re-target the nearest unmet goal
+    if (bot.reseek) {
+      bot.reseek = false;
+    }
+    const goal = goals[bot.gi];
+    if (!goal) return;
+    const dx = wd(p.x, goal.x), dz = wd(p.z, goal.z);
+    const d = Math.hypot(dx, dz);
+    if (goal.interact) {
+      if (d < 1.1) {
+        // aim at it and press E
+        const item = it(goal.interact);
+        const ix = wd(p.x, item.x), iz = wd(p.z, item.z);
+        p.yaw = Math.atan2(-ix, -iz);
+        const camY = g.camera.position.y;
+        p.pitch = Math.atan2(item.y - camY, Math.hypot(ix, iz));
+        bot.aimT += dt;
+        if (bot.aimT > 0.4) {
+          hits.add('KeyE');
+          if (bot.aimT > 0.45) {
+            bot.aimT = 0;
+            bot.tries = (bot.tries || 0) + 1;
+          }
+        }
+        if (goal.interact === 'exit_door' && g.chapter.seq && g.chapter.seq.name === 'exit') {
+          say('exit door opened');
+          bot.gi++;
+        } else if (goal.interact !== 'exit_door' && bot.lastInteract === goal.interact) {
+          say('interacted ' + goal.interact);
+          bot.gi++;
+          bot.tries = 0;
+        } else if ((bot.tries || 0) > 12) {
+          say('FAILED to interact with ' + goal.interact + ' (d ' + d.toFixed(2) + ')');
+          bot.gi++;
+          bot.tries = 0;
+        }
+        return;
+      }
+    } else if (d < goal.reach) {
+      if (!goal.name.startsWith('rope')) say('reached ' + goal.name);
+      bot.gi++;
+      bot.path = null;
+      return;
+    }
+    // path
+    bot.pathT -= dt;
+    if (!bot.path || bot.pathT <= 0 || bot.pathGoal !== bot.gi) {
+      const r = L.nav.path(p.x, p.z, goal.x, goal.z, { player: true, partial: true, maxNodes: 9000 });
+      bot.path = r && r.points ? r.points.slice() : null;
+      if (bot.path) bot.path.push([p.x + dx, p.z + dz]);
+      bot.pathT = 0.6;
+      bot.pathGoal = bot.gi;
+      if (!r || !r.found) say('no full path to ' + goal.name);
+    }
+    if (!bot.path) return;
+    // drop reached points, steer to the first one at least 0.5 m away with LOS
+    while (bot.path.length > 1) {
+      const q = bot.path[0];
+      if (Math.hypot(wd(p.x, q[0]), wd(p.z, q[1])) < 0.45) bot.path.shift();
+      else break;
+    }
+    let tgt = bot.path[0];
+    for (let k = Math.min(bot.path.length - 1, 4); k > 0; k--) {
+      const q = bot.path[k];
+      const ex = wd(p.x, q[0]), ez = wd(p.z, q[1]);
+      const el = Math.hypot(ex, ez) || 1;
+      const ox = (-ez / el) * 0.22, oz = (ex / el) * 0.22;
+      if (
+        L.grid.los(p.x, p.z, p.x + ex, p.z + ez) &&
+        L.grid.los(p.x + ox, p.z + oz, p.x + ex + ox, p.z + ez + oz) &&
+        L.grid.los(p.x - ox, p.z - oz, p.x + ex - ox, p.z + ez - oz)
+      ) {
+        tgt = q;
+        break;
+      }
+    }
+    const tx = wd(p.x, tgt[0]), tz = wd(p.z, tgt[1]);
+    p.yaw = Math.atan2(-tx, -tz);
+    p.pitch = 0;
+    keys.add('KeyW');
+    const chasing = g.chapter.chase && (e.state === 'chase' || e.state === 'scream' || e.state === 'hunt');
+    if (goal.run || (chasing && !lazy)) keys.add('ShiftLeft');
+    // stuck detection
+    const mv = Math.hypot(wd(bot.lastPos[0], p.x), wd(bot.lastPos[1], p.z));
+    bot.lastPos = [p.x, p.z];
+    if (mv < 0.2 * dt) {
+      bot.stuckT += dt;
+      if (bot.stuckT > 3) {
+        say(`STUCK near ${p.x.toFixed(1)},${p.z.toFixed(1)} going to ${goal.name}`);
+        bot.stuckT = 0;
+        bot.path = null;
+        p.x += (Math.random() - 0.5) * 0.3;
+        p.z += (Math.random() - 0.5) * 0.3;
+      }
+    } else bot.stuckT = 0;
+  };
+  bot.run = (frames) => {
+    for (let i = 0; i < frames; i++) {
+      bot.tick(1 / 30);
+      g.step(1, 1 / 30);
+      if (g.chapter.captures >= (bot.maxCaptures || 1e9)) {
+        if (!bot.done) say('STOP after ' + g.chapter.captures + ' captures');
+        bot.done = true;
+        break;
+      }
+      if (g.state === 'ending' || g.state === 'title') {
+        if (!bot.done) say('STATE ' + g.state);
+        bot.done = true;
+        break;
+      }
+    }
+    return { t: bot.t, gi: bot.gi, n: goals.length, done: bot.done, goal: goals[bot.gi]?.name };
+  };
+  bot.goals = goals;
+  if (fromChase) {
+    // skip the intro and jump to the chase checkpoint with every earlier beat done
+    g.chapter.seq = null;
+    g.player.frozen = g.player.lookLocked = false;
+    g.rig.extraY = g.rig.extraRoll = g.rig.extraPitch = 0;
+    Object.assign(g.chapter.flags, { campFound: 1, noteRead: 1, howl: 1, sighting: 1, cut: 1, blackout: 1, voice: 1, footsteps: 1 });
+    g.chapter.setCheckpoint('chase');
+    const ch = F('event_chase');
+    g.player.spawn(ch.pos[0], ch.pos[1], 0);
+    bot.gi = goals.findIndex((q) => q.name === 'event_chase');
+  }
+  bot.trace = trace;
+  bot.maxCaptures = +(new URLSearchParams(location.search).get('maxcap') || 0) || (fromChase ? 4 : 12);
+}, [lazy, fromChase, trace]);
+
+const t0 = Date.now();
+let res;
+for (let k = 0; k < 400; k++) {
+  res = await page.evaluate(() => window.__bot.run(600));
+  if (res.done || Date.now() - t0 > 600000) break;
+}
+const out = await page.evaluate(() => ({ log: window.__bot.log, minDist: window.__bot.minDist, captures: window.__game.chapter.captures }));
+console.log(out.log.join('\n'));
+console.log('result', JSON.stringify(res), 'min chase distance', out.minDist.toFixed(2), 'captures', out.captures, 'wall', ((Date.now() - t0) / 1000).toFixed(1) + 's');
+await browser.close();
