@@ -24,6 +24,16 @@ export class Beacons {
     return this.list.find((b) => b.id === id);
   }
 
+  /** take a beacon away (its loop fades out) */
+  remove(b, fade = 0.3) {
+    if (!b) return;
+    if (b.h) b.h.stop(fade);
+    b.h = null;
+    const i = this.list.indexOf(b);
+    if (i >= 0) this.list.splice(i, 1);
+    if (this.k >= this.list.length) this.k = 0;
+  }
+
   start() {
     const a = this.g.audio;
     for (const b of this.list) {

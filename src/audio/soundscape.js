@@ -19,6 +19,15 @@ export const LEVEL0_SOUNDS = [
   'outdoor_night_loop',
 ];
 
+/** what each later zone adds (loaded while the zone itself loads) */
+export const ZONE_SOUNDS = {
+  gallery: [
+    'basement_loop', 'clock_tick_loop', 'marta_breath', 'marta_call', 'marta_line', 'line_reel', 'light_switch',
+    'light_pull', 'cassette_button', 'chair_crash', 'step_wood_walk', 'step_wood_run', 'step_wood_stair', 'drip_loop',
+    'door_slam',
+  ],
+};
+
 export class Soundscape {
   constructor(audio, level) {
     this.a = audio;
@@ -41,6 +50,7 @@ export class Soundscape {
     this.floorDefault = (level.layout && level.layout.stepSurface) || 'carpet';
     // how loud the tubes hum here (the store is a real building: barely)
     this.humScale = (level.layout && level.layout.humScale) ?? 1;
+    this.humKinds = level.layout && level.layout.humKinds ? new Set(level.layout.humKinds) : null;
     this.floorRects = [];
     if (level.features) {
       for (const f of level.features('stair')) this.floorRects.push({ r: f.rect, s: f.surface || 'concrete' });
@@ -96,20 +106,25 @@ export class Soundscape {
     const lit = lights.litness(player.x, player.z);
     this.duckS += (this.duck - this.duckS) * (1 - Math.exp(-dt * (this.duck > this.duckS ? 6 : 1.5)));
     const quiet = (1 - this.silence) * (1 - this.duckS);
+    // the fixtures that hum near you (in a zone with bulbs and daylight too,
+    // only its tubes do)
+    const near = [];
+    let humLit = 0;
+    lights.nearby(player.x, player.z, 6, (f, ddx, ddz, d2) => {
+      if (f.s < 0.3 || f.power < 5) return;
+      if (this.humKinds && !this.humKinds.has(f.kind)) return;
+      near.push({ f, d: d2, y: f.y });
+      humLit += f.s * Math.max(0, 1 - Math.sqrt(d2) / 6);
+    });
+    near.sort((p, q) => p.d - q.d);
     // hum bed: proportional to working fixtures around the listener
-    const bed = clamp(lit / 1.8, 0, 1) * quiet * this.humScale;
+    const bed = clamp((this.humKinds ? humLit * 0.8 : lit) / 1.8, 0, 1) * quiet * this.humScale;
     const ba = a.getLoop('bed_a'), bb = a.getLoop('bed_b');
     if (ba) ba.set(0.30 * bed, 0.25);
     if (bb) bb.set(0.16 * bed, 0.25);
     const hv = a.getLoop('hvac');
     if (hv) hv.set(0.30 * (0.35 + 0.65 * quiet), 1.0);
-    // positional hums: assign nearest lit fixtures (re-evaluated every frame, cheap)
-    const near = [];
-    lights.nearby(player.x, player.z, 6, (f, ddx, ddz, d2) => {
-      if (f.s < 0.3 || f.power < 5) return;
-      near.push({ f, d: d2, y: f.y });
-    });
-    near.sort((p, q) => p.d - q.d);
+    // positional hums: the nearest lit fixtures (re-evaluated every frame, cheap)
     this.humSlots.forEach((slot, i) => {
       const n = near[i];
       if (!slot.h) return;
@@ -123,18 +138,20 @@ export class Soundscape {
       const f = ev.f;
       const d = Math.hypot(wrapDelta(player.x, f.x, S), wrapDelta(player.z, f.z, S));
       if (d > 30) continue;
-      if (ev.type === 'sputter') a.play3D('flicker_buzz', f.x, 2.7, f.z, { gain: 0.8, ref: 1.5 });
-      else if (ev.type === 'start') a.play3D('tube_start', f.x, 2.7, f.z, { gain: 0.5, ref: 1.5 });
-      else if (ev.type === 'die' && Math.random() < 0.3) a.play3D('fluorescent_tick', f.x, 2.7, f.z, { gain: 0.6, ref: 1.5 });
+      if (ev.type === 'sputter') a.play3D('flicker_buzz', f.x, f.y ?? 2.7, f.z, { gain: 0.8, ref: 1.5 });
+      else if (ev.type === 'start') a.play3D('tube_start', f.x, f.y ?? 2.7, f.z, { gain: 0.5, ref: 1.5 });
+      else if (ev.type === 'die' && Math.random() < 0.3) a.play3D('fluorescent_tick', f.x, f.y ?? 2.7, f.z, { gain: 0.6, ref: 1.5 });
     }
     lights.events.length = 0;
     // footsteps
     if (player.steps.length) {
       const surf = this.floorAt(player.x, player.z);
       for (const st of player.steps) {
-        const want = `step_${surf}_${st.run ? 'run' : 'walk'}`;
-        const id = a.has(want) ? want : st.run ? 'step_carpet_run' : 'step_carpet_walk';
+        const gait = st.run ? 'run' : 'walk';
         const hard = surf !== 'carpet';
+        // a floor whose steps are not loaded sounds like the nearest one that is
+        const want = `step_${surf}_${gait}`, alt = `step_${hard ? 'concrete' : 'carpet'}_${gait}`;
+        const id = a.has(want) ? want : a.has(alt) ? alt : `step_carpet_${gait}`;
         if (st.run) a.play(id, { gain: hard ? 0.7 : 0.8 });
         else a.play(id, { gain: (st.crouch ? 0.22 : 0.5) * (hard ? 0.85 : 1) });
       }

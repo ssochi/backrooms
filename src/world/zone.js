@@ -106,6 +106,8 @@ export class Zone {
               baseH: k.baseH,
               damp: k.damp,
               grime: k.grime,
+              emit: k.emit,
+              uvRot: k.uvRot,
             });
             this._materials.push(m);
             o.material = m;

@@ -130,6 +130,8 @@ export class A2Chapter extends Chapter1 {
         F.writing = true;
         this.markHere('writing');
         this.writingT = 0;
+        // what is under the floor starts loading now
+        g.world.prefetch('gallery').catch(() => {});
       }
       this.writingT += dt;
       g.soundscape.silence = Math.max(g.soundscape.silence, clamp((this.writingT - 3) / 8, 0, 0.75));
@@ -185,6 +187,7 @@ export class A2Chapter extends Chapter1 {
     const g = this.g;
     if (this.seq) return;
     this.flags.fell = true;
+    g.world.prefetch('gallery').catch(() => {});
     g.player.frozen = true;
     g.player.lookLocked = true;
     this.chase = null;
@@ -217,10 +220,23 @@ export class A2Chapter extends Chapter1 {
       g.ui.osd('center', g.ui.s.noSignal, 0);
     }
     if (s.t > 4.5 && !s.end) {
+      // the blue screen holds until the cellar has loaded
+      const nx = g.world.next;
+      const ready = nx && nx.id === 'gallery' && nx.done;
+      if (!ready && nx && nx.id === 'gallery' && !nx.error && s.t < 90) return;
       s.end = 1;
       g.ui.osd('center', '', 1);
       g.cam.mVHS.uniforms.uNoSignal.value = 0;
-      // (the rooms below are not built yet: the tape ends here for now)
+      if (ready && g.world.swap(null)) {
+        this.dispose();
+        this.timers.length = 0;
+        const ch = g._makeChapter();
+        ch.enter('a2_gallery', this);
+        g.chapter = ch;
+        g.entity.onCapture = () => g.chapter.capture();
+        return;
+      }
+      // (it did not load: the tape ends here)
       g.ending();
     }
   }

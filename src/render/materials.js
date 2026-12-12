@@ -85,6 +85,8 @@ export class Materials {
         uBase: { value: new THREE.Vector4(...(opts.base || [0.62, 0.55, 0.3]), opts.baseH ?? 0.1) },
         uDamp: { value: new THREE.Vector3(...(opts.damp || [1, 0, 0.5])) },
         uGrimeAmt: { value: opts.grime ?? 0 },
+        uEmit: { value: new THREE.Vector3(...(opts.emit || [0, 0, 0])) },
+        uUvRot: { value: opts.uvRot ? 1 : 0 },
       },
     });
     return mat;

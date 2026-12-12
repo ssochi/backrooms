@@ -10,8 +10,51 @@ const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
 const SIGNS = { staff: 'STAFF ONLY' };
 
+/** a printed steel sign on a fire door: FIRE EXIT / KEEP CLEAR */
+function firePlate(P) {
+  const c = document.createElement('canvas');
+  c.width = 384;
+  c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgb(234,230,218)';
+  g.fillRect(0, 0, 384, 256);
+  g.strokeStyle = 'rgb(168,30,26)';
+  g.lineWidth = 10;
+  g.strokeRect(14, 14, 356, 228);
+  g.fillStyle = 'rgb(168,30,26)';
+  g.font = 'bold 74px Arial, "Helvetica Neue", sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('FIRE EXIT', 192, 100);
+  g.fillStyle = 'rgb(30,30,32)';
+  g.font = 'bold 40px Arial, "Helvetica Neue", sans-serif';
+  g.fillText('KEEP CLEAR', 192, 176);
+  // scuffs, a sticker's ghost, rust at the screw holes
+  for (let i = 0; i < 160; i++) {
+    g.fillStyle = `rgba(90,80,60,${Math.random() * 0.08})`;
+    g.fillRect(Math.random() * 384, Math.random() * 256, 2 + Math.random() * 10, 1 + Math.random() * 3);
+  }
+  for (const [x, y] of [[30, 30], [354, 30], [30, 226], [354, 226]]) {
+    g.fillStyle = 'rgba(120,70,30,0.5)';
+    g.beginPath();
+    g.arc(x, y, 9, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = 'rgb(150,148,140)';
+    g.beginPath();
+    g.arc(x, y, 5, 0, Math.PI * 2);
+    g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.2), P.mats.decal(tex, null, { normal: [0, 0, 1], gloss: 0.35 }));
+  m.position.set(0.4565, 1.5, 0.054);
+  m.userData.leafDecal = true;
+  return m;
+}
+
 /** an engraved plastic plate screwed to the door at eye height */
 function signPlate(P, kind) {
+  if (kind === 'fire') return firePlate(P);
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 80;

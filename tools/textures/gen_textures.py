@@ -223,10 +223,130 @@ def tex_carpet_store():
     save('carpet_store_normal', normal_from_height(h, 2.2))
 
 
+def tex_oak_floor():
+    """oak strip flooring, boards along u: 8 boards of 15 cm per 1.2 m repeat,
+    random lengths with staggered butt joints, each board its own cut of the
+    grain and its own tone, hairline gaps, soft wear and finish sheen"""
+    px = N / 1.2
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float64)
+    bw = N // 8                                    # board width in pixels
+    row = (yy // bw).astype(int)
+    vin = (yy % bw) / bw                           # 0..1 across the board
+    r = np.random.default_rng(311)
+    # three grain fields (flat-sawn cathedrals and rift-sawn straight grain)
+    grains = []
+    for k in range(3):
+        g = fbm([3, 10, 40], [0.25, 0.45, 0.3], 320 + k * 7, aniso=(0.025, 1.0))
+        fine = pnoise(0.9, 330 + k, aniso=(0.015, 1.0))
+        lines = np.sin((yy / px) * 2 * np.pi * (34 + 9 * k) + g * (3.2 + k))
+        grains.append(0.55 * lines + 0.35 * g + 0.25 * fine)
+    img = np.zeros((N, N, 3))
+    h = np.zeros((N, N))
+    board_id = np.zeros((N, N), int)
+    for j in range(8):
+        sel = row == j
+        # butt joints: 1-2 per row in the repeat, staggered from the row above
+        n_j = 1 + (r.random() < 0.6)
+        joints = np.sort(r.uniform(0, N, n_j))
+        # which board along the row is each pixel in (cyclic)
+        xr = xx[sel]
+        seg = np.searchsorted(joints, xr) % n_j
+        ids = j * 4 + seg
+        board_id[sel] = ids
+        # joint lines
+        for jx in joints:
+            d = np.abs(((xx - jx + N / 2) % N) - N / 2)
+            m = sel & (d < 1.2)
+            h[m] -= 0.8
+        # per board: grain field, grain shift, tone
+        for s in range(n_j):
+            m = sel & (board_id == j * 4 + s)
+            gi = r.integers(0, 3)
+            shift = r.integers(0, N)
+            G = np.roll(grains[gi], shift, axis=1)[m]
+            tone = r.normal(0, 1)
+            warm = r.normal(0, 1)
+            base = np.array([168.0, 124.0, 82.0]) / 255.0
+            base = base * (1 + 0.07 * tone) * np.array([1 + 0.03 * warm, 1.0, 1 - 0.04 * warm])
+            img[m] = base[None, :] * (1 + 0.10 * G[:, None])
+    # gaps between rows (a hairline, darker where dirt collects)
+    edge = np.minimum(vin, 1 - vin) * bw
+    gap = np.clip(1 - (edge - 0.6) / 1.0, 0, 1)
+    img *= (1 - 0.55 * gap)[..., None]
+    h -= gap * 1.0
+    # boards cup a little: higher in the middle
+    h += 0.25 * np.sin(np.pi * vin)
+    # finish wear: duller, paler paths; a few dark knots
+    wear = fbm([40, 140], [0.6, 0.4], 341)
+    img *= (1 + 0.04 * wear)[..., None]
+    knots = np.clip(pnoise(2.2, 343, aniso=(0.25, 1.0)) - 2.6, 0, 1)
+    img = img * (1 - 0.45 * knots[..., None])
+    save('oak_floor_albedo', srgb(img))
+    save('oak_floor_normal', normal_from_height(h + 0.04 * grains[0], 3.0))
+
+
+def tex_panel():
+    """1970s pre-finished wood panelling: vertical V-grooves at random
+    spacing (one every 40 cm guaranteed), dark walnut print with straight
+    vertical grain, a slight sheen difference between strips"""
+    px = N / 1.2
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float64)
+    cuts_m = [0.0, 0.11, 0.40, 0.52, 0.80, 0.97]
+    cuts = np.array(cuts_m) * px
+    strip = np.searchsorted(cuts, xx, side='right') - 1
+    r = np.random.default_rng(411)
+    grain = fbm([2, 8, 30], [0.3, 0.4, 0.3], 412, aniso=(1.0, 0.02))
+    streak = pnoise(0.8, 413, aniso=(1.0, 0.012))
+    flame = fbm([20, 60], [0.5, 0.5], 414, aniso=(1.0, 0.1))
+    tones = r.normal(0, 1, 16)
+    base = colour((104, 72, 46))
+    t = tones[strip % 16]
+    img = base * (1 + 0.06 * t[..., None] + 0.10 * grain[..., None] + 0.06 * streak[..., None] + 0.05 * flame[..., None])
+    # darker, wider "cathedral" figure on some strips
+    cath = np.sin(xx / px * 2 * np.pi * 9 + 3 * flame + 0.5 * yy / px) * (strip % 3 == 1)
+    img *= (1 + 0.05 * cath)[..., None]
+    # the grooves: 4 mm V, dark stained inside
+    d = np.min(np.abs(((xx[..., None] - cuts[None, None, :] + N / 2) % N) - N / 2), axis=-1)
+    hw = 0.002 * px
+    groove = np.clip(1 - d / (hw * 1.6), 0, 1)
+    img = img * (1 - 0.62 * groove[..., None])
+    save('panel_albedo', srgb(img))
+    h = -groove * 1.0 + 0.03 * grain
+    save('panel_normal', normal_from_height(h, 4.0))
+
+
+def tex_paver():
+    """courtyard paving: 60 cm concrete slabs (2 x 2 per repeat), 8 mm sand
+    joints with a little dark growth, exposed aggregate, weather stains"""
+    px = N / 1.2
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float64)
+    sx = xx % (0.6 * px)
+    sy = yy % (0.6 * px)
+    d = np.minimum(np.minimum(sx, 0.6 * px - sx), np.minimum(sy, 0.6 * px - sy))
+    jw = 0.004 * px
+    joint = np.clip(1 - (d - jw) / (0.003 * px), 0, 1)
+    sid = (xx // (0.6 * px)).astype(int) + 2 * (yy // (0.6 * px)).astype(int)
+    r = np.random.default_rng(511)
+    tones = r.normal(0, 1, 4)
+    agg = (pnoise(0.7, 512) > 1.1).astype(np.float64) * 0.6 + (pnoise(0.5, 513) > 1.6).astype(np.float64) * 0.4
+    mott = fbm([6, 30, 120], [0.3, 0.4, 0.3], 514)
+    stain = fbm([90, 240], [0.6, 0.4], 515)
+    img = colour((158, 154, 144)) * (1 + 0.035 * tones[sid % 4][..., None] + 0.03 * mott[..., None])
+    img = img * (1 - 0.12 * agg[..., None]) + colour((190, 184, 172)) * 0.06 * agg[..., None]
+    img = img * (1 - 0.05 * stain[..., None])
+    # joints: sand, with dark moss here and there
+    moss = np.clip(pnoise(6, 516) * 0.5 + 0.3, 0, 1)
+    jc = colour((110, 100, 84)) * (1 - 0.4 * moss[..., None]) + colour((52, 58, 40)) * 0.4 * moss[..., None]
+    img = img * (1 - joint[..., None]) + jc * joint[..., None]
+    save('paver_albedo', srgb(img))
+    h = -joint * 1.0 + 0.08 * agg + 0.04 * mott
+    save('paver_normal', normal_from_height(h, 3.0))
+
+
 ALL = {
     'wall_stripe': tex_wall_stripe, 'white_wall': tex_white_wall, 'lino': tex_lino, 'vct': tex_vct,
     'wood': tex_wood, 'laminate': tex_laminate, 'counter': tex_counter, 'cmu': tex_cmu,
-    'carpet_store': tex_carpet_store,
+    'carpet_store': tex_carpet_store, 'oak_floor': tex_oak_floor, 'panel': tex_panel, 'paver': tex_paver,
 }
 
 if __name__ == '__main__':

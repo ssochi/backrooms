@@ -19,6 +19,8 @@ export const NOTE_SPECS = {
   cache_note: { paper: 'notebook', hand: 'd', seed: 57, crease: 0.3 },
   // the store (prologue)
   store_note: { paper: 'notebook', hand: 'g', seed: 71, crease: 0.08 },
+  // under the writing room
+  marta_log: { paper: 'notebook', hand: 'm', seed: 83, crease: 0.15 },
 };
 
 let detailP = null;

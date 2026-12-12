@@ -60,6 +60,8 @@ LIGHT_KINDS = {
     'tv': {'shape': 'rect', 'power': 3.0, 'color': (0.55, 0.65, 1.0)},              # baked dim; flicker is live
     'street': {'shape': 'rect', 'power': 5.0, 'color': (0.55, 0.65, 0.95)},         # night street through glass
     'seam': {'shape': 'rect', 'power': 3.0, 'color': (1.0, 0.86, 0.48)},            # the yellow through a wall
+    'sky': {'shape': 'rect', 'power': 12000.0, 'color': (0.86, 0.90, 1.0)},         # overcast sky over a courtyard
+    'pilot': {'shape': 'point', 'power': 2.5, 'color': (1.0, 0.45, 0.12)},          # furnace flame window
 }
 BAKED_STATES = ('on', 'flicker')
 
@@ -413,17 +415,20 @@ class Zone:
                 self._add_quad(cm, [(a1[0], y1, a1[1]), (b1[0], y1, b1[1]), (b2[0], y1, b2[1]), (a2[0], y1, a2[1])],
                                (0, 1, 0), 'wall', [(0, 0), (L, 0), (L, thick), (0, thick)])
         if raster:
-            blocks_sight = (y1 - y0 > 1.6 and y0 < 0.5) if sight is None else sight
+            # (thresholds are above the floor the wall stands on, z.vbase; floors
+            # at or below 0 keep the old absolute thresholds, so older zones are unchanged)
+            fl = max(0.0, self.vbase)
+            blocks_sight = (y1 - y0 > 1.6 and y0 < fl + 0.5) if sight is None else sight
             if abs(dx) < 1e-6 or abs(dz) < 1e-6:
                 x0, x1 = min(a1[0], a2[0], b1[0], b2[0]), max(a1[0], a2[0], b1[0], b2[0])
                 z0, z1 = min(a1[1], a2[1], b1[1], b2[1]), max(a1[1], a2[1], b1[1], b2[1])
-                if y0 < 1.0:  # (a soffit above head height does not block walking)
+                if y0 < fl + 1.0:  # (a soffit above head height does not block walking)
                     self._paint(self.move, x0, z0, x1, z1, flags)
                 if blocks_sight:
                     self._paint(self.sight, x0, z0, x1, z1, 1)
             else:
                 poly = [a1, b1, b2, a2]
-                if y0 < 1.0:
+                if y0 < fl + 1.0:
                     self._paint_poly(self.move, poly, flags)
                 if blocks_sight:
                     self._paint_poly(self.sight, poly, 1)
@@ -476,9 +481,10 @@ class Zone:
             self.vquad(b, d, b, c, y0, y1, mat, (1, 0), tier=tier)
         if 'w' in faces:
             self.vquad(a, c, a, d, y0, y1, mat, (-1, 0), tier=tier)
-        if raster and y0 < 1.0:
+        fl = max(0.0, self.vbase)
+        if raster and y0 < fl + 1.0:
             self._paint(self.move, a, c, b, d, flags)
-            if (y1 > 1.6) if sight is None else sight:
+            if (y1 > fl + 1.6) if sight is None else sight:
                 self._paint(self.sight, a, c, b, d, 1)
 
     def stairs(self, x0, z0, x1, z1, y0, y1, up_dir, mat_tread, mat_riser=None, steps=None, side_mat=None):

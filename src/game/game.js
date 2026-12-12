@@ -11,11 +11,12 @@ import { Props } from '../world/props.js';
 import { Player, CameraRig } from '../player/player.js';
 import { TallOne } from '../ai/tallone.js';
 import { AudioEngine } from '../audio/audio.js';
-import { Soundscape, LEVEL0_SOUNDS } from '../audio/soundscape.js';
+import { Soundscape, LEVEL0_SOUNDS, ZONE_SOUNDS } from '../audio/soundscape.js';
 import { Chapter1 } from './chapter1.js';
 import { LobbyChapter } from './lobby.js';
 import { A2Chapter } from './a2.js';
 import { StoreChapter } from './store.js';
+import { GalleryChapter } from './gallery.js';
 import { UI } from './ui.js';
 import { NoteReader } from './notes.js';
 import { STRINGS } from './strings.js';
@@ -120,7 +121,7 @@ export class Game {
     this.startZone = zoneId;
     // (the stair down to A2 opens while A2 is being built: ?a2)
     this.devA2 = q.has('a2') || zoneId === 'a2';
-    this.story = ['l0_v1', 'lobby', 'a2', 'store'].includes(zoneId);
+    this.story = ['l0_v1', 'lobby', 'a2', 'store', 'gallery'].includes(zoneId);
     this.lobby = zoneId === 'lobby';
     this.level = new Zone(zoneId);
     await this.level.load(a, this.mats);
@@ -285,7 +286,7 @@ export class Game {
     this.ui.boot(0);
     const before = this.assets.done, total0 = this.assets.total;
     this.assets.onProgress = (d, t) => this.ui.boot(t - total0 > 0 ? (d - before) / (t - total0) : 1);
-    await this.audio.load(LEVEL0_SOUNDS, this.assets);
+    await this.audio.load([...LEVEL0_SOUNDS, ...(ZONE_SOUNDS[this.level.id] || [])], this.assets);
     if (this.level.id !== this.startZone) {
       // the tape moved on to another zone: a new run starts back at the top
       await this.world.prefetch(this.startZone);
@@ -314,6 +315,7 @@ export class Game {
     if (id === 'lobby') return new LobbyChapter(this);
     if (id === 'a2') return new A2Chapter(this);
     if (id === 'store') return new StoreChapter(this);
+    if (id === 'gallery') return new GalleryChapter(this);
     if (this.story) return new Chapter1(this);
     return new Sandbox(this);
   }
@@ -556,9 +558,10 @@ export class Game {
     const h = Math.hypot(f.x, f.z);
     let d = 30;
     if (h > 0.05) d = Math.min(d, this.level.grid.ray(cx, cz, f.x / h, f.z / h, 30) / h);
-    if (f.y < -0.02) d = Math.min(d, cam.position.y / -f.y);
-    else if (f.y > 0.02) d = Math.min(d, (this.level.wallH - cam.position.y) / f.y);
-    if (this.entity && this.entity.state !== 'hidden' && this.isOnScreen(this.entity.x, 1.8, this.entity.z)) {
+    const fy0 = this.player.y || 0; // the floor you stand on
+    if (f.y < -0.02) d = Math.min(d, (cam.position.y - fy0) / -f.y);
+    else if (f.y > 0.02) d = Math.min(d, Math.max(0.3, fy0 + this.level.wallH - cam.position.y) / f.y);
+    if (this.entity && this.entity.state !== 'hidden' && this.isOnScreen(this.entity.x, (this.entity.fy || 0) + 1.8, this.entity.z)) {
       const e = this.entity;
       const ed = Math.hypot(e.x - cx, e.z - cz);
       if (ed < d) d = ed;

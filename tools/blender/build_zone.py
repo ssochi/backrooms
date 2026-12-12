@@ -449,7 +449,7 @@ def make_light(L, x, z):
     kind = L['kind']
     shape = {'troffer': 'rect', 'troffer_2x4': 'rect', 'linear': 'rect', 'bulkhead': 'rect', 'exit_sign': 'rect',
              'red_window': 'rect', 'green_crack': 'rect', 'tv': 'rect', 'round': 'disk', 'recessed': 'disk',
-             'bulb': 'point', 'work_lamp': 'spot'}.get(kind, 'rect')
+             'bulb': 'point', 'pilot': 'point', 'work_lamp': 'spot'}.get(kind, 'rect')
     y = L['pos'][1]
     if shape == 'point':
         ld = bpy.data.lights.new('l', 'POINT')
@@ -513,7 +513,14 @@ def chunk_hash(cx, cz, v2=True):
     for L, x, z in lights_for(cx, cz):
         h.update(json.dumps([L, round(x, 3), round(z, 3)], sort_keys=True).encode())
     # props and bake occluders near this chunk (none nearby hashes as before: '[]')
-    h.update(json.dumps(near_chunk(src.get('props', []), cx, cz), sort_keys=True).encode())
+    near_props = near_chunk(src.get('props', []), cx, cz)
+    h.update(json.dumps(near_props, sort_keys=True).encode())
+    # a chunk baked while some of its prop models were still missing bakes
+    # again once they exist (nothing is added when every model is there)
+    missing = sorted({r['model'] for r in near_props
+                      if not os.path.exists(os.path.join(ROOT, 'public', 'models', 'props', r['model'] + '.glb'))})
+    if missing:
+        h.update(json.dumps(['missing', missing]).encode())
     occ = near_chunk(src.get('occluders', []), cx, cz)
     if occ:
         h.update(json.dumps(occ, sort_keys=True).encode())

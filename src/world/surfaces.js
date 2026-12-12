@@ -42,6 +42,17 @@ export const KITS = {
   // the store (prologue)
   carpet_store: { variant: 'generic', albedo: 'textures/carpet_store_albedo.jpg', normal: 'textures/carpet_store_normal.jpg', tile: 1.2, grime: 0.3 },
   ceiling_store: { variant: 'ceiling', albedo: 'textures/l0_ceiling_albedo.jpg', grid: true, tint: [1.08, 1.1, 1.14] },
+  // the cellar and the white gallery (under the writing room)
+  carpet_brown: { variant: 'floor', albedo: 'textures/l0_carpet_albedo.jpg', normal: 'textures/l0_carpet_normal.jpg', tile: 1.6, tint: [0.62, 0.47, 0.34] },
+  panel: { variant: 'wall', albedo: 'textures/panel_albedo.jpg', normal: 'textures/panel_normal.jpg', tile: 1.2, base: [0.10, 0.065, 0.04], baseH: 0.09, damp: [0.6, 0, 0] },
+  concrete_floor: { variant: 'generic', albedo: 'textures/l1_floor_albedo.jpg', normal: 'textures/l1_floor_normal.jpg', tile: 2.4, tint: [0.6, 0.63, 0.58], grime: 0.7 },
+  oak: { variant: 'generic', albedo: 'textures/oak_floor_albedo.jpg', normal: 'textures/oak_floor_normal.jpg', tile: 1.2, grime: 0.18 },
+  oak_z: { variant: 'generic', albedo: 'textures/oak_floor_albedo.jpg', normal: 'textures/oak_floor_normal.jpg', tile: 1.2, grime: 0.18, uvRot: 1 },
+  plaster: { variant: 'generic', albedo: 'textures/white_wall_albedo.jpg', tile: 2.4, tint: [1.0, 1.0, 0.985] },
+  wall_ext: { variant: 'generic', albedo: 'textures/white_wall_albedo.jpg', tile: 2.4, tint: [0.9, 0.89, 0.86], grime: 0.55 },
+  paver: { variant: 'generic', albedo: 'textures/paver_albedo.jpg', normal: 'textures/paver_normal.jpg', tile: 1.2, grime: 0.45 },
+  // an overcast sky: self-lit, no texture (seen through a courtyard's roof opening)
+  sky: { variant: 'generic', tint: [0, 0, 0], emit: [2.9, 3.0, 3.2] },
 };
 
 /** sRGB 0-255 -> linear 0-1 */

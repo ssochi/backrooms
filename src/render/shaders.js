@@ -131,6 +131,8 @@ uniform float uTile;           // metres per texture repeat
 uniform vec4 uBase;            // walls: baseboard colour (linear) and height (m)
 uniform vec3 uDamp;            // walls: rising damp amount, tide-mark amount, tide height (m)
 uniform float uGrimeAmt;       // generic: world-space grime (scuffs, dirt in the low band)
+uniform vec3 uEmit;            // self-lit surfaces (an overcast sky): radiance added as is
+uniform float uUvRot;          // generic: 1 = the texture's u runs along the model's v (floorboards along a hall)
 ${commonPars}
 varying vec3 vWorld;
 varying vec3 vN;
@@ -207,10 +209,11 @@ void main() {
   Ldom = normalize(N * 0.55 + vec3(0.0, 0.83, 0.0));
 #elif defined(SURF_GENERIC)
   // any surface with its own material uv (metres) and texture
-  vec2 uv = vUv0 / uTile;
+  vec2 uv = (uUvRot > 0.5 ? vUv0.yx : vUv0) / uTile;
   alb = texture(uAlbedo, uv).rgb * uTint;
   if (uHasNormal > 0.5) {
     vec3 nm = texture(uNormal, uv).xyz * 2.0 - 1.0;
+    if (uUvRot > 0.5) nm.xy = nm.yx;
     vec3 T = abs(N.y) > 0.7 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), N));
     vec3 B = cross(N, T);
     Nd = normalize(T * nm.x * 0.6 + B * nm.y * 0.6 + N * nm.z);
@@ -280,8 +283,8 @@ void main() {
   float f = fieldAt(P.xz + N.xz * 0.12);
   float detail = (0.5 + 0.5 * dot(Nd, Ldom)) / max(0.5 + 0.5 * dot(N, Ldom), 0.05);
   light *= mix(1.0, detail, detailAmt);
-  vec3 col = alb * (light * f + extraAt(P) + lampAt(P, Nd)) + emit;
-  col = applyFog(col, P, light * f);
+  vec3 col = alb * (light * f + extraAt(P) + lampAt(P, Nd)) + emit + uEmit;
+  col = applyFog(col, P, light * f + uEmit);
   gl_FragColor = vec4(col, 1.0);
 }
 `;

@@ -47,6 +47,9 @@ export class LightField {
     const R = rng((zone.seed || 1) ^ 0x5bd1e995);
     this.fixtures = zone.lights.map((L, i) => {
       const baked = L.state === 'on' || L.state === 'flicker' ? 1 : 0;
+      // baked on but switched off when the zone loads (a light switch, a
+      // pull chain): turning it on brings back exactly its baked light
+      const live = L.live === 'off' ? 0 : baked;
       const x = L.pos ? L.pos[0] : L.x;
       const y = L.pos ? L.pos[1] : zone.ceil || 2.75;
       const z = L.pos ? L.pos[2] : L.z;
@@ -63,12 +66,13 @@ export class LightField {
         cy: L.cell ? L.cell[1] : Math.floor(z / 2.4),
         state: L.state,
         baked,
-        s: baked, // live intensity
-        target: baked, // desired steady intensity
+        live0: live, // how a run of the tape starts
+        s: live, // live intensity
+        target: live, // desired steady intensity
         present: L.state !== 'missing',
         tint: R() < 0.18 ? 0.6 + R() * 0.4 : R() * 0.25,
         // flicker schedule
-        fl: L.state === 'flicker',
+        fl: L.state === 'flicker' && live > 0,
         flT: R() * 6,
         flMode: 0,
         flPhase: R() * 100,
@@ -367,8 +371,8 @@ export class LightField {
   /** every fixture back to its baked state (a new run of the tape) */
   resetAll() {
     for (const f of this.fixtures) {
-      f.s = f.target = f.baked;
-      f.fl = f.state === 'flicker';
+      f.s = f.target = f.live0;
+      f.fl = f.state === 'flicker' && f.live0 > 0;
       f.flMode = 0;
       f.dying = 0;
       f.delay = 0;

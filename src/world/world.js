@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { Zone } from './zone.js';
 import { Props } from './props.js';
 import { STRINGS } from '../game/strings.js';
+import { ZONE_SOUNDS } from '../audio/soundscape.js';
 import { wrapDelta } from '../core/util.js';
 
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -32,6 +33,8 @@ export class World {
     const mark = (k) => (rec.phases[k] = Math.round(performance.now() - rec.t0));
     rec.phases = {};
     rec.ready = (async () => {
+      // the zone's own sounds decode alongside it
+      const sounds = ZONE_SOUNDS[id] && g.audio.ctx ? g.audio.load(ZONE_SOUNDS[id], g.assets).catch(() => {}) : null;
       await zone.load(g.assets, g.mats, () => {}, { background: true, mark });
       mark('zone');
       const props = new Props(zone, g.mats, g.assets);
@@ -43,6 +46,7 @@ export class World {
       mark('notes');
       rec.props = props;
       await this._warm(zone, props, mark);
+      if (sounds) await sounds;
       rec.done = true;
       rec.ms = performance.now() - rec.t0;
       return rec;

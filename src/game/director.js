@@ -202,7 +202,7 @@ export class Director {
     const out = e.state !== 'hidden';
     const d = out ? e.distToPlayer ?? 99 : 99;
     if (out && e.root.visible) {
-      const onScreen = g.isOnScreen(e.x, 2.0, e.z);
+      const onScreen = g.isOnScreen(e.x, (e.fy || 0) + 2.0, e.z);
       if (onScreen && d < 30 && !this.noticed) {
         this.noticed = true;
         I += 0.3;

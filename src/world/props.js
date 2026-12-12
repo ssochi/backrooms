@@ -7,6 +7,7 @@ import { NoteSheet, loadPaperDetail } from '../game/notes.js';
 import { buildLobbyProps, LOBBY_MODELS } from './lobbyprops.js';
 import { buildA2Props } from './a2props.js';
 import { buildStoreProps } from './storeprops.js';
+import { buildGalleryProps } from './galleryprops.js';
 import { FireDoors } from './doors.js';
 
 const PROP_FILES = {
@@ -26,8 +27,8 @@ const PROP_FILES = {
 };
 
 // light fixture kinds -> model key (see tools/blender/props/README.md)
-const FIXTURE_MODELS = { bulkhead: 'bulkhead', round: 'ceiling_dish', linear: 'linear_strip', work_lamp: 'work_lamp' };
-const FIXTURE_GAIN = { bulkhead: 2.2, round: 2.0, linear: 2.4, work_lamp: 6.0 };
+const FIXTURE_MODELS = { bulkhead: 'bulkhead', round: 'ceiling_dish', linear: 'linear_strip', work_lamp: 'work_lamp', bulb: 'bulb_socket' };
+const FIXTURE_GAIN = { bulkhead: 2.2, round: 2.0, linear: 2.4, work_lamp: 6.0, bulb: 4.0 };
 
 /** three.js yaw so that local +Z (model front) faces direction (dx,dz) */
 export const faceYaw = (dx, dz) => Math.atan2(dx, dz);
@@ -132,6 +133,7 @@ export class Props {
     this.lobby = !!(level && level.id === 'lobby');
     this.a2 = !!(level && level.id === 'a2');
     this.store = !!(level && level.id === 'store');
+    this.gallery = !!(level && level.id === 'gallery');
     this.noteIds = this.lobby ? { camp: 'lobby_camp', cut: 'lobby_cut' } : { camp: 'camp_note', cut: 'cut_note' };
     this.ready = Promise.resolve();
   }
@@ -149,6 +151,9 @@ export class Props {
     if (this.store || this.a2) files.radio_portable = 'models/props/radio_portable.glb';
     if (this.store) {
       files.wall_poster_closing = 'models/props/wall_poster_closing.glb';
+    }
+    if (this.gallery) {
+      for (const k of ['bulb_socket', 'light_switch', 'recorder', 'kitchen_chair']) files[k] = `models/props/${k}.glb`;
     }
     // the zone's own library props (furniture...), by model name
     for (const r of (this.level.layout && this.level.layout.props) || []) {
@@ -190,6 +195,7 @@ export class Props {
   writeNotes(lang, strings) {
     const notes = strings[lang].notes;
     if (this.writeWallMap && strings[lang].wallMap) this.writeWallMap(strings[lang].wallMap);
+    if (this.writeGalleryMap && strings[lang].galleryMap) this.writeGalleryMap(strings[lang].galleryMap, lang);
     if (this.writeMissing && strings[lang].missing) this.writeMissing(strings[lang].missing);
     const jobs = Object.values(this.notes).map((n) => n.write(lang, notes[n.id] ? notes[n.id].hand : ''));
     if (this.writeWallWriting) jobs.push(this.writeWallWriting(strings[lang].wallWriting, lang));
@@ -411,6 +417,7 @@ export class Props {
     }
     if (this.a2) this.ready = buildA2Props(this);
     if (this.store) buildStoreProps(this);
+    if (this.gallery) this.ready = buildGalleryProps(this);
   }
 
   _instanced(kind, list) {
@@ -598,6 +605,26 @@ export class Props {
         continue;
       }
       const model = this.models[FIXTURE_MODELS[kind]];
+      if (!model && kind === 'bulb') {
+        // no model yet: a bare bulb on its cord
+        const emit = new THREE.Color(0, 0, 0);
+        const g = new THREE.Group();
+        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.22, 5), this.mats.dynamic(null));
+        cord.material.uniforms.uColor.value.set(0x1a1a1a);
+        cord.position.y = -0.11;
+        const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.05, 10), this.mats.dynamic(null));
+        sock.material.uniforms.uColor.value.set(0x2a2622);
+        sock.position.y = -0.245;
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10), this.mats.dynamic(null, { emissive: emit }));
+        bulb.material.uniforms.uColor.value.set(0x8a8478);
+        bulb.position.y = -0.295;
+        g.add(cord, sock, bulb);
+        const cy = L.ceil ?? L.pos[1] + 0.3;
+        this.add(g, L.pos[0], L.pos[2], cy, 0);
+        const c = L.color || [1, 0.82, 0.58];
+        this.fixtures.push({ f, emit, color: [c[0] * 4, c[1] * 4, c[2] * 4] });
+        continue;
+      }
       if (!model) continue;
       const obj = model.scene.clone(true);
       const emit = new THREE.Color(0, 0, 0);
@@ -610,8 +637,9 @@ export class Props {
       } else if (kind === 'work_lamp') {
         this.add(obj, L.pos[0] - d[0] * 0.1, L.pos[2] - d[2] * 0.1, 0, faceYaw(d[0], d[2]));
       } else {
-        // ceiling-mounted
-        this.add(obj, L.pos[0], L.pos[2], lv.wallH, L.yaw || 0);
+        // ceiling-mounted (on the ceiling it hangs from; zones with several
+        // floors say which)
+        this.add(obj, L.pos[0], L.pos[2], L.ceil ?? lv.wallH, L.yaw || 0);
       }
       this.fixtures.push({ f, emit, color: [c[0] * gain, c[1] * gain, c[2] * gain] });
     }

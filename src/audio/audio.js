@@ -315,8 +315,8 @@ export class AudioEngine {
     this.voices.clear();
   }
 
-  entityStep(x, z, run) {
-    this.play3D('entity_step', x, 0.2, z, { gain: run ? 1.0 : 0.55, ref: 2.5, rate: run ? 1 : 0.85 });
+  entityStep(x, z, run, y = 0) {
+    this.play3D('entity_step', x, y + 0.2, z, { gain: run ? 1.0 : 0.55, ref: 2.5, rate: run ? 1 : 0.85 });
   }
 
   /** duck everything briefly (camera AGC reacting to a loud sound) */

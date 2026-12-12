@@ -11,6 +11,7 @@ const RUN = 3.45;
 export class TallOne {
   constructor(level, mats, assets, audio) {
     this.level = level;
+    this.fy = 0; // floor height under it
     this.mats = mats;
     this.assets = assets;
     this.audio = audio;
@@ -109,6 +110,7 @@ export class TallOne {
 
   spawn(x, z, yaw, state = 'scripted') {
     [this.x, this.z] = this.level.grid.nearestFree(x, z, RADIUS);
+    this.fy = this._floor();
     this.yaw = yaw;
     this.root.visible = true;
     this.setState(state);
@@ -124,6 +126,12 @@ export class TallOne {
   setLevel(lv) {
     this.level = lv;
     this.despawn();
+  }
+
+  /** the floor under it (zones with more than one floor level, stairs) */
+  _floor() {
+    const g = this.level && this.level.grid;
+    return g && g.heightAt ? g.heightAt(this.x, this.z) : 0;
   }
 
   setState(s) {
@@ -165,6 +173,8 @@ export class TallOne {
   update(dt, player, ctx) {
     if (this.state === 'hidden') return;
     this.stateT += dt;
+    // up and down stairs smoothly (the height raster steps)
+    this.fy += (this._floor() - this.fy) * Math.min(1, dt * 8);
     this.screamCooldown -= dt;
     const S = this.level.size;
     const grid = this.level.grid;
@@ -251,7 +261,7 @@ export class TallOne {
           if (!this.reached) {
             this.reached = true;
             this.reachT = 0;
-            if (this.audio) this.audio.play3D('entity_scream_near', this.x, 2.4, this.z, { gain: 1.5, ref: 4 });
+            if (this.audio) this.audio.play3D('entity_scream_near', this.x, this.fy + 2.4, this.z, { gain: 1.5, ref: 4 });
             if (ctx.onReach) ctx.onReach();
           }
           this.reachT += dt;
@@ -333,7 +343,7 @@ export class TallOne {
       const stride = this.speed > 2 ? 1.35 : 0.6;
       if (this.stepAcc > stride) {
         this.stepAcc = 0;
-        if (this.audio) this.audio.entityStep(this.x, this.z, this.speed > 2);
+        if (this.audio) this.audio.entityStep(this.x, this.z, this.speed > 2, this.fy);
       }
     }
 
@@ -354,7 +364,7 @@ export class TallOne {
     this.breathT -= dt;
     if (this.breathT <= 0 && this.audio && pd < 16 && this.state !== 'scripted') {
       this.breathT = 2.5 + this.R() * 3;
-      this.audio.play3D('entity_rattle', this.x, 2.4, this.z, { gain: 0.8 });
+      this.audio.play3D('entity_rattle', this.x, this.fy + 2.4, this.z, { gain: 0.8 });
     }
   }
 
@@ -362,7 +372,7 @@ export class TallOne {
     if (this.state === 'chase' || this.state === 'scream') return;
     this.setState('scream');
     if (this.audio && this.screamCooldown <= 0) {
-      this.audio.play3D('entity_scream_near', this.x, 2.4, this.z, { gain: 1.4, ref: 4 });
+      this.audio.play3D('entity_scream_near', this.x, this.fy + 2.4, this.z, { gain: 1.4, ref: 4 });
       this.screamCooldown = 8;
     }
     if (ctx.onChase) ctx.onChase();
@@ -394,7 +404,7 @@ export class TallOne {
     const S = this.level.size;
     const ox = this.level.wrap ? Math.round((px - this.x) / S) * S : 0;
     const oz = this.level.wrap ? Math.round((pz - this.z) / S) * S : 0;
-    this.root.position.set(this.x + ox, 0, this.z + oz);
+    this.root.position.set(this.x + ox, this.fy, this.z + oz);
     this.root.rotation.y = this.yaw;
   }
 }

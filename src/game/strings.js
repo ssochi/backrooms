@@ -30,6 +30,7 @@ export const STRINGS = {
     hintListen: 'Stand still. Listen.',
     hintZoom: 'RIGHT MOUSE  zoom',
     wallMap: { line: 'LINE', tv: 'TV?', dark: 'DARK', door: 'DOOR?', here: 'camp' },
+    galleryMap: { yard: 'YARD', noway: 'no way in', cellar: 'cellar', hole: 'hole', me: 'me', exit: 'FIRE EXIT', dont: "don't", up: 'goes UP' },
     missing: ['MISSING', 'THEO LINDQVIST', "24 · 6'1\" · brown hair · glasses", 'Last seen at work on the night shift,', 'Halvorsen Home Furnishings,', 'Tuesday March 8, 1994', 'If you know ANYTHING please call', '555-0143'],
     hintFrame: 'RIGHT MOUSE  zoom  (frame your shot)',
     // the writing room (A2): one person, a long time, a marker and a key
@@ -54,6 +55,10 @@ export const STRINGS = {
     open: 'OPEN',
     locked: 'LOCKED',
     take: 'TAKE',
+    flip: 'SWITCH',
+    pull: 'PULL',
+    play: 'PLAY',
+    stop: 'STOP',
     watch: 'WATCH',
     close: 'E / ESC  close',
     readHint: 'E  put it down      MOUSE  move it      RIGHT MOUSE  closer      Q  text',
@@ -214,6 +219,33 @@ I'm going on past the end of the line. I'll tape arrows down so you can find me
 
 — D`,
       },
+      marta_log: {
+        head: 'her notebook, left open on a flight case',
+        hand: `day 4?? watch is stuck at 2:10
+
+- fell through the floor in the writing room. 3m? landed on a mattress. somebody dragged it under the hole. the stains on it are old
+- cellar. like a house. furnace is running. switch at the bottom of the stairs works
+- up here it's all white. lights on. a yard in the middle with daylight. no way in, tried every window
+- out of line. the red's gone
+
+fire exit at the end of the south hall. it goes **UP**, not out. it's yellow again up there, ~~older~~ different paper
+
+no other door. Dan must have gone through. so I'm going
+
+D - 1 battery on the case. it's yours`,
+        body: `day 4?? watch is stuck at 2:10
+
+- fell through the floor in the writing room. 3m? landed on a mattress. somebody dragged it under the hole. the stains on it are old
+- cellar. like a house. furnace is running. switch at the bottom of the stairs works
+- up here it's all white. lights on. a yard in the middle with daylight. no way in, tried every window
+- out of line. the red's gone
+
+fire exit at the end of the south hall. it goes UP, not out. it's yellow again up there, different paper
+
+no other door. Dan must have gone through. so I'm going
+
+D - 1 battery on the case. it's yours`,
+      },
     },
     endCard: `This tape was recovered in March 1997 from the sub-basement stairwell of a vacant office building, 40 km from where its owner was last seen.
 
@@ -252,6 +284,7 @@ The owner of the camera has not been found.`,
     hintListen: '站着别动，听。',
     hintZoom: '鼠标右键  变焦',
     wallMap: { line: '红绳', tv: '电视?', dark: '黑', door: '门?', here: '营地' },
+    galleryMap: { yard: '院子', noway: '进不去', cellar: '地下室', hole: '洞', me: '我', exit: '安全出口', dont: '别走', up: '往上的' },
     missing: ['寻人', '西奥·林德奎斯特', '24岁 · 185cm · 棕发 · 戴眼镜', '最后一次出现：上夜班时，', 'Halvorsen家居店，', '1994年3月8日 星期二', '有任何消息请致电', '555-0143'],
     hintFrame: '鼠标右键  变焦（取景）',
     wallWriting: {
@@ -274,6 +307,10 @@ The owner of the camera has not been found.`,
     open: '推开',
     locked: '锁着',
     take: '拿走',
+    flip: '按开关',
+    pull: '拉灯绳',
+    play: '播放',
+    stop: '停',
     watch: '看',
     close: 'E / ESC  关闭',
     readHint: 'E  放下      鼠标  移动纸张      右键  拿近      Q  文字',
@@ -433,6 +470,33 @@ The owner of the camera has not been found.`,
 我接着往绳子尽头外面走，路上贴箭头，你跟着找我
 
 —— 丹`,
+      },
+      marta_log: {
+        head: '她的笔记本，摊开放在一个器材箱上',
+        hand: `第4天？？表卡在2点10分不走了
+
+- 在写满字那屋从地板掉下来的。3米？摔在一张床垫上。有人把床垫拖到洞底下的，上面的印子都是旧的
+- 地下室。像谁家的地下室。锅炉还在烧。楼梯底下那个开关能用
+- 楼上全是白的，灯都亮着。中间有个院子，有天光。进不去，每扇窗都试了
+- 线用完了。红的没了
+
+南边走廊尽头有个安全出口。是往**上**走的，不是出去。上面又是黄的，~~更旧~~ 壁纸不一样
+
+没别的门了。阿丹肯定是从那走的。我也走
+
+阿丹 - 箱子上留了1块电池，给你的`,
+        body: `第4天？？表卡在2点10分不走了
+
+- 在写满字那屋从地板掉下来的。3米？摔在一张床垫上。有人把床垫拖到洞底下的，上面的印子都是旧的
+- 地下室。像谁家的地下室。锅炉还在烧。楼梯底下那个开关能用
+- 楼上全是白的，灯都亮着。中间有个院子，有天光。进不去，每扇窗都试了
+- 线用完了。红的没了
+
+南边走廊尽头有个安全出口。是往上走的，不是出去。上面又是黄的，壁纸不一样
+
+没别的门了。阿丹肯定是从那走的。我也走
+
+阿丹 - 箱子上留了1块电池，给你的`,
       },
     },
     endCard: `这盘录像带于 1997 年 3 月，在一栋空置办公楼的地下二层楼梯间被发现，距离它的主人最后一次被目击的地点 40 公里。
