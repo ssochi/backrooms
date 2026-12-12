@@ -429,7 +429,7 @@ export class Camcorder {
       uDt: { value: 0.016 },
       uTarget: { value: 0.30 },
       uMinExp: { value: 0.35 },
-      uMaxExp: { value: 9.0 },
+      uMaxExp: { value: 5.0 },
       uSpeed: { value: 1.6 },
       uReset: { value: 1 },
     });

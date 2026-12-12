@@ -16,7 +16,7 @@ export class AudioEngine {
     this.level = null;
     this.enabled = false;
     this.volume = 0.9;
-    this.ext = 'ogg';
+    this.ext = 'mp3';
     this.occT = 0;
   }
 
@@ -30,8 +30,9 @@ export class AudioEngine {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     this.ctx = new AC({ latencyHint: 'interactive' });
-    const a = document.createElement('audio');
-    this.ext = a.canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3';
+    // MP3 everywhere: Chrome trims the encoder delay/padding (gapless loops);
+    // loop() corrects decoders that do not
+    this.ext = 'mp3';
     const c = this.ctx;
 
     // --- camcorder mic chain -------------------------------------------------
@@ -249,6 +250,12 @@ export class AudioEngine {
     const src = c.createBufferSource();
     src.buffer = buf;
     src.loop = true;
+    // decoders that keep MP3 priming/padding: loop only the real samples
+    const real = buf._meta && buf._meta.duration;
+    if (real && buf.duration > real + 0.01) {
+      src.loopStart = Math.min(1105 / buf.sampleRate, buf.duration - real);
+      src.loopEnd = src.loopStart + real;
+    }
     src.playbackRate.value = opts.rate || 1;
     const g = c.createGain();
     g.gain.value = 0;
@@ -266,7 +273,7 @@ export class AudioEngine {
       node.connect(v.in);
       g._voice = v;
     } else node.connect(opts.bus === 'tape' ? this.tapeBus : this.input);
-    src.start(c.currentTime, Math.random() * buf.duration);
+    src.start(c.currentTime, (src.loopStart || 0) + Math.random() * (real || buf.duration));
     const h = {
       src,
       g,

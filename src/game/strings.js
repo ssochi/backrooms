@@ -40,7 +40,9 @@ export const STRINGS = {
     creditsText: `<b>BACKROOMS — LOST TAPE</b><br>A fan-made game inspired by Kane Pixels' <i>The Backrooms</i> (found-footage series).
       Original story, characters and code; not affiliated with Kane Parsons or A24.<br><br>
       Rendering: three.js · Lighting baked with Blender Cycles · Textures: ambientCG (CC0) ·
-      Font: VT323 (SIL OFL)<br>Sounds: Freesound and others — see AUDIO_CREDITS.md for every author and license.`,
+      Font: VT323 (SIL OFL)<br>All sounds are real recordings from Freesound.org, used under CC0 or CC BY 4.0
+      (excerpted, trimmed, level-matched and looped; no other changes unless noted in AUDIO_CREDITS.md).`,
+    soundsHead: 'SOUNDS',
     notes: {
       camp_note: {
         head: 'notebook page, folded twice',
@@ -125,7 +127,9 @@ The owner of the camera has not been found.`,
     creditsText: `<b>后室：遗失的录像带</b><br>受 Kane Pixels《The Backrooms》（伪纪录片系列）启发的同人游戏。
       故事、角色与代码均为原创；与 Kane Parsons 及 A24 无关。<br><br>
       渲染：three.js · 光照：Blender Cycles 烘焙 · 材质：ambientCG（CC0）· 字体：VT323（SIL OFL）<br>
-      音效：Freesound 等免费素材——所有作者与许可见 AUDIO_CREDITS.md。`,
+      所有音效均为来自 Freesound.org 的真实录音，依 CC0 或 CC BY 4.0 许可使用
+      （仅做了截取、修剪、音量匹配与循环处理，其他改动见 AUDIO_CREDITS.md）。`,
+    soundsHead: '音效',
     notes: {
       camp_note: {
         head: '笔记本撕下的一页，对折了两次',

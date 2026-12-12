@@ -67,9 +67,33 @@ export class UI {
     $('s-bri-l').textContent = s.brightness;
     $('s-back').textContent = s.back;
     $('c-back').textContent = s.back;
-    $('c-text').innerHTML = s.creditsText;
+    $('c-text').innerHTML = s.creditsText + this._soundCredits(s);
     $('n-close').textContent = s.close;
     this._updateInvert();
+  }
+
+  /** every recording used, from the audio manifest (CC BY ones first) */
+  setAudioManifest(manifest) {
+    this.audioManifest = manifest;
+    this.applyLang();
+  }
+
+  _soundCredits(s) {
+    const m = this.audioManifest;
+    if (!m) return '';
+    const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const seen = new Map();
+    for (const list of Object.values(m))
+      for (const e of list)
+        for (const src of e.sources || [e]) if (src.source_url && !seen.has(src.source_url)) seen.set(src.source_url, src);
+    const all = [...seen.values()].sort((a, b) => (/BY/.test(b.license) - /BY/.test(a.license)) || a.author.localeCompare(b.author));
+    const rows = all.map((e) => {
+      const lic = /BY/.test(e.license)
+        ? '<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>'
+        : 'CC0';
+      return `<div class="cr">“<a href="${esc(e.source_url)}" target="_blank" rel="noopener">${esc(e.title)}</a>” — ${esc(e.author)} · ${lic}</div>`;
+    });
+    return `<br><br><b>${esc(s.soundsHead)}</b><div class="crlist">${rows.join('')}</div>`;
   }
 
   _updateInvert() {

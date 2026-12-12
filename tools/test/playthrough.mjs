@@ -20,7 +20,11 @@ page.on('console', (m) => {
 });
 await page.goto(base + '?manual&noaudio&norender');
 await page.waitForFunction(() => window.__game && window.__game.state === 'title', null, { timeout: 180000 });
-await page.evaluate(() => window.__game.startGame());
+// headless pointer lock is granted and dropped at random, which pauses the game
+await page.evaluate(() => {
+  window.__game.input.requestLock = () => {};
+  window.__game.startGame();
+});
 await page.waitForFunction(() => window.__game.state === 'play', null, { timeout: 120000 });
 
 await page.evaluate(([lazy, fromChase, trace]) => {

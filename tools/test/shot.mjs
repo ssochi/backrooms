@@ -31,7 +31,11 @@ async function shoot(v, i) {
     page.on('pageerror', (e) => console.log('[pageerror]', e.message));
     await page.goto(base + '?debug&manual&noaudio&offscreen' + (process.env.Q ? '&q=' + process.env.Q : ''));
     await page.waitForFunction(() => window.__game && window.__game.state === 'title', null, { timeout: 180000 });
-    await page.evaluate(() => window.__game.startGame());
+    // headless pointer lock is granted and dropped at random, which pauses the game
+await page.evaluate(() => {
+  window.__game.input.requestLock = () => {};
+  window.__game.startGame();
+});
     await page.waitForFunction(() => window.__game.state === 'play', null, { timeout: 120000 });
     // skip the intro
     await page.evaluate(() => {

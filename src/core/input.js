@@ -35,7 +35,7 @@ export class Input {
       this.buttons |= 1 << e.button;
       this.clicked.add(e.button);
       if (this.enabled && !this.locked) {
-        this.requestLock();
+        this.requestLock(true);
         this.dragging = true;
       }
     });
@@ -45,27 +45,39 @@ export class Input {
     });
     window.addEventListener('mousemove', (e) => {
       if (!this.enabled) return;
-      if (this.locked || (this.lockFailed && this.dragging)) {
+      // without pointer lock (refused, or the frame forbids it) drag to look
+      if (this.locked || this.dragging) {
         this.mouseDX += e.movementX || 0;
         this.mouseDY += e.movementY || 0;
       }
     });
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === this.el;
+      if (this.locked) {
+        this.lockFailed = false;
+        this.gestureFails = 0;
+      }
       if (this.onLockChange) this.onLockChange(this.locked);
     });
     document.addEventListener('pointerlockerror', () => {
       this.lockFailed = true;
     });
+    this.gestureFails = 0;
+    this.lockUnavailable = false;
   }
 
-  requestLock() {
-    if (this.lockFailed) return;
+  /** ask for pointer lock; only reliable from a click handler (gesture=true) */
+  requestLock(gesture = false) {
+    if (this.lockUnavailable || this.locked) return;
+    const fail = () => {
+      this.lockFailed = true; // drag-to-look until a lock succeeds
+      if (gesture && ++this.gestureFails >= 3) this.lockUnavailable = true;
+    };
     try {
-      const p = this.el.requestPointerLock({ unadjustedMovement: false });
-      if (p && p.catch) p.catch(() => (this.lockFailed = true));
+      const p = this.el.requestPointerLock();
+      if (p && p.catch) p.catch(fail);
     } catch (e) {
-      this.lockFailed = true;
+      fail();
     }
   }
 

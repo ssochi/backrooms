@@ -49,7 +49,7 @@ function tapeArrowTexture() {
       for (let i = 8; i >= 0; i--) g.lineTo((len * i) / 8, width / 2 + (R() - 0.5) * 2);
       for (let i = 4; i >= 0; i--) g.lineTo((R() - 0.5) * 6, -width / 2 + (width * i) / 4);
       g.closePath();
-      g.fillStyle = 'rgb(34,72,170)';
+      g.fillStyle = 'rgb(64,118,182)';
       g.fill();
       g.globalAlpha = 0.18;
       for (let i = 0; i < 6; i++) {
@@ -70,13 +70,22 @@ function tapeSquareTexture() {
   return canvasTex(256, 256, (g, w, h) => {
     const R = rng(12);
     g.clearRect(0, 0, w, h);
-    g.fillStyle = 'rgb(34,72,170)';
+    g.fillStyle = 'rgb(64,118,182)';
     const t = 20;
     const jitter = () => (R() - 0.5) * 3;
     g.fillRect(14 + jitter(), 14, w - 28, t);
     g.fillRect(14, h - 14 - t + jitter(), w - 28, t);
     g.fillRect(14 + jitter(), 14, t, h - 28);
     g.fillRect(w - 14 - t, 14 + jitter(), t, h - 28);
+    // scuffs and lifted edges
+    g.globalCompositeOperation = 'source-atop';
+    for (let i = 0; i < 40; i++) {
+      g.globalAlpha = 0.08 + R() * 0.14;
+      g.fillStyle = R() < 0.55 ? '#fff' : '#000';
+      g.fillRect(R() * w, R() * h, 3 + R() * 10, 3 + R() * 10);
+    }
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
   });
 }
 
@@ -256,7 +265,15 @@ export class Props {
         leaf.material.uniforms.uColor.value.set(0x8a8478);
         door.add(frame, leaf);
       }
-      this.add(door, ex.pos[0], ex.pos[1], 0, yaw);
+      // the wall continues behind the door: cover the opening with a black
+      // void so the open door shows darkness, not wallpaper
+      const voidMat = new THREE.MeshBasicMaterial({ color: 0x000000, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const voidQuad = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 2.12), voidMat);
+      voidQuad.position.set(0, 1.07, -0.012); // just behind the leaf panel (front face at z 0)
+      door.add(voidQuad);
+      // the model's leaf is flush with its wall plane; our wall has no hole,
+      // so stand the door 3 cm proud of it (no z-fighting)
+      this.add(door, ex.pos[0] + nx * 0.03, ex.pos[1] + nz * 0.03, 0, yaw);
       this.door = { obj: door, leaf: door.getObjectByName('door_leaf'), open: 0, x: ex.pos[0], z: ex.pos[1], nx, nz };
       this.interactables.push({
         id: 'exit_door',

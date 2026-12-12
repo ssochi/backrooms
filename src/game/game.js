@@ -44,6 +44,9 @@ export class Game {
       }
     };
     window.addEventListener('keydown', (e) => this._key(e));
+    window.addEventListener('wheel', (e) => {
+      if (this.modal) this._scrollNote(e.deltaY);
+    }, { passive: true });
     this._wireMenus();
   }
 
@@ -51,7 +54,8 @@ export class Game {
     this.input.sensitivity = s.sensitivity;
     this.input.invertY = s.invertY;
     this.audio.setVolume(s.volume);
-    this.mats.shared.uExtraLight.value = s.brightness * 0.05;
+    // a trace of ambient so silhouettes survive in a blackout; real darkness stays dark
+    this.mats.shared.uExtraLight.value = 0.003 + s.brightness * 0.01;
     this.cam.mVHS.uniforms.uBlack.value = 0.035 + s.brightness * 0.03;
     this.cam.mAdapt.uniforms.uTarget.value = 0.26 + s.brightness * 0.1;
   }
@@ -86,6 +90,7 @@ export class Game {
     this.chapter = new Chapter1(this);
     this.entity.onCapture = () => this.chapter.capture();
     await manifestJob;
+    this.ui.setAudioManifest(this.audio.manifest);
     this.soundscape = new Soundscape(this.audio, this.level);
     this.audio.level = this.level;
     // warm up shaders
@@ -132,10 +137,21 @@ export class Game {
       this.closeNote();
       return;
     }
+    if (this.modal) {
+      // the pointer is locked, so the wheel and W/S keys scroll the page
+      const k = { KeyW: -1, ArrowUp: -1, KeyS: 1, ArrowDown: 1, PageUp: -4, PageDown: 4 }[e.code];
+      if (k) this._scrollNote(k * 40);
+      return;
+    }
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (this.paused) this.resume();
       else this.pause();
     }
+  }
+
+  _scrollNote(dy) {
+    const paper = document.querySelector('#note .paper');
+    if (paper) paper.scrollTop += dy;
   }
 
   showTitle() {
@@ -144,7 +160,11 @@ export class Game {
   }
 
   async startGame() {
-    await this.audio.init();
+    // pointer lock and the AudioContext both need the Play click's user
+    // activation, so ask for them before anything is awaited
+    this.input.requestLock(true);
+    const audioReady = this.audio.init();
+    await audioReady;
     this.audio.setVolume(this.ui.settings.volume);
     // decode the sounds (fast; manifest already fetched)
     this.ui.show('boot');
@@ -157,7 +177,7 @@ export class Game {
     this.state = 'play';
     this.paused = false;
     this.input.enabled = true;
-    this.input.requestLock();
+    if (!this.input.locked) this.input.requestLock();
     this.cam.resetExposure = true;
     this.chapter = new Chapter1(this);
     this.entity.onCapture = () => this.chapter.capture();
@@ -243,9 +263,39 @@ export class Game {
     const bat = p.battery;
     const flick = bat < 0.15 ? (Math.random() < 0.08 ? 0.3 : 1) : 1;
     sh.uLamp.value.z = p.lampOn ? 7.5 * clamp(0.45 + bat * 0.8, 0, 1) * flick : 0;
+    this._autofocus(dt);
     // fog colour follows the local light level
     const lit = clamp(this.level.lights.sample(p.x, p.z), 0, 1.2);
     sh.uFogColor.value.setRGB(0.42, 0.38, 0.22).multiplyScalar(0.12 + 0.88 * lit);
+  }
+
+  /** camcorder autofocus: lens focus (in dioptres) chases the subject with a
+   *  slightly underdamped spring, so it hunts a little after big jumps; the
+   *  blur is the dioptre error scaled by focal length (zoom). */
+  _autofocus(dt) {
+    const cam = this.camera;
+    const f = this._fwd || (this._fwd = new THREE.Vector3());
+    f.set(0, 0, -1).applyQuaternion(cam.quaternion);
+    const S = this.level.size;
+    const cx = ((cam.position.x % S) + S) % S, cz = ((cam.position.z % S) + S) % S;
+    const h = Math.hypot(f.x, f.z);
+    let d = 30;
+    if (h > 0.05) d = Math.min(d, this.level.grid.ray(cx, cz, f.x / h, f.z / h, 30) / h);
+    if (f.y < -0.02) d = Math.min(d, cam.position.y / -f.y);
+    else if (f.y > 0.02) d = Math.min(d, (this.level.wallH - cam.position.y) / f.y);
+    if (this.entity && this.entity.state !== 'hidden' && this.isOnScreen(this.entity.x, 1.8, this.entity.z)) {
+      const e = this.entity;
+      const ed = Math.hypot(e.x - cx, e.z - cz);
+      if (ed < d) d = ed;
+    }
+    const target = 1 / Math.max(0.25, d);
+    const af = this._af || (this._af = { D: target, v: 0 });
+    const w = 8.5, zeta = 0.5;
+    af.v += (w * w * (target - af.D) - 2 * zeta * w * af.v) * dt;
+    af.D += af.v * dt;
+    const zoom = this.player ? this.player.zoom : 0;
+    const blur = Math.abs(af.D - target) * 0.9 * (1 + zoom * 5.5) + Math.max(0, target - 1.6) * 0.8;
+    this.cam.mCamera.uniforms.uDefocus.value = Math.min(2.2, blur);
   }
 
   frame(now) {

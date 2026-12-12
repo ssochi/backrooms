@@ -110,6 +110,7 @@ void main() {
   vec2 uv = vec2(u, P.y) / 1.2;
   alb = texture(uAlbedo, uv).rgb;
   vec3 nm = texture(uNormal, uv).xyz * 2.0 - 1.0;
+  nm.xy *= 0.55; // the paper's emboss reads only up close
   vec3 g = texture(uGrime, vec2(u, P.y) / 9.6).rgb;
   vec3 g2 = texture(uGrime, vec2(u * 0.5, P.y * 0.25) / 2.4 + 0.21).rgb;
   // rising damp near the floor and drips under the ceiling

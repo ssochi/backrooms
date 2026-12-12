@@ -14,7 +14,7 @@ Editing (ffmpeg only): each file was trimmed to the excerpt listed, resampled to
 downmixed to mono where marked, gain-normalized (peak or integrated loudness, as listed) and encoded twice,
 as MP3 (LAME VBR `-q:a 3`) and Ogg Vorbis (`-q:a 4`). Loops were made seamless by crossfading the end of the
 excerpt into its start. Where two excerpts were joined, it says so. No EQ, reverb, pitch shift, time stretch,
-noise reduction or other effects were added. Each output exists as `<file>.mp3` and `<file>.ogg`.
+noise reduction or other effects were added. Each output is shipped as `<file>.mp3` (the game decodes MP3 gaplessly; Ogg copies were dropped).
 
 ## Attribution required (CC BY 4.0)
 
