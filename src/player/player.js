@@ -56,6 +56,13 @@ export class Player {
     this.exhausted = false;
   }
 
+  /** a scream close by: the body finds a little more, so a chase never
+   *  starts with you already out of breath */
+  adrenaline(min) {
+    if (this.stamina < min) this.stamina = min;
+    this.exhausted = false;
+  }
+
   update(dt, input, settings) {
     this.steps.length = 0;
     const lv = this.level;

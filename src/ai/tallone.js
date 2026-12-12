@@ -250,6 +250,9 @@ export class TallOne {
       }
       case 'scream': {
         face = [pdx, pdz];
+        // whoever hears it can run again, for a while: a player who ran
+        // while it was only hunting is not caught for being out of breath
+        if (player.adrenaline) player.adrenaline(0.7);
         if (this.stateT > 1.25) {
           this.setState('chase');
           this.chaseT = 0;
