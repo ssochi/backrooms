@@ -85,10 +85,10 @@ def build():
         sv = nb.new('ShaderNodeVectorMath', operation='MULTIPLY')
         nb._in(sv.inputs[0], pos)
         nb._in(sv.inputs[1], (9.0, 9.0, 55.0))
-        st = nb.remap(nb.noise(sv.outputs[0], scale=2.0, detail=4.0, rough=0.6), 0.6, 0.72)
-        blot = nb.remap(nb.noise(pos, scale=22.0, detail=4.0), 0.62, 0.72)
-        h = nb.remap(z, 0.34, 0.06)
-        return nb.mul(nb.mul(nb.mx(st, nb.mul(blot, 0.7)), h), nb.mul(front, 0.9))
+        st = nb.remap(nb.noise(sv.outputs[0], scale=2.0, detail=4.0, rough=0.6), 0.56, 0.68)
+        blot = nb.remap(nb.noise(pos, scale=22.0, detail=4.0), 0.58, 0.68)
+        h = nb.remap(z, 0.36, 0.08)
+        return nb.mul(nb.mul(nb.mx(st, nb.mul(blot, 0.8)), h), front)
 
     def hands(nb, pos):
         # finger grime round the pockets, the door grip, the panel lip
@@ -101,13 +101,18 @@ def build():
         return m
 
     def toner(nb, pos):
-        # grey-black toner smudges round the front door's edges (from clearing jams)
+        # grey toner smears along the front door's edges and round its grip (clearing jams)
         x, y, z = nb.xyz(pos)
         front = nb.remap(nb.xyz(nb.geom('Normal'))[1], -0.5, -0.85)
-        band = nb.mul(nb.remap(z, DOOR[0] - 0.02, DOOR[0] + 0.07), nb.remap(z, DOOR[1] + 0.01, DOOR[1] - 0.06))
-        side = nb.remap(nb.math('ABSOLUTE', nb.sub(x, 0.30)), 0.18, 0.26)
-        n = nb.remap(nb.noise(pos, scale=18.0, detail=5.0, rough=0.7), 0.55, 0.7)
-        return nb.mul(nb.mul(nb.mul(band, side), n), nb.mul(front, 0.6))
+        dz = nb.mn(nb.math('ABSOLUTE', nb.sub(z, DOOR[0])), nb.math('ABSOLUTE', nb.sub(z, DOOR[1])))
+        dx = nb.mn(nb.math('ABSOLUTE', nb.sub(x, X0 + 0.010)), nb.math('ABSOLUTE', nb.sub(x, X1 - 0.010)))
+        near = nb.remap(nb.mn(dz, dx), 0.035, 0.004)
+        inside = nb.mul(nb.remap(z, DOOR[0] - 0.01, DOOR[0] + 0.005), nb.remap(z, DOOR[1] + 0.01, DOOR[1] - 0.005))
+        sv = nb.new('ShaderNodeVectorMath', operation='MULTIPLY')
+        nb._in(sv.inputs[0], pos)
+        nb._in(sv.inputs[1], (4.0, 4.0, 14.0))
+        n = nb.remap(nb.noise(sv.outputs[0], scale=6.0, detail=5.0, rough=0.7), 0.5, 0.68)
+        return nb.mul(nb.mul(nb.mul(near, inside), n), nb.mul(front, 0.55))
 
     def vents(nb, pos):
         # louvred vents on the sides and the back (dark slots in the moulding)
@@ -188,7 +193,7 @@ def build():
         # light-struck top faces yellowed most
         return nb.mul(nb.remap(nb.xyz(nb.geom('Normal'))[2], 0.5, 0.95), 0.35)
 
-    coffee = LC.tide_mask((RING_C[0], RING_C[1], ADF_Z), 0.041, amount=0.85, fill=0.25,
+    coffee = LC.tide_mask((RING_C[0], RING_C[1], ADF_Z), 0.041, amount=1.0, fill=0.35,
                           rings=((1.0, 1.0), (0.93, 0.35)), squash=(1.0, 1.0, 6.0), seed=2.0)
     drip = LC.tide_mask((RING_C[0] - 0.055, RING_C[1] - 0.035, ADF_Z), 0.012, amount=0.7, fill=0.5,
                         rings=((1.0, 0.8),), squash=(1.0, 1.0, 6.0), seed=5.0)
@@ -202,8 +207,8 @@ def build():
            floor_amt=0.45, speckle=0.35, streak=0.0,
            extra=[(tone, '#c4b184'), (pale, '#d3d0c6'), (top_yellow, '#c9b88c'), (seams, '#4d483e'),
                   (vents, '#262421'), (label, '#b9b7b0'), (peeled, '#ddd8c8'), (cassette_marks, '#2b2a28'),
-                  (level_tab, '#c4561e'), (toner, '#38373a'), (hands, '#7f7564'), (kick, '#2d2b29'),
-                  (coffee_top, '#5f3e1f'), B.dust(0.5, scale=10.0, col='#aaa392')])
+                  (level_tab, '#c4561e'), (toner, '#4a494b'), (hands, '#7f7564'), (kick, '#232220'),
+                  (coffee_top, '#4d2f16'), B.dust(0.5, scale=10.0, col='#aaa392')])
     trim = B.plastic('copier_trim', '#5a5955', rough=0.5, grime='#2c2a27', mottle=0.10, mottle_scale=8.0,
                      cav_dist=0.02, cav_amt=0.55, floor_h=0.08, floor_amt=0.5, speckle=0.35, dust_amt=0.5)
     dark = L.material('copier_dark', '#171615', rough=0.8)
@@ -257,7 +262,7 @@ def build():
         p += parts
     parts = pocket(X0 + 0.010, X1 - 0.010, DOOR[0], DOOR[1], Y0 - 0.008, 0.008, body, dark,
                    xr=(0.29, 0.45), zr=(DOOR[1] - 0.040, DOOR[1] - 0.016))
-    toned(parts[0], 0.9)
+    toned(parts[0], 0.5)
     p += parts
     # ------------------------------------------------------------------ control panel parts
     sheet = L.box((0.50, 0.10, 0.0012), (0, 0, 0), panel_m, bev=0.0)
@@ -298,15 +303,15 @@ def build():
     p.append(L.box_mm(hx0 + 0.05, hx0 + 0.11, Y0 + 0.078, Y0 + 0.090, ADF_Z + 0.022, ADF_Z + 0.036, trim, bev=0.002,
                       seg=1))
     # document tray: a plate sloping up to the right, two guides
-    tx0, tx1 = hx1, X1 - 0.215
-    tray = L.box_mm(0.0, tx1 - tx0, Y0 + 0.11, Y1 - 0.035, -0.004, 0.0, trim, bev=0.002, seg=1)
+    tx0, tx1 = hx1, X1 - 0.235
+    tray = toned(L.box_mm(0.0, tx1 - tx0, Y0 + 0.125, Y1 - 0.045, -0.005, 0.0, body, bev=0.003, seg=1), -0.2)
     L.apply_mods(tray)
     ang = math.atan2(0.018, tx1 - tx0)
     B.put_frame(tray, B.frame_from((math.cos(ang), 0, math.sin(ang)), (0, 1, 0), (-math.sin(ang), 0, math.cos(ang)),
                                    (tx0, 0, ADF_Z + 0.004)))
     p.append(tray)
-    for gy in (Y0 + 0.135, Y1 - 0.075):
-        g = L.box_mm(0.02, 0.20, gy - 0.0018, gy + 0.0018, 0.0, 0.024, trim, bev=0.001, seg=1)
+    for gy in (Y0 + 0.150, Y1 - 0.085):
+        g = L.box_mm(0.02, 0.17, gy - 0.0022, gy + 0.0022, 0.0, 0.022, trim, bev=0.001, seg=1)
         L.apply_mods(g)
         B.put_frame(g, B.frame_from((math.cos(ang), 0, math.sin(ang)), (0, 1, 0), (-math.sin(ang), 0, math.cos(ang)),
                                     (tx0, 0, ADF_Z + 0.004)))
@@ -342,8 +347,9 @@ def build():
     p.append(L.box_mm(X0 - 0.0015, X0 + 0.002, -0.160, 0.160, 0.616, 0.634, dark, bev=0.0))
     p.append(L.box_mm(X0 - 0.010, X0 + 0.002, -0.172, 0.172, 0.634, 0.642, trim, bev=0.002, seg=1))
     # ------------------------------------------------------------------ bypass tray (right side, folded)
-    p.append(L.box_mm(X1 - 0.002, X1 + 0.033, -0.150, 0.170, 0.560, 0.752, trim, bev=0.006, seg=2))
-    p.append(L.box_mm(X1 + 0.031, X1 + 0.0345, -0.050, 0.070, 0.722, 0.738, dark, bev=0.0))
+    p.append(L.box_mm(X1 - 0.002, X1 + 0.024, -0.160, 0.180, 0.575, 0.752, trim, bev=0.005, seg=2))
+    p.append(L.box_mm(X1 + 0.0225, X1 + 0.0255, -0.040, 0.060, 0.728, 0.742, dark, bev=0.0))
+    p.append(L.box_mm(X1 - 0.002, X1 + 0.016, -0.150, 0.170, 0.562, 0.575, dark, bev=0.002, seg=1))
     # power switch on the right side, toward the front
     p.append(L.box_mm(X1 - 0.002, X1 + 0.010, Y0 + 0.045, Y0 + 0.075, 0.780, 0.812, dark, bev=0.002, seg=1))
 
