@@ -1,9 +1,10 @@
 import { defineConfig } from 'vite';
 import { gltfJsonPlugin } from './tools/build/gltf-json.mjs';
+import { packAudioPlugin } from './tools/build/pack-audio.mjs';
 
 export default defineConfig({
   base: './',
-  plugins: [gltfJsonPlugin()],
+  plugins: [gltfJsonPlugin(), packAudioPlugin()],
   build: {
     target: 'es2020',
     assetsInlineLimit: 0,

@@ -181,9 +181,37 @@ export class Assets {
   }
 
   arrayBuffer(path) {
-    return this._track(fetch(url(path)).then((r) => {
+    return this._track(this._packed(path).then((b) => b || fetch(url(path)).then((r) => {
       if (!r.ok) throw new Error(`${path}: ${r.status}`);
       return r.arrayBuffer();
-    }));
+    })));
+  }
+
+  /** production builds join each audio folder into one file
+   *  (tools/build/pack-audio.mjs): a copy of this file's bytes, or null */
+  async _packed(path) {
+    if (!PACKED_MODELS || !path.startsWith('audio/')) return null;
+    if (!this._packIndex) {
+      this._packIndex = fetch(url('audio/pack/index.json'))
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+      this._packs = new Map();
+    }
+    const idx = await this._packIndex;
+    const e = idx && idx[path];
+    if (!e) return null;
+    const [name, off, len] = e;
+    if (!this._packs.has(name)) {
+      const p = fetch(url(`audio/pack/${name}.mp3`)).then((r) => {
+        if (!r.ok) throw new Error(`audio pack ${name}: ${r.status}`);
+        return r.arrayBuffer();
+      });
+      // a failed pack may be retried later
+      p.catch(() => this._packs.delete(name));
+      this._packs.set(name, p);
+    }
+    const buf = await this._packs.get(name);
+    // decodeAudioData detaches what it is given: hand over a copy
+    return buf.slice(off, off + len);
   }
 }
