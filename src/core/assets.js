@@ -8,6 +8,18 @@ export const url = (p) => BASE + p.replace(/^\//, '');
 export class Assets {
   constructor() {
     this.gltf = new GLTFLoader();
+    // Decode textures embedded in GLBs through <img> rather than fetch(): the
+    // loader hands them over as blob: URLs, which a sandboxed page's CSP may
+    // allow as images but not as fetch targets.
+    this.gltf.register((parser) => {
+      const o = parser.options;
+      const tl = new THREE.TextureLoader(o.manager);
+      tl.setCrossOrigin(o.crossOrigin);
+      tl.setWithCredentials(o.withCredentials);
+      tl.setRequestHeader(o.requestHeader);
+      parser.textureLoader = tl;
+      return { name: 'img_element_textures' };
+    });
     this.tex = new THREE.TextureLoader();
     this.total = 0;
     this.done = 0;
@@ -57,22 +69,25 @@ export class Assets {
     );
   }
 
-  /** raw pixel data of an image (for collision / nav rasters) */
+  /** raw pixel data of an image (for collision / nav rasters). Fetched as a
+   *  blob so the canvas stays origin-clean in a sandboxed (opaque-origin) frame. */
   imageData(path) {
     return this._track(
-      new Promise((resolve, reject) => {
-        const img = new Image();
-        img.onload = () => {
+      fetch(url(path))
+        .then((r) => {
+          if (!r.ok) throw new Error(`${path}: ${r.status}`);
+          return r.blob();
+        })
+        .then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))
+        .then((bmp) => {
           const c = document.createElement('canvas');
-          c.width = img.width;
-          c.height = img.height;
+          c.width = bmp.width;
+          c.height = bmp.height;
           const g = c.getContext('2d', { willReadFrequently: true });
-          g.drawImage(img, 0, 0);
-          resolve(g.getImageData(0, 0, img.width, img.height));
-        };
-        img.onerror = () => reject(new Error('image ' + path));
-        img.src = url(path);
-      })
+          g.drawImage(bmp, 0, 0);
+          if (bmp.close) bmp.close();
+          return g.getImageData(0, 0, c.width, c.height);
+        })
     );
   }
 

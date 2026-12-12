@@ -92,7 +92,9 @@ export class Chapter1 {
       g.player.frozen = false;
       g.player.lookLocked = false;
       this.seq = null;
-      g.ui.hint(g.ui.s.hintMove, 7);
+      // the frame may refuse pointer lock: then looking is click-and-drag
+      const drag = g.input.lockFailed && !g.input.locked;
+      g.ui.hint(drag ? g.ui.s.hintMoveDrag : g.ui.s.hintMove, drag ? 10 : 7);
       this.after(30, () => g.ui.hint(g.ui.s.hintRun, 6));
     }
   }
