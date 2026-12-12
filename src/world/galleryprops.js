@@ -377,7 +377,9 @@ export async function buildGalleryProps(P) {
     const [nx, nz] = gp.normal;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mats.decal(splitTexture(91, w, h, hole), null, { normal: [nx, 0, nz], gloss: 0.1 }));
     m.material.side = THREE.DoubleSide;
-    P.add(m, gp.pos[0] + nx * 0.006, gp.pos[1] + nz * 0.006, gp.y + h / 2, yawOf(nx, nz));
+    // (on the wall's room-side face: gp.pos is its centre line)
+    const off = (gp.half ?? 0.1) + 0.006;
+    P.add(m, gp.pos[0] + nx * off, gp.pos[1] + nz * off, gp.y + h / 2, yawOf(nx, nz));
   }
 
   // --- the chair that gets thrown (kept out of sight until then) --------------

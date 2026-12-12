@@ -507,6 +507,30 @@ export async function buildHouseProps(P) {
   }
 
   // --- the split at the end of the service passage --------------------------------
+  // yellow light beyond it: a lit wall a little way behind the slot (the
+  // pits' vestibule is only swapped in when you go through)
+  const pe = lv.feature('passage_end');
+  if (pe) {
+    const h = pe.h ?? 2.1;
+    const tex = canvasTex(64, 256, (g, w, hh) => {
+      const gr = g.createLinearGradient(0, 0, 0, hh);
+      gr.addColorStop(0, '#5a4a20');
+      gr.addColorStop(0.3, '#f6e3a0');
+      gr.addColorStop(0.62, '#ffeeb0');
+      gr.addColorStop(1, '#6e5a28');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, w, hh);
+      const gx = g.createLinearGradient(0, 0, w, 0);
+      gx.addColorStop(0, 'rgba(0,0,0,0.6)');
+      gx.addColorStop(0.5, 'rgba(0,0,0,0)');
+      gx.addColorStop(1, 'rgba(0,0,0,0.6)');
+      g.fillStyle = gx;
+      g.fillRect(0, 0, w, hh);
+    });
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.3, h + 0.8), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.5, 1.3, 0.8) }));
+    // facing back up the passage (-x), 0.3 m behind the end wall
+    P.add(glow, pe.pos[0] + 0.3, pe.pos[1], pe.y + h / 2, -Math.PI / 2);
+  }
   P.houseUpdate = (dt, t) => houseUpdate(P, dt, t);
 }
 

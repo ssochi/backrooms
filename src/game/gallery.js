@@ -11,10 +11,14 @@
 // behind you. In there something throws a chair across your path, then comes
 // looking. The way on is a split in a wall at the far end, a clock ticking
 // behind it.
+import * as THREE from 'three';
 import { Chapter1 } from './chapter1.js';
 import { clamp, smoothstep } from '../core/util.js';
 import { Director } from './director.js';
 import { Beacons } from '../audio/beacons.js';
+
+const _box = new THREE.Box3();
+const _floor = new THREE.Vector3();
 
 const inRect = (x, z, r) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -402,6 +406,13 @@ export class GalleryChapter extends Chapter1 {
       o.position.z = c.it.z = c.E[1] + c.skid[1] * sk;
       o.position.y = c.y0 + 0.15 * (1 - q);
       o.rotation.set(c.from[0] + (c.rest[0] - c.from[0]) * q, c.from[1] + (c.rest[1] - c.from[1]) * q, c.from[2] + (c.rest[2] - c.from[2]) * q);
+      // tipped about its feet it would swing half its depth under the carpet:
+      // lift it so its lowest point rests on the floor
+      o.updateMatrixWorld(true);
+      _box.setFromObject(o, true);
+      _floor.set(0, c.y0, 0);
+      if (o.parent) o.parent.localToWorld(_floor);
+      if (_box.min.y < _floor.y) o.position.y += _floor.y - _box.min.y;
       c.it.y = o.position.y;
       if (c.lt > 0.5) this.thrown = null;
     }

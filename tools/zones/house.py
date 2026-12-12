@@ -104,7 +104,8 @@ def surfaces(z):
     z.surface('trim_w', bake=(226, 224, 216), tier='detail', kit='paint')
     z.surface('riser', bake=(214, 210, 200), tier='detail', kit='paint')
     z.surface('stair_wood', bake=(120, 82, 52), tier='floor', kit='oak')
-    z.surface('runner', bake=(120, 64, 48), tier='detail', kit='paint')
+    z.surface('runner', bake=(120, 64, 48), tier='detail', kit='runner')
+    z.surface('doormat', bake=(70, 52, 38), tier='detail', kit='doormat')
     z.surface('wall_pale', bake=(222, 220, 206), tier='wall', kit='wall_pale')
     # the pool
     z.surface('pool_tile', bake=(206, 214, 212), tier='wall', kit='pool_tile')
@@ -228,7 +229,7 @@ def crawl(z, feats):
     ax0, az0, ax1, az1 = CRAWL_A
     bx0, bz0, bx1, bz1 = CRAWL_B
     z.floor(ax0, az0, ax1, az1, y=0.0, mat='carpet_b')
-    z.floor(bx0, bz0, bx1, bz1, y=0.0, mat='carpet_b')
+    z.floor(bx0, bz0, bx1, RZ0, y=0.0, mat='carpet_b')      # (on under F1's doorway, to F1's own floor)
     z.ceiling(ax0, az0, ax1, az1, y=Y_CEIL, mat='ceil_b')
     z.ceiling(bx0, bz0, bx1, bz1, y=Y_CEIL, mat='ceil_b')
     # panelling on both sides of a gap between two houses
@@ -298,10 +299,11 @@ def yellow(z, feats):
     h = R.T / 2
     # F2: a floor lamp lit in the far corner, its cord to the outlet
     lx, lz = f2[2] - 0.55, f2[3] - 0.6
+    cdx, cdz = f2[2] - h - lx, -0.7                 # lamp -> outlet (the cord's run, within its 0.85 m)
     z.light('lamp', (lx, 1.45, lz), size=0.12, circuit='lamp_f2', power=30.0, floor=0.0,
-            yaw=face(-1, -1), fixture='lamp')
+            yaw=face(-cdx, -cdz), fixture='lamp')
     z.block(lx - 0.22, lz - 0.22, lx + 0.22, lz + 0.22, SOLID, sight=False)
-    prop(z, 'wall_outlet', f2[2] - h, 0.32, lz - 0.9, -math.pi / 2)
+    prop(z, 'wall_outlet', f2[2] - h, 0.32, lz + cdz, -math.pi / 2)
     # F3: a rug, and an armchair on it turned to face the corner
     cx, cz = (f3[0] + f3[2]) / 2, (f3[1] + f3[3]) / 2
     prop(z, 'rug', cx, 0.0, cz, 0.0)
@@ -318,7 +320,7 @@ def yellow(z, feats):
     prop(z, 'wall_clock', f4[2] - h, 1.95, f4[1] + 4.6, -math.pi / 2)
     prop(z, 'floor_lamp', f4[0] + 0.6, 0.0, f4[1] + 0.6, face(1, 1), (0.4, 0.4))
     # F5: dark; a doormat at the doorway; the hole; the brown door
-    z.box(31.2 - h - 0.75, 0.0, F5_DOOR[0] + 0.12, 31.2 - h - 0.02, 0.012, F5_DOOR[1] - 0.12, 'mat_b',
+    z.box(31.2 - h - 0.75, 0.0, F5_DOOR[0] + 0.12, 31.2 - h - 0.02, 0.012, F5_DOOR[1] - 0.12, 'doormat',
           faces='nsewt', tier='detail', raster=False)
     # side rooms: now and then a chair turned to a wall, a lamp that does not
     # work, boxes
@@ -339,7 +341,10 @@ def yellow(z, feats):
         elif u < 0.4:
             prop(z, 'floor_lamp', x0 + 0.45, 0.0, z1 - 0.45, face(1, -1), (0.4, 0.4))
         elif u < 0.52:
-            prop(z, 'rug', (x0 + x1) / 2, 0.0, (z0 + z1) / 2, rng.choice((0.0, math.pi / 2)))
+            rng.choice((0.0, math.pi / 2))          # (drawn as before, so later rooms come out the same)
+            cw, cd = x1 - x0 - 2 * h, z1 - z0 - 2 * h
+            if max(cw, cd) >= 2.36 and min(cw, cd) >= 1.6:
+                prop(z, 'rug', (x0 + x1) / 2, 0.0, (z0 + z1) / 2, 0.0 if cw >= cd else math.pi / 2)
 
     # the hole: torn carpet and broken boards round a dark shaft; somewhere
     # under it, water
@@ -733,6 +738,13 @@ def pool(z, feats):
     z.vquad(ax1, az1, ax1, az0, POOL, top, 'pool_tile', (-1, 0))
     z.vquad(ax1, az1, ax1, az0, PASS_CEIL, PASS_CEIL + 0.2, 'pool_tile', (-1, 0))
     z.vquad(x1 - T / 2, az0, x1 - T / 2, az1, P_CEIL, PASS_CEIL + 0.2, 'pool_tile', (1, 0))
+    # (its side walls carry on over the hall wall's thickness above the pool
+    # ceiling, where the hall wall stops)
+    z.vquad(x1 + T / 2, az0, x1 - T / 2, az0, P_CEIL, PASS_CEIL + 0.2, 'pool_tile', (0, 1))
+    z.vquad(x1 - T / 2, az1, x1 + T / 2, az1, P_CEIL, PASS_CEIL + 0.2, 'pool_tile', (0, -1))
+    # (the back wall beside the passage mouth, which is narrower than the alcove)
+    z.vquad(ax1, PASSAGE[1], ax1, az0, top, PASS_CEIL, 'pool_tile', (-1, 0))
+    z.vquad(ax1, az1, ax1, PASSAGE[3], top, PASS_CEIL, 'pool_tile', (-1, 0))
     z.hquad(x1 - T / 2, az0, ax1, az1, PASS_CEIL + 0.2, 'ceil_p', up=False)
     z.block(ax0, az0 - 0.3, ax1 + 0.3, az0, SOLID, sight=True)
     z.block(ax0, az1, ax1 + 0.3, az1 + 0.3, SOLID, sight=True)
@@ -768,7 +780,7 @@ def pool(z, feats):
     z.block(qx1, qz0, qx1 + 0.3, qz1, SOLID, sight=True)
     z.light('bulb', (36.0, PASS_CEIL - 0.156, gz), size=0.05, circuit='passage', power=16.0, ceil=PASS_CEIL)
     z.light('seam', (qx1 + 0.05, PASS_Y + 1.1, gz), size=(0.2, 1.8), dir=(-1, 0, 0), circuit='seam', power=4.0)
-    feats.append(('passage_end', dict(pos=[qx1, gz], rect=[qx1 - 1.2, qz0, qx1, qz1], y=PASS_Y)))
+    feats.append(('passage_end', dict(pos=[qx1, gz], rect=[qx1 - 1.2, qz0, qx1, qz1], y=PASS_Y, h=PASS_CEIL - PASS_Y)))
     # the split is the pits' vestibule wall (tools/zones/pits.py, same heading)
     feats.append(('connector', dict(id='house_pits', to='pits', frame=[qx1, PASS_Y, gz, 0.0],
                                     rect=[qx1 - 1.2, qz0, qx1, qz1])))

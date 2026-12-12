@@ -155,7 +155,10 @@ def window_wall(z, a, b, wins, mat, mat_b, y1, feats, thick=T):
             p0 = (p0[0] - dx * h, p0[1] - dz * h)
         if e1:
             p1 = (p1[0] + dx * h, p1[1] + dz * h)
-        z.wall(p0[0], p0[1], p1[0], p1[1], mat=mat, mat_b=mat_b, thick=thick, y0=0.0, y1=y1)
+        # (no end cap where a run reaches the corner: the perpendicular wall's
+        # face covers that end, and a cap there would be coplanar with it)
+        z.wall(p0[0], p0[1], p1[0], p1[1], mat=mat, mat_b=mat_b, thick=thick, y0=0.0, y1=y1,
+               ends=(not e0, not e1))
     for (off, w) in wins:
         p0, p1 = P(off), P(off + w)
         # sill (blocks walking, not sight) and head
@@ -279,9 +282,10 @@ def cellar(z, feats):
         prop(z, 'shelf_rack', sx0 + 0.32, BASE, zz, math.pi / 2, (0.5, 1.25))
     prop(z, 'shelf_rack', sx1 - 0.32, BASE, 11.4, -math.pi / 2, (0.5, 1.25))
     for k in range(5):
-        prop(z, 'paint_can', sx0 + 0.3 + rng.uniform(-0.1, 0.1), BASE + (0.0 if k < 3 else 0.62),
-             5.3 + k * 0.28 + rng.uniform(-0.05, 0.05), rng.uniform(0, 6.28))
-    feats.append(('recorder', dict(pos=[sx0 + 0.34, 8.75], y=BASE + 1.07, yaw=math.pi / 2 + 0.2)))
+        # (standing on the rack's bottom and middle decks, within its length)
+        prop(z, 'paint_can', sx0 + 0.3 + rng.uniform(-0.1, 0.1), BASE + (0.098 if k < 3 else 0.66),
+             5.15 + k * 0.24 + rng.uniform(-0.04, 0.04), rng.uniform(0, 6.28))
+    feats.append(('recorder', dict(pos=[sx0 + 0.34, 8.75], y=BASE + 1.22, yaw=math.pi / 2 + 0.2)))   # on the third deck
     prop(z, 'shelf_rack', sx0 + 0.32, BASE, 8.6, math.pi / 2, (0.5, 1.25))
     # laundry: washer, dryer, sink, water heater
     prop(z, 'washer', 6.75, BASE, 16.25, math.pi, (0.7, 0.7))
@@ -294,7 +298,7 @@ def cellar(z, feats):
 
     # light: the stair bulb is on; the rec room bulb is on the switch; pull
     # chains in the storage room and the laundry; the furnace's flame window
-    z.light('bulb', (16.6, 0.9 - 0.156, 9.6), size=0.06, circuit='stair_b', power=40.0, ceil=0.9)
+    z.light('bulb', (16.6, 0.80 - 0.156, 9.6), size=0.06, circuit='stair_b', power=40.0, ceil=0.80)   # (the slope is at ~0.81 here)
     z.light('bulb', (10.6, B_CEIL - 0.156, 7.4), size=0.06, circuit='rec', power=60.0, live='off', ceil=B_CEIL)
     z.light('bulb', (4.2, B_CEIL - 0.156, 9.0), size=0.06, circuit='store_b', power=40.0, live='off', ceil=B_CEIL)
     z.light('bulb', (8.4, B_CEIL - 0.156, 15.0), size=0.06, circuit='laundry', power=40.0, live='off', ceil=B_CEIL)
@@ -383,7 +387,7 @@ def gallery(z, feats):
     for (px0, pz0, px1, pz1) in ((29.4, 12.0, 31.8, 13.2), (34.2, 20.4, 36.6, 21.6)):
         z.box(px0, 0.0, pz0, px1, 0.48, pz1, 'kerb', faces='nsewt', tier='module', flags=SOLID, sight=False)
         z.hquad(px0 + 0.08, pz0 + 0.08, px1 - 0.08, pz1 - 0.08, 0.485, 'gravel', up=True, tier='detail')
-    z.box(32.0, 0.0, 16.4, 34.0, 0.42, 16.9, 'bench', faces='nsewt', tier='module', flags=SOLID, sight=False)
+    prop(z, 'gallery_bench', 33.0, 0.0, 16.65, 0.0, (1.6, 0.45))
     h = T / 2
     z.vquad(yx0 + h, yz1 - h, yx0 + h, yz0 + h, G_CEIL, SKY_Y, 'wall_ext', (1, 0))
     z.vquad(yx0 + h, yz0 + h, yx1 - h, yz0 + h, G_CEIL, SKY_Y, 'wall_ext', (0, 1))
@@ -470,7 +474,7 @@ def fire_stair(z, feats):
     core = (42.3, k0, 44.1, 35.0)
     # shaft walls (block), the gallery door in the north wall, the top door in the east wall
     z.vbase = 0.0
-    wall(z, (x0, z1), (x0, z0), 'cmu', 'cmu', 0.0, SHAFT, thick=t)                               # west
+    wall(z, (x0, z1), (x0, z0), 'cmu', 'cmu', 0.0, SHAFT, thick=t, extend=False)                 # west (stops at the gallery wall)
     wall(z, (x1, z1), (x0, z1), 'cmu', 'cmu', 0.0, SHAFT, thick=t)                               # south
     wall(z, (x0, z0), (x1, z0), 'wall_white', 'cmu', G_CEIL, SHAFT, thick=t, extend=False, raster=False)   # north, upper
     z.vbase = 0.0
@@ -508,7 +512,7 @@ def fire_stair(z, feats):
     # the short passage beyond it (through the thickness of the building)
     px0, px1 = x1 + t / 2, 46.8 - 0.1
     z.vbase = UP
-    z.floor(px0, 31.2, px1, 32.4, y=UP, mat='carpet_long')
+    z.floor(px0, 31.2, 46.8, 32.4, y=UP, mat='carpet_long')          # (on under the doorway: no gap at the threshold)
     z.ceiling(px0, 31.2, px1, 32.4, y=U_CEIL, mat='ceil_t')
     z.vquad(px1, 31.2, px0, 31.2, UP, U_CEIL, 'wall_stripe', (0, 1))
     z.vquad(px0, 32.4, px1, 32.4, UP, U_CEIL, 'wall_stripe', (0, -1))
@@ -562,15 +566,17 @@ def yellow(z, feats):
     # side (somebody's house), warm light, a clock ticking
     z.vbase = UP
     cx0 = 0.6
-    z.floor(cx0, gz - 0.6, gx0 - 0.1, gz + 0.6, y=UP, mat='carpet_b')
-    z.ceiling(cx0, gz - 0.6, gx0 - 0.1, gz + 0.6, y=U_CEIL, mat='ceil_b')
+    # (floor and ceiling run on into the split, to the room's own at gx0)
+    z.floor(cx0, gz - 0.6, gx0, gz + 0.6, y=UP, mat='carpet_b')
+    z.ceiling(cx0, gz - 0.6, gx0, gz + 0.6, y=U_CEIL, mat='ceil_b')
     z.vquad(gx0 - 0.1, gz - 0.6, cx0, gz - 0.6, UP, U_CEIL, 'panel', (0, 1))
     z.vquad(cx0, gz + 0.6, gx0 - 0.1, gz + 0.6, UP, U_CEIL, 'panel', (0, -1))
     z.vquad(cx0, gz - 0.6, cx0, gz + 0.6, UP, U_CEIL, 'panel', (1, 0))
     z.block(cx0 - 0.3, gz - 0.9, gx0 - 0.1, gz - 0.6, SOLID, sight=True)
     z.block(cx0 - 0.3, gz + 0.6, gx0 - 0.1, gz + 0.9, SOLID, sight=True)
     z.block(cx0 - 0.3, gz - 0.6, cx0, gz + 0.6, SOLID, sight=True)
-    feats.append(('gap', dict(pos=[gx0, gz], normal=[1, 0], y=UP, h=U_CEIL - UP, rect=[cx0, gz - 0.6, gx0 + 0.3, gz + 0.6])))
+    feats.append(('gap', dict(pos=[gx0, gz], normal=[1, 0], y=UP, h=U_CEIL - UP, half=R.T / 2,
+                              rect=[cx0, gz - 0.6, gx0 + 0.3, gz + 0.6])))
     # the house (tools/zones/house.py) carries these metres of crawl too
     feats.append(('connector', dict(id='gallery_house', to='house', frame=[gx0, UP, gz, 0.0],
                                     rect=[cx0, gz - 0.6, gx0 + 0.3, gz + 0.6])))
