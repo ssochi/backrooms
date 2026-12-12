@@ -1,9 +1,10 @@
 """
 tv_stand - a 1980s 20" colour CRT television on a low walnut-effect TV cabinet
-(0.75 x 0.45 x 1.03 m overall). The set: wood-grain vinyl wrap on the top and sides, a
-brushed silver-grey front with the screen and a control column on the right (six channel
-buttons, two knobs, power switch, red LED, speaker slots), dark brown rear housing with
-vents, power lead down the back to the floor. The cabinet: veneered top and sides on a
+(0.75 x 0.45 x 1.03 m overall). The set (props_lib_tv.crt): a rounded
+wood-grain vinyl cabinet, a moulded silver-grey front mask with the convex screen set back
+in a black inner bezel, a control column on the right (power button, red LED, two rotary
+knobs, speaker slots), channel buttons and a plain badge under the screen, a tapered black
+rear housing with vent slots, rubber feet, power lead down the back to the floor. The cabinet: veneered top and sides on a
 recessed plinth, a shelf inside, a frameless smoked-glass door hinged on the left with a
 chrome knob; behind it a silver front-loading VCR on the shelf and VHS tapes in sleeves
 standing and lying on the bottom.
@@ -21,6 +22,7 @@ from mathutils import Vector
 import props_lib as L
 import props_lib_cellar as LC
 import props_lib_house as LH
+import props_lib_tv as TV
 
 SW, SD, SH = 0.75, 0.45, 0.56          # stand
 TV_W, TV_H = 0.56, 0.46
@@ -49,7 +51,9 @@ def build():
     L.wear(black, mottle=0.12, mottle_scale=12.0, grime='#3b362e', cav_dist=0.02, cav_amt=0.5, speckle=0.25,
            extra=[(LC.dust_mask(0.7, scale=8.0, nz0=0.5, nz1=0.9), '#77726a')])
     screen = L.material('screen', '#1b1e1d', rough=0.08)
-    led = L.material('tv_led', '#7a1410', rough=0.3)
+    led = L.material('tv_led', '#8a1a12', rough=0.25)
+    mask = L.material('tv_mask', '#121212', rough=0.55)
+    slot = L.material('tv_slot', '#070707', rough=0.9)
     vcr_s = L.material('vcr_silver', '#b2b1ab', rough=0.3, metal=0.6)
     L.wear(vcr_s, mottle=0.1, mottle_scale=20.0, grime='#55524a', cav_dist=0.008, cav_amt=0.6, speckle=0.3)
     vcr_b = L.material('vcr_black', '#151414', rough=0.4)
@@ -118,57 +122,15 @@ def build():
             p.append(o)
 
     # ------------------------------------------------------------- the television
-    for (x, y) in ((-0.24, FY + 0.04), (0.24, FY + 0.04), (-0.24, 0.07), (0.24, 0.07)):
-        p.append(L.cylinder(0.014, 0.015, (x, y, SH + 0.0075), mat=rubber, segs=8))
-    hx = TV_W / 2
-    case_y1 = 0.095
-    # wood-grain wrap: top + sides (with a lip round the silver front)
-    V(L.box_mm(-hx, hx, FY + 0.006, case_y1, TVZ + TV_H - 0.018, TVZ + TV_H, vinyl, bev=0.004, seg=2), 'y')
-    for sx in (-1, 1):
-        V(L.box_mm(sx * (hx - 0.018), sx * hx, FY + 0.006, case_y1, TVZ, TVZ + TV_H - 0.018, vinyl, bev=0.004, seg=2),
-          'y')
-    p.append(L.box_mm(-hx + 0.018, hx - 0.018, FY + 0.02, case_y1, TVZ, TVZ + 0.02, black, bev=0.002, seg=1))
-    # silver front panel (inset in the wood wrap)
-    p.append(L.box_mm(-hx + 0.016, hx - 0.016, FY, FY + 0.03, TVZ + 0.004, TVZ + TV_H - 0.016, silver, bev=0.003,
-                      seg=1))
-    # rear housing: lofted taper with vents
-    loops = [L.rect_loop_xz(TV_W - 0.04, TV_H - 0.05, case_y1 - 0.01, 0, TVZ + TV_H / 2 - 0.005, r=0.015, segs=2),
-             L.rect_loop_xz(TV_W - 0.10, TV_H - 0.10, case_y1 + 0.07, 0, TVZ + TV_H / 2 + 0.005, r=0.03, segs=2),
-             L.rect_loop_xz(0.34, 0.28, 0.215, 0, TVZ + TV_H / 2 + 0.02, r=0.035, segs=2)]
-    p.append(L.loft(loops, black, sharp=50))
-    for k in range(7):
-        z = TVZ + 0.30 + k * 0.016
-        p.append(L.box_mm(-0.13, 0.13, 0.2155, 0.2165, z, z + 0.007, rubber, bev=0.0))
-    # screen: bulging glass in a dark recessed surround
-    scr = L.grid_plane(SX, SZ, 8, 6, mat=screen)
-
-    def bulge(v):
-        u, w = v.x / (SX / 2), v.y / (SZ / 2)
-        v.z += 0.016 * (1 - 0.55 * u * u - 0.45 * w * w)
-        return v
-    L.deform(scr, bulge)
-    L.place(scr, (SCX, FY + 0.006, SCZ), (90, 0, 0))
-    p.append(scr)
-    p.append(L.ring_prism(L.rounded_rect(SX + 0.036, SZ + 0.036, 0.025, 3),
-                          L.rounded_rect(SX - 0.002, SZ - 0.002, 0.018, 3), 0.0, 0.012, black, bev=0.0025, seg=1))
-    L.place(p[-1], (SCX, FY + 0.006, SCZ), (90, 0, 0))
-    # control column: channel buttons, two knobs, power switch, LED, speaker slots
-    cx = 0.215
-    for i in range(6):
-        z = TVZ + 0.36 - i * 0.026
-        p.append(L.box_mm(cx - 0.018, cx + 0.018, FY - 0.006, FY + 0.002, z, z + 0.017, black, bev=0.0025, seg=1))
-    for k, z in enumerate((TVZ + 0.17, TVZ + 0.115)):
-        p.append(L.cylinder(0.016, 0.018, (cx, FY - 0.009, z), rot=(90, 0, 0), mat=black, segs=14, r2=0.0145,
-                            bev=0.002, bseg=1))
-        p.append(L.box_mm(cx - 0.0012, cx + 0.0012, FY - 0.0185, FY - 0.0175, z + 0.004, z + 0.014, silver, bev=0.0))
-    p.append(L.box_mm(cx - 0.022, cx + 0.022, FY - 0.007, FY + 0.002, TVZ + 0.405, TVZ + 0.425, silver, bev=0.003,
-                      seg=1))
-    p.append(L.cylinder(0.0035, 0.004, (cx + 0.03, FY - 0.001, TVZ + 0.415), rot=(90, 0, 0), mat=led, segs=8))
-    for i in range(8):
-        z = TVZ + 0.022 + i * 0.009
-        p.append(L.box_mm(cx - 0.035, cx + 0.035, FY - 0.0006, FY + 0.001, z, z + 0.004, rubber, bev=0.0))
+    # (props_lib_tv.crt: wood-grain wrapped cabinet, silver front mask, black rear housing)
+    m = {'front': silver, 'shell': vinyl, 'rear': black, 'slot': slot, 'label': label, 'rubber': rubber,
+         'screen': screen, 'mask': mask, 'button': black, 'led': led, 'badge': silver}
+    tv = TV.crt(p, m, cx=-0.015, W=TV_W, H=TV_H, z0=TVZ, fy=FY, depth=0.42, scx=SCX, scz=SCZ, sx=SX, sz=SZ,
+                feet_h=TVZ - SH, shell_d=0.2)
+    LH.set_grain(tv['shell'], 'y')
     # power lead out of the back, down behind the cabinet and along the floor behind it
-    p.append(L.sweep([(0.08, 0.21, TVZ + 0.08), (0.10, 0.25, TVZ + 0.05), (0.12, 0.258, SH - 0.05),
+    back = tv['back_y']
+    p.append(L.sweep([(0.06, back - 0.01, TVZ + 0.16), (0.08, back + 0.03, TVZ + 0.14), (0.12, 0.258, SH - 0.05),
                       (0.14, 0.255, 0.25), (0.16, 0.258, 0.03), (0.20, 0.262, 0.0036), (0.34, 0.256, 0.0036)], 0.0035,
                      sides=6, mat=cable, fillet=0.04))
     ob = L.join(p, 'tv_stand')
