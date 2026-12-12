@@ -252,8 +252,8 @@ One 115 m wrap-around map, now laid out as districts [V2 wayfinding §5]:
    crouching). 4.5–6 s after you land it drops through the same hole in the
    ceiling, stands up in the water and comes. The way out is an alcove in the
    east wall: a rung ladder under a bulb, up into a narrow service passage;
-   at its end a split in the wall with yellow light behind it (→ A4; for now
-   the end of the tape).
+   at its end a split in the wall with yellow light behind it (→ A4,
+   connector `house_pits`).
 7. **Failure.** The first time it reaches you here it knocks you down and
    walks off (in the pool it comes back 16–24 s later if you are still in the
    water); after that, a catch rewinds to the last checkpoint (house,
@@ -352,8 +352,9 @@ still on hands and knees.
    their hinges in the carpet. One board stands alone in the aisle facing the
    other way; once you are past it and not looking, it has turned to face you
    (a scrape). The jingle is behind the east wall; one drywall sheet there is
-   loose, blue light at its cracks. E: you push it and it falls flat into the
-   dark beyond.
+   loose: one side has come away from the wall and blue light spills round it
+   (the two tubes beside it are dead). E: you push it, it swings flat and
+   falls away into the dark beyond.
 3. **The store copy** (x 31.2–56.4, z 1.2–34.8; ceiling 3.0; blue-grey haze).
    The prologue's showroom made by something that never saw it lit:
    dust-sheeted sofas, armchairs, tables and dressers, some sunk into the
@@ -370,13 +371,16 @@ still on hands and knees.
    at the back, the same voice unfiltered, with her old words. The TV whines
    and goes black. The line of tubes still burning along the cross aisle goes
    out one after another, the far end first, towards you; the hum goes with
-   them. Footsteps. At 30 s it comes: it appears 11–16 m off where you cannot
-   see it (inside the shelf island if it can; the back-to-back racks block its
-   sight and yours), away from the crack, and hunts you; when it sees you, the
-   scream, the chase. A phone starts ringing behind the back wall.
+   them. Footsteps. At 30 s it comes: it appears 10–16 m off where you are not
+   looking (behind you, or round the shelving), never nearer the crack than
+   you are, and walks to where you are; when it sees you, the scream, the
+   chase, and you run the right way. A phone starts ringing behind the back
+   wall.
 5. **Final chase · Set piece.** The ring of shelving loops (you can run round
-   and round the island). The way out is the crack in the back wall next to
-   the locked staff door: wide enough for you, not for it. Its arm comes
+   and round the island: back to back with hardboard between and stock on the
+   decks, it blocks sight both ways). The way out is the crack in the back
+   wall next to the locked staff door, a hole broken through the board between
+   two studs: wide enough for you, not for it. Its arm comes
    through after you; it screams and gives up. The first time it catches you,
    you come to where you fell; after that, at the last checkpoint. Either way
    it comes looking again 9–13 s later until you are through.
