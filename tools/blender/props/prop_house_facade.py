@@ -29,6 +29,7 @@ Materials of note:
 import math
 
 import bmesh
+import bpy
 
 import props_lib as L
 import props_lib_a4 as A
@@ -66,6 +67,8 @@ VENT = (-0.30, 0.30, 5.10, 5.55)
 NUM = (-0.86, 1.70)            # house number plate centre (x, z)
 NUM_W, NUM_H = 0.28, 0.112
 PIPE_Y = 0.15                  # downpipe (left side wall)
+LAP = 0.02                     # the siding runs this far on behind the trim round the openings
+BACK_Y = (0.045, 0.065)        # dark backing behind the siding (safety net for any slit)
 
 
 def zu(x):
@@ -73,12 +76,13 @@ def zu(x):
     return PEAK + 0.02 - SLOPE * abs(x)
 
 
-def openings():
-    """rectangles (x0, x1, z0, z1) the siding stops at (casings included)"""
-    out = [(-OPEN_X - 0.02 - CAS, OPEN_X + 0.02 + CAS, -1.0, HEAD_Z + 0.02 + CAS + 0.02)]
+def openings(lap=LAP):
+    """rectangles (x0, x1, z0, z1) the siding stops at: the outline of each opening's trim
+    (casings, apron, drip cap) shrunk by `lap`, so the boards run on behind the trim"""
+    out = [(-OPEN_X - 0.02 - CAS + lap, OPEN_X + 0.02 + CAS - lap, -1.0, HEAD_Z + 0.02 + CAS + 0.02 - lap)]
     for (x0, x1, z0, z1, _) in WINDOWS:
-        out.append((x0 - CAS, x1 + CAS, z0 - 0.15, z1 + CAS + 0.02))
-    out.append((VENT[0] - 0.07, VENT[1] + 0.07, VENT[2] - 0.07, VENT[3] + 0.07))
+        out.append((x0 - CAS + lap, x1 + CAS - lap, z0 - 0.15 + lap, z1 + CAS + 0.02 - lap))
+    out.append((VENT[0] - 0.07 + lap, VENT[1] + 0.07 - lap, VENT[2] - 0.07 + lap, VENT[3] + 0.07 - lap))
     return out
 
 
@@ -110,20 +114,30 @@ def siding(mat):
     cut round the openings; the gable rows end under the frieze"""
     bm = bmesh.new()
     ops = openings()
-    for (zb, zt) in rows(FOUND, BAND[0] + 0.005) + rows(BAND[1], PEAK):
+    for (zb, zt) in rows(FOUND, BAND[0] + 0.005) + rows(BAND[1] - 0.01, PEAK):
         if zb < BAND[0]:
-            spans = [(-W2 + 0.10, W2 - 0.10)]
+            xa0, xb0 = -W2 + 0.10, W2 - 0.10
         else:
             xm = (PEAK - zt) / SLOPE
-            spans = [(-xm, xm)] if xm > 0.03 else []
-        for (x0, x1, o0, o1) in ops:
-            if o1 > zb + 1e-6 and o0 < zt - 1e-6:
-                spans = cut(spans, x0, x1)
-        for (xa, xb) in spans:
-            if xb - xa < 0.02:
+            if xm < 0.03:
                 continue
-            A.quad(bm, [(xa, 0.0, zb), (xb, 0.0, zb), (xb, BT, zt), (xa, BT, zt)], (0, -1, 0.1))
-            A.quad(bm, [(xa, 0.0, zb), (xa, BT, zb), (xb, BT, zb), (xb, 0.0, zb)], (0, 0, -1))
+            xa0, xb0 = -xm, xm
+        # split the row at the openings' sides; over each piece keep what is outside them
+        # (a row that only reaches into an opening keeps its part below / above it)
+        xs = sorted({xa0, xb0} | {c for o in ops for c in o[:2] if xa0 < c < xb0})
+        for xa, xb in zip(xs[:-1], xs[1:]):
+            xc = (xa + xb) / 2
+            keep = [(zb, zt)]
+            for (x0, x1, o0, o1) in ops:
+                if x0 < xc < x1:
+                    keep = cut(keep, o0, o1)
+            for (za, zc) in keep:
+                if zc - za < 0.003:
+                    continue
+                ya, yc = BT * (za - zb) / (zt - zb), BT * (zc - zb) / (zt - zb)
+                A.quad(bm, [(xa, ya, za), (xb, ya, za), (xb, yc, zc), (xa, yc, zc)], (0, -1, 0.1))
+                if za == zb:
+                    A.quad(bm, [(xa, 0.0, zb), (xa, BT, zb), (xb, BT, zb), (xb, 0.0, zb)], (0, 0, -1))
     # side returns (split at HID so the hidden part can be given fewer texels)
     for sx in (-1, 1):
         xo, xi = sx * W2, sx * (W2 - BT)
@@ -156,6 +170,27 @@ def split_y(make, y0, y1, factor=0.3):
     if y1 <= HID:
         return [make(y0, y1)]
     return [make(y0, HID), L.lowres(make(HID, y1), factor)]
+
+
+def backing(mat):
+    """one dark matte slab BACK_Y behind the siding over the whole front wall up to the
+    roof deck; holes at the doorway and the windows, their edges buried in the jambs (so
+    no coplanar faces) - anything that is not wall shows black, never the world behind"""
+    xw = W2 - 0.04
+    top = [(xw, zu(xw) - 0.005), (0.0, zu(0.0) - 0.005), (-xw, zu(xw) - 0.005)]
+    ob = L.prism_y([(-xw, 0.0), (xw, 0.0)] + top, BACK_Y[0], BACK_Y[1], mat, bev=0.0)
+    holes = [L.box_mm(-OPEN_X - 0.005, OPEN_X + 0.005, BACK_Y[0] - 0.02, BACK_Y[1] + 0.02, PORCH_Z, HEAD_Z + 0.005,
+                      mat, bev=0.0)]
+    for (x0, x1, z0, z1, _) in WINDOWS:
+        holes.append(L.box_mm(x0 + 0.005, x1 - 0.005, BACK_Y[0] - 0.02, BACK_Y[1] + 0.02, z0 - 0.03, z1 - 0.005,
+                              mat, bev=0.0))
+    A.bake_world(ob)
+    for h in holes:
+        A.bake_world(h)
+    cutter = L.join(holes, 'back_holes')
+    A.boolean(ob, cutter, 'DIFFERENCE', transfer=True, sharp=30.0)
+    bpy.data.objects.remove(cutter, do_unlink=True)
+    return ob
 
 
 def rect_frame(x0, x1, z0, z1, ya, yb, wt, mat, wb=None):
@@ -207,7 +242,7 @@ def window(x0, x1, z0, z1, units, m):
     trim, glass, cur = m['trim'], m['glass'], m['curtain']
     # casing, head with drip cap, sloped sill with horns, apron
     for (a, b) in ((x0 - CAS, x0), (x1, x1 + CAS)):
-        p.append(L.box_mm(a, b, -0.024, 0.0, z0 - 0.02, z1 + CAS, trim, bev=0.003, seg=1))
+        p.append(L.box_mm(a, b, -0.024, 0.0, z0 - 0.03, z1 + CAS, trim, bev=0.003, seg=1))
     p.append(L.box_mm(x0 - CAS - 0.01, x1 + CAS + 0.01, -0.028, 0.0, z1, z1 + CAS, trim, bev=0.003, seg=1))
     p.append(L.box_mm(x0 - CAS - 0.02, x1 + CAS + 0.02, -0.045, 0.0, z1 + CAS, z1 + CAS + 0.02, trim, bev=0.003,
                       seg=1))
@@ -347,7 +382,8 @@ def materials():
     L.wear(cur, base=nb.mix(nb.mul(weave, 0.2), '#c7ae80', '#9c7d4e'), mottle=0.2, mottle_scale=4.0,
            grime='#6b5838', cav_dist=0.03, cav_amt=0.5, speckle=0.2)
     num = LC.tex_material('house_number', A.art('house_number', 'house_number.jpg'), rough=0.4)
-    return {'siding': siding, 'trim': trim, 'roof': roof, 'found': found, 'concrete': concrete, 'door': door,
+    back = L.material('facade_back', '#0e0d0c', rough=0.95)
+    return {'back': back, 'siding': siding, 'trim': trim, 'roof': roof, 'found': found, 'concrete': concrete, 'door': door,
             'brass': brass, 'door_glass': dglass, 'gutter': gut, 'glass': glass, 'curtain': cur, 'num': num}
 
 
@@ -375,13 +411,15 @@ def build():
     p.append(L.box_mm(-W2 - 0.026, W2 + 0.026, -0.03, 0.0, BAND[0], BAND[1], trim, bev=0.003, seg=1))
     p.append(L.box_mm(-W2 - 0.036, W2 + 0.036, -0.045, 0.0, BAND[1], BAND[1] + 0.02, trim, bev=0.003, seg=1))
     # ------------------------------------------------------------- foundation (parged block), stops at the doorway
-    fx = W2 - 0.018
+    fx = W2 - 0.010
     for (a, b) in ((-fx, -OPEN_X), (OPEN_X, fx)):
-        p.append(L.box_mm(a, b, 0.018, 0.2, 0.0, FOUND, found, bev=0.01, seg=1))
-    p.append(L.box_mm(-OPEN_X, OPEN_X, 0.018, 0.2, 0.0, PORCH_Z - 0.004, found, bev=0.0))
+        p.append(L.box_mm(a, b, 0.010, 0.2, 0.0, FOUND, found, bev=0.006, seg=1))
+    p.append(L.box_mm(-OPEN_X, OPEN_X, 0.010, 0.2, 0.0, PORCH_Z - 0.004, found, bev=0.0))
     for sx in (-1, 1):
         fx0, fx1 = sorted((sx * (W2 - 0.18), sx * fx))
-        p += split_y(lambda ya, yb: L.box_mm(fx0, fx1, ya, yb, 0.0, FOUND, found, bev=0.01, seg=1), 0.018, RET)
+        p += split_y(lambda ya, yb: L.box_mm(fx0, fx1, ya, yb, 0.0, FOUND, found, bev=0.006, seg=1), 0.010, RET)
+    # the dark backing behind the whole wall (open at the door and the windows)
+    p.append(backing(m['back']))
     # ------------------------------------------------------------- roof, rake boards, gutters
     xe = W2 + EAVE_OUT
     prof = [(0.0, 0.115), (0.0, 0.0), (0.085, 0.0), (0.105, 0.02), (0.105, 0.06), (0.12, 0.075), (0.12, 0.10),
@@ -449,7 +487,6 @@ def build():
         p.append(L.box_mm(a, b, -0.024, 0.0, vz0 - 0.07, vz1 + 0.07, trim, bev=0.003, seg=1))
     for (a, b) in ((vz0 - 0.07, vz0), (vz1, vz1 + 0.07)):
         p.append(L.box_mm(vx0, vx1, -0.024, 0.0, a, b, trim, bev=0.003, seg=1))
-    p.append(L.lowres(L.box_mm(vx0, vx1, 0.03, 0.05, vz0, vz1, gut, bev=0.0), 0.3))
     zz = vz0 + 0.03
     while zz < vz1 - 0.02:
         p.append(L.box((vx1 - vx0, 0.05, 0.006), ((vx0 + vx1) / 2, 0.0, zz), trim, bev=0.0, rot=(-35, 0, 0)))
@@ -459,7 +496,7 @@ def build():
     leaf = L.join(door_leaf(m), 'front_door', origin=HINGE)
     return {
         'objects': [facade, leaf],
-        'special': ('window',),
+        'special': ('window', 'facade_back'),
         'keep_uv': ('house_number',),
         'env': 'floor',
         'ao_dist': 0.5,
