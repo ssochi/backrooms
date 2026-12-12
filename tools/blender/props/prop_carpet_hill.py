@@ -98,11 +98,9 @@ def profile(t, th):
 
 def base_height(x, y):
     th, rho, t, rp, rb = polar(x, y)
-    h = H * profile(t, th)
-    # the plateau itself: a whisper of a dome (near flat, within ~6 mm)
+    # the top: a whisper of a crown (4 mm) that runs straight on into the flanks' profile
     inside = rho < rp
-    h = np.where(inside, H + 0.0 * rho, h)
-    h -= 0.004 * np.clip(rho / PLAT, 0, 1) ** 2 * inside
+    h = np.where(inside, H - 0.004 * (rho / rp) ** 2, (H - 0.004) * profile(t, th))
     # lumps fade at the plateau and the foot
     env = np.sin(np.pi * np.clip(t, 0, 1)) ** 1.5
     for (lx, ly, a, r) in LUMPS:
@@ -347,8 +345,8 @@ def carpet_material(frame):
     L.wear(m, base=col, mottle=0.05, mottle_scale=2.0, grime='#3f3826', cav_dist=0.08, cav_amt=0.35, floor_h=0.0,
            speckle=0.0, extra=[(stretched, '#a39a7c'), (ridges, '#aea47e'), (troughs, '#45402c'),
                                (seam_side, '#55553a'), (seam, '#2c281d'), (stains, '#5c5134'),
-                               (top_dust, '#8f8b7e'), (backing, '#7e6a4b'), (underlay, '#6a6862'),
-                               (felt, '#8b8780')])
+                               (top_dust, '#8f8b7e'), (backing, '#7e6a4b'), (underlay, '#575550'),
+                               (felt, '#7a7670')])
     return m
 
 
