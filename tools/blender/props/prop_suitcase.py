@@ -139,7 +139,7 @@ def build():
     for sx in (-1, 1):
         p.append(L.box_mm(sx * 0.072 - 0.016, sx * 0.072 + 0.016, -0.014, 0.014, ZT - 0.002, ZT + 0.005, brass,
                           bev=0.0018, seg=1))
-        p.append(L.torus(0.008, 0.0028, segs=8, sides=5, mat=brass, loc=(sx * 0.072, 0.0, ZT + 0.008),
+        p.append(L.torus(0.008, 0.0028, segs=6, sides=5, mat=brass, loc=(sx * 0.072, 0.0, ZT + 0.008),
                          rot=(90, 0, 0), arc=(0.0, math.pi)))
     grip = []
     for k in range(13):
