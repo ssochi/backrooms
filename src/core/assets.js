@@ -4,6 +4,37 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const BASE = import.meta.env.BASE_URL || './';
 export const url = (p) => BASE + p.replace(/^\//, '');
+// Production builds store each .glb as glTF JSON with an embedded buffer
+// (<name>.gltf.json, see tools/build/gltf-json.mjs).
+const PACKED_MODELS = !!import.meta.env.PROD;
+
+function base64Bytes(s) {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s);
+  const t = atob(s);
+  const u = new Uint8Array(t.length);
+  for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i);
+  return u;
+}
+
+/** glTF JSON + its embedded buffer -> GLB bytes, so the loader fetches nothing */
+function packGLB(json, bin) {
+  const js = new TextEncoder().encode(JSON.stringify(json));
+  const jl = (js.length + 3) & ~3;
+  const bl = (bin.length + 3) & ~3;
+  const out = new Uint8Array(12 + 8 + jl + 8 + bl);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(0, 0x46546c67, true); // 'glTF'
+  dv.setUint32(4, 2, true);
+  dv.setUint32(8, out.length, true);
+  dv.setUint32(12, jl, true);
+  dv.setUint32(16, 0x4e4f534a, true); // JSON
+  out.set(js, 20);
+  out.fill(0x20, 20 + js.length, 20 + jl);
+  dv.setUint32(20 + jl, bl, true);
+  dv.setUint32(24 + jl, 0x004e4942, true); // BIN
+  out.set(bin, 28 + jl);
+  return out.buffer;
+}
 
 export class Assets {
   constructor() {
@@ -94,10 +125,25 @@ export class Assets {
   model(path) {
     if (this.cache.has(path)) return this.cache.get(path);
     const p = this._track(
-      new Promise((resolve, reject) => this.gltf.load(url(path), resolve, undefined, (e) => reject(e)))
+      PACKED_MODELS && path.endsWith('.glb')
+        ? this._packedModel(path)
+        : new Promise((resolve, reject) => this.gltf.load(url(path), resolve, undefined, (e) => reject(e)))
     );
     this.cache.set(path, p);
     return p;
+  }
+
+  async _packedModel(path) {
+    const r = await fetch(url(path.replace(/\.glb$/, '.gltf.json')));
+    if (!r.ok) throw new Error(`${path}: ${r.status}`);
+    const json = await r.json();
+    const b = json.buffers && json.buffers[0];
+    const m = b && /^data:[^,]*;base64,/.exec(b.uri || '');
+    if (!m || json.buffers.length !== 1) throw new Error(`${path}: expected one embedded buffer`);
+    const bin = base64Bytes(b.uri.slice(m[0].length));
+    delete b.uri;
+    const glb = packGLB(json, bin);
+    return new Promise((resolve, reject) => this.gltf.parse(glb, '', resolve, reject));
   }
 
   /** optional model: resolves null when missing */

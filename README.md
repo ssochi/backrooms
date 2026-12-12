@@ -62,7 +62,9 @@ URL option: `?q=low` turns off multisampling for slower GPUs.
   then `tools/blender/denoise_bakes.py` and `tools/level/encode_lightmaps.py` denoise and
   encode them. `tools/level/finish_level0.sh` runs those last steps.
 * **Models:** the entity and props are built by Blender scripts in `tools/blender/entity/`
-  and `tools/blender/props/`, exported as GLB to `public/models/`.
+  and `tools/blender/props/`, exported as GLB to `public/models/`. The build rewrites every
+  GLB as standard glTF JSON (`.gltf.json`, `tools/build/gltf-json.mjs`), so the game can be
+  served by hosts that only serve common web file types.
 * **Camcorder:** `src/render/camcorder.js` renders at 640×480. It adds auto exposure,
   autofocus, bloom and CCD smear, lens blur, chromatic aberration, noise, reduced colour
   resolution and VHS playback.
