@@ -31,6 +31,7 @@ export const STRINGS = {
     hintChase: 'SHIFT  RUN.  FOLLOW THE BLUE TAPE TO THE CRACK',
     read: 'READ',
     open: 'OPEN',
+    locked: 'LOCKED',
     close: 'E / ESC  close',
     readHint: 'E  put it down      MOUSE  move it      RIGHT MOUSE  closer      Q  text',
     transcriptClose: 'Q  hide text',
@@ -53,7 +54,7 @@ export const STRINGS = {
 
 if you're reading this you fell in the same way we did. sorry. don't bother looking for where you came in, it's gone
 
-we tied the red line off here and walked it out till the spool ran out. there's a DOOR at the end. real fire door, EXIT sign lit up. Dan found it
+we tied the red line off here and walked it out till the spool ran out. there's a DOOR at the end. real fire door, EXIT sign lit up. Dan found it. it won't open
 
 - the humming is the lights. if it goes quiet don't stop
 - if somebody calls you it's ~~not~~ **NOT** one of us. it copies voices. don't go to it
@@ -67,7 +68,7 @@ Dan took the 2nd spool to mark the rest. that was 6 hrs ago. going after him
 
 if you're reading this you fell in the same way we did. sorry. don't bother looking for where you came in, it's gone
 
-we tied the red line off here and walked it out till the spool ran out. there's a DOOR at the end. real fire door, EXIT sign lit up. Dan found it
+we tied the red line off here and walked it out till the spool ran out. there's a DOOR at the end. real fire door, EXIT sign lit up. Dan found it. it won't open
 
 - the humming is the lights. if it goes quiet don't stop
 - if somebody calls you it's not NOT one of us. it copies voices. don't go to it
@@ -85,11 +86,15 @@ not us. the end looks chewed
 
 Dan taped arrows on the floor the rest of the way. they stop before the door, after that look for the red EXIT light
 
+door's locked. magnet lock, you can hear it hum. same power as the lights??
+
 crack in a wall near the end. it can't get in there`,
         body: `LINE'S CUT HERE
 not us. the end looks chewed
 
 Dan taped arrows on the floor the rest of the way. they stop before the door, after that look for the red EXIT light
+
+door's locked. magnet lock, you can hear it hum. same power as the lights??
 
 crack in a wall near the end. it can't get in there`,
       },
@@ -133,6 +138,7 @@ The owner of the camera has not been found.`,
     hintChase: 'SHIFT  快跑。跟着蓝色胶带找到那道缝',
     read: '阅读',
     open: '推开',
+    locked: '锁着',
     close: 'E / ESC  关闭',
     readHint: 'E  放下      鼠标  移动纸张      右键  拿近      Q  文字',
     transcriptClose: 'Q  收起文字',
@@ -155,7 +161,7 @@ The owner of the camera has not been found.`,
 
 你能看到这张纸，说明你也是这么掉进来的。对不起。别找你进来的地方了，已经没了
 
-红线是从这儿拴的，一直放到线轴用完。线头那边有扇门，真门，消防门，EXIT灯亮着。阿丹找到的
+红线是从这儿拴的，一直放到线轴用完。线头那边有扇门，真门，消防门，EXIT灯亮着。阿丹找到的，可就是打不开
 
 - 灯一直嗡嗡响。哪天突然没声了，别停，接着走
 - 有人喊你，那~~不是~~ **绝对不是**我们的人。它会学人说话，别过去
@@ -169,7 +175,7 @@ The owner of the camera has not been found.`,
 
 你能看到这张纸，说明你也是这么掉进来的。对不起。别找你进来的地方了，已经没了
 
-红线是从这儿拴的，一直放到线轴用完。线头那边有扇门，真门，消防门，EXIT灯亮着。阿丹找到的
+红线是从这儿拴的，一直放到线轴用完。线头那边有扇门，真门，消防门，EXIT灯亮着。阿丹找到的，可就是打不开
 
 - 灯一直嗡嗡响。哪天突然没声了，别停，接着走
 - 有人喊你，那不是 绝对不是我们的人。它会学人说话，别过去
@@ -187,11 +193,15 @@ The owner of the camera has not been found.`,
 
 后面的路阿丹在地上贴了蓝胶带箭头，到门跟前就没了，之后找红色的EXIT灯
 
+门是锁着的，电磁锁，一直在嗡嗡响。跟灯是一路电？？
+
 快到的地方墙上有条缝，它进不去`,
         body: `线在这儿断了
 不是我们弄的，断口像被咬过
 
 后面的路阿丹在地上贴了蓝胶带箭头，到门跟前就没了，之后找红色的EXIT灯
+
+门是锁着的，电磁锁，一直在嗡嗡响。跟灯是一路电？？
 
 快到的地方墙上有条缝，它进不去`,
       },

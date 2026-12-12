@@ -170,6 +170,8 @@ export class Chapter1 {
       F.blackout = true;
       this.blackoutCenter = [p.x, p.z];
       this.blackoutList = g.level.lights.blackout(p.x, p.z, 36, 8);
+      const door = g.props.interactables.find((i) => i.id === 'exit_door');
+      if (door) door.prompt = 'open';
       g.audio.play('power_down', { gain: 1.0 });
       g.soundscape.silence = 1;
       g.soundscape.fear = Math.max(g.soundscape.fear, 0.6);
@@ -217,6 +219,7 @@ export class Chapter1 {
     }
 
     // chase
+    if (this.rattleT > 0) this.rattleT -= dt;
     const ch = this.f('event_chase');
     if (this.chaseHold > 0) this.chaseHold -= dt;
     if (F.footsteps && !F.chase && ch && near(g, ch.pos, ch.radius || 2) && !(this.chaseHold > 0)) {
@@ -483,6 +486,18 @@ export class Chapter1 {
         }
       });
     } else if (it.id === 'exit_door') {
+      if (!this.flags.blackout) {
+        // the door's magnetic lock holds while the power is on (it lets go
+        // in the blackout, the way fire-door maglocks fail open)
+        if (!(this.rattleT > 0)) {
+          g.audio.play('door_locked_rattle', { gain: 0.9 });
+          this.rattleT = 1.3;
+          it.prompt = 'locked';
+          this.flags.doorTried = true;
+        }
+        return;
+      }
+      it.prompt = 'open';
       this.exit();
     }
   }
