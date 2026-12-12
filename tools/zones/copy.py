@@ -304,7 +304,7 @@ def store_copy(z, feats):
     # the TV on its cart, turned to the loose sheet; Marta's radio on a sheeted
     # table beside it (the game draws the TV and the radio)
     feats.append(('tv', dict(pos=list(TV), yaw=face(x0 - TV[0], PANEL_Z[0] + 0.6 - TV[1]))))
-    z.light('tv', (TV[0] - 0.25, 0.95, TV[1]), size=(0.36, 0.28), dir=(-1, 0, 0), circuit='tv', power=3.0)
+    z.light('tv', (TV[0] - 0.25, 0.95, TV[1]), size=(0.36, 0.28), dir=(-1, 0, 0), circuit='tv', power=8.0)
     put('sheet_table', RADIO[0] + 0.15, RADIO[1] + 0.1, 0.2, (1.7, 1.0))
     feats.append(('radio', dict(pos=list(RADIO), y=0.78, yaw=face(-1, -0.4), note='marta_last')))
     # the ring of shelving at the back: an island of back-to-back racks with

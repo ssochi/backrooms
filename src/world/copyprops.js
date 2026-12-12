@@ -527,11 +527,14 @@ export function buildCopyProps(P) {
         screenMat.uniforms.uColor.value.setRGB(0.02, 0.02, 0.02);
         screenMat.uniforms.uEmMap.value = P.advert.tex;
         screenMat.uniforms.uHasEmMap.value = 1;
+        // (a canvas: v runs up, the model's v down)
+        screenMat.uniforms.uEmFlipY.value = 1;
         o.material = screenMat;
       }
     });
-    // (the model faces -Y in Blender = +Z here; the feature yaw is the facing)
-    P.add(tv, tf.pos[0], tf.pos[1], 0, tf.yaw + Math.PI);
+    // (the model faces -Y in Blender = +Z here; this zone's feature yaw is the
+    // model's own: its screen faces (sin yaw, cos yaw), towards the loose sheet)
+    P.add(tv, tf.pos[0], tf.pos[1], 0, tf.yaw);
     const L = (lv.layout.lights || []).find((l) => l.kind === 'tv' && l.circuit === 'tv');
     const f = L && lv.lights.fixtures[L.id];
     P.tvCopy = { obj: tv, x: tf.pos[0], z: tf.pos[1], emit, f, on: 1 };
@@ -591,6 +594,8 @@ export function buildCopyProps(P) {
         if (!screen) return;
         screen.material.uniforms.uEmMap.value = tex;
         screen.material.uniforms.uHasEmMap.value = tex ? 1 : 0;
+        // (a render target or a canvas: v runs up, the model's v down)
+        screen.material.uniforms.uEmFlipY.value = 1;
         emit.setRGB(1.4 * k, 1.45 * k, 1.5 * k);
       },
     };
@@ -640,6 +645,8 @@ function copyUpdate(P, dt, t) {
     P.advert.update(dt);
     const k = P.tvCopy.on * (0.85 + P.advert.light * 0.4);
     P.tvCopy.emit.setRGB(1.3 * k, 1.35 * k, 1.45 * k);
+    // its light on the room follows the picture (each card, the roll bar)
+    if (P.tvCopy.f) P.level.lights.setFixture(P.tvCopy.f, P.tvCopy.on * (0.55 + 0.45 * P.advert.light));
   } else if (P.tvCopy) P.tvCopy.emit.setRGB(0, 0, 0);
   if (P.radio) {
     const on = P.radio.on;

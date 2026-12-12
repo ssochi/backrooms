@@ -337,6 +337,7 @@ uniform float uMetal;
 uniform vec3 uEmissive;
 uniform sampler2D uEmMap;
 uniform float uHasEmMap;
+uniform float uEmFlipY;       // 1: a picture made in the browser (a canvas, a render target) on a glTF model's UVs
 uniform float uOpacity;
 uniform float uWallH;
 ${commonPars}
@@ -375,7 +376,8 @@ void main() {
     vec3 H = normalize(L + V);
     lampSpec = lamp * pow(max(dot(N, H), 0.0), shin) * (1.0 - uRough) * 0.5;
   }
-  vec3 em = uEmissive * (uHasEmMap > 0.5 ? texture(uEmMap, vUv).rgb : vec3(1.0));
+  vec2 euv = uEmFlipY > 0.5 ? vec2(vUv.x, 1.0 - vUv.y) : vUv;
+  vec3 em = uEmissive * (uHasEmMap > 0.5 ? texture(uEmMap, euv).rgb : vec3(1.0));
   vec3 col = diffuse * (irr * ao + extraAt(P) + lamp) + E * spec * mix(vec3(1.0), alb, uMetal) + lampSpec + em;
   col = applyFog(col, P, E);
   gl_FragColor = vec4(col, 1.0);

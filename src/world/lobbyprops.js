@@ -334,6 +334,8 @@ export async function buildLobbyProps(P) {
         screenMat.uniforms.uColor.value.setRGB(0.02, 0.02, 0.02);
         screenMat.uniforms.uEmMap.value = screenTex;
         screenMat.uniforms.uHasEmMap.value = 1;
+        // (its pictures are canvases and render targets: v runs up, the model's v down)
+        screenMat.uniforms.uEmFlipY.value = 1;
         o.material = screenMat;
       }
       if (o.isMesh && o.material && /vcr_display/.test(o.material.name || '')) {

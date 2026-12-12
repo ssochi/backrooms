@@ -118,6 +118,7 @@ export class Materials {
         uEmissive: { value: opts.emissive || new THREE.Color(0, 0, 0) },
         uEmMap: { value: em },
         uHasEmMap: { value: em ? 1 : 0 },
+        uEmFlipY: { value: 0 },
         uOpacity: { value: 1 },
       },
     });

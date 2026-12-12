@@ -442,6 +442,7 @@ export async function buildHouseProps(P) {
       m.uniforms.uColor.value.setRGB(0.04, 0.045, 0.05);
       m.uniforms.uEmMap.value = tex;
       m.uniforms.uHasEmMap.value = 1;
+      m.uniforms.uEmFlipY.value = 1;
       screen.material = m;
     }
     const L = (lv.layout.lights || []).find((l) => l.circuit === 'tv_' + tf.id);
