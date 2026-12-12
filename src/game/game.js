@@ -574,6 +574,12 @@ export class Game {
     ft.d += (dens - ft.d) * k;
     sh.uFogColor.value.setRGB(ft.c[0], ft.c[1], ft.c[2]).multiplyScalar(this._fogLit);
     sh.uFogDensity.value = ft.d;
+    // the end of a long hall in a zone that wraps fades into the haze
+    if (this.level.wrap) {
+      if (!this._haze) this._haze = sh.uFogColor.value.clone();
+      this._haze.copy(sh.uFogColor.value);
+      this.cam.clearHaze = this._haze;
+    } else this.cam.clearHaze = null;
   }
 
   /** camcorder autofocus: lens focus (in dioptres) chases the subject with a

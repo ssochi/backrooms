@@ -356,7 +356,8 @@ export async function buildLobbyProps(P) {
   for (const f of lv.features('clock')) {
     const c = P.make('clock', [0.3, 0.3, 0.05, 0x181818]);
     const [nx, nz] = f.normal;
-    P.add(c, f.pos[0], f.pos[1], f.y ?? 2.0, yawOf(nx, nz) + Math.PI);
+    // (the model's back is on its wall and its face toward +z: face the room)
+    P.add(c, f.pos[0], f.pos[1], f.y ?? 2.0, yawOf(nx, nz));
     // 4:47 and 31 s, and it stays there
     const set = (name, frac) => {
       const h = c.getObjectByName(name);
@@ -373,7 +374,8 @@ export async function buildLobbyProps(P) {
   if (ph) {
     const c = P.make('phone', [0.11, 0.22, 0.06, 0xcbbd9c]);
     const [nx, nz] = ph.normal;
-    P.add(c, ph.pos[0], ph.pos[1], ph.y ?? 1.4, yawOf(nx, nz) + Math.PI);
+    // (back on the wall, keypad toward +z: face the room)
+    P.add(c, ph.pos[0], ph.pos[1], ph.y ?? 1.4, yawOf(nx, nz));
     P.phone = { obj: c, x: ph.pos[0], z: ph.pos[1], y: ph.y ?? 1.4 };
   }
 

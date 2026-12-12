@@ -340,6 +340,7 @@ uniform float uHasEmMap;
 uniform float uEmFlipY;       // 1: a picture made in the browser (a canvas, a render target) on a glTF model's UVs
 uniform float uOpacity;
 uniform float uBlend;         // < 1: a see-through material (glass, a bottle), blended
+uniform float uProbeOff;      // > 0: read the light that far out in front of the surface (a facade with a dark room behind it)
 uniform float uWallH;
 ${commonPars}
 varying vec3 vWorld;
@@ -359,8 +360,9 @@ void main() {
   alb *= vColor;
 #endif
   float ao = uHasAO > 0.5 ? texture(uAO, vUv).r : 1.0;
-  vec3 s = texture(uProbe, P.xz / uProbeSize).rgb;
-  vec3 E = decodeLight(s) * fieldAt(P.xz);
+  vec2 PQ = P.xz + N.xz * uProbeOff;
+  vec3 s = texture(uProbe, PQ / uProbeSize).rgb;
+  vec3 E = decodeLight(s) * fieldAt(PQ);
   float h = clamp(P.y / uWallH, 0.0, 1.0);
   // upward-facing surfaces see the fixtures; downward ones see the carpet bounce
   float up = N.y;

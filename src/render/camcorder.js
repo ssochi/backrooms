@@ -545,7 +545,9 @@ export class Camcorder {
   /** render the 3D scene into the HDR target */
   renderScene(scene, camera, overlay = null) {
     this.r.setRenderTarget(this.scene);
-    this.r.setClearColor(0x000000, 1);
+    // (a zone that wraps draws each chunk once, so far enough down a long
+    // hall there is nothing: there the clear is the haze, not a black hole)
+    this.r.setClearColor(this.clearHaze || 0x000000, 1);
     this.r.clear(true, true, false);
     this.r.render(scene, camera);
     // things held in front of the lens (a note) draw over everything

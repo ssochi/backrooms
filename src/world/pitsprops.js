@@ -328,6 +328,10 @@ export function buildPitsProps(P) {
       const open = hd && Math.abs(it.x - hd.pos[0]) < 1.0;
       it.obj.traverse((o) => {
         if (open && o.name === 'front_door') o.rotation.y = -1.35;
+        // light the front by the street in front of it: the probe is a floor
+        // map, and the floor under the porch roof and in the dark hall behind
+        // the middle house's door would darken the whole front above them
+        if (o.isMesh && o.material && o.material.uniforms && o.material.uniforms.uProbeOff) o.material.uniforms.uProbeOff.value = 1.6;
         if (o.isMesh && o.material && /window/.test(o.material.name || '')) {
           const m = mats.dynamic(null, { rough: 0.1 });
           m.uniforms.uColor.value.setRGB(0.02, 0.015, 0.015);

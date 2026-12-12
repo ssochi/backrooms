@@ -862,6 +862,42 @@ def stair_lights(z):
             mount=[xi, yb + 2.45, zc])
 
 
+# half the width of each wall-mounted feature (m), for on_wall
+WALL_HALF = {'clock': 0.2, 'outlet': 0.06, 'phone': 0.08, 'wall_map': 0.85, 'tally': 0.2}
+
+
+def on_wall(z, pos, normal, half, reach=8.0):
+    """pos on a wall face (normal out of the wall). If the wall is not there
+    behind it over its whole width (an opening, a gap), slide along the wall
+    to the nearest spot where it is, with the room free in front. None if
+    there is no such spot within reach."""
+    def solid(x, zz):
+        c = int(math.floor(x / z.px)) % z.nx
+        r = int(math.floor(zz / z.px)) % z.nz
+        return bool(z.move[r, c] & SOLID)
+    nx, nz = normal
+    tx, tz = -nz, nx
+
+    def ok(x, zz):
+        for s in (-half, 0.0, half):
+            if not solid(x + tx * s - nx * 0.07, zz + tz * s - nz * 0.07):
+                return False
+            if solid(x + tx * s + nx * 0.16, zz + tz * s + nz * 0.16):
+                return False
+        return True
+    x, zz = pos
+    if ok(x, zz):
+        return pos
+    d = 0.05
+    while d <= reach:
+        for sgn in (1, -1):
+            cx, cz = x + tx * d * sgn, zz + tz * d * sgn
+            if ok(cx, cz):
+                return [round(cx, 4), round(cz, 4)]
+        d += 0.05
+    return None
+
+
 def cross_pillar(z, cx, cz, a=0.75, h=0.3, mat='wall_y'):
     q = z.vquad
     q(cx + a, cz - h, cx + a, cz + h, 0, CEIL, mat, (1, 0))
@@ -1178,7 +1214,9 @@ def main():
         ('spawn', dict(pos=list(spawn), yaw=-math.pi / 2)),
         ('checkpoint', dict(id='start', pos=list(spawn), yaw=-math.pi / 2)),
         ('tape_square', dict(pos=list(spawn), size=1.2)),
-        ('tally', dict(pos=[36.0 - 0.75, 14.4 - 2.4 + 0.3], normal=[0, 1], y=1.3)),
+        # on the tip of the cruciform pillar ahead of the spawn (39.6, 10.8),
+        # its face toward you as you set off
+        ('tally', dict(pos=[39.6, 10.8 + 1.8], normal=[0, 1], y=1.3)),
     ]
     z.block(spawn[0] - 8, spawn[1] - 8, spawn[0] + 8, spawn[1] + 8, NOSPAWN, sight=False)
     # outlets and vents along walls, office chairs and boxes in rooms
@@ -1215,7 +1253,20 @@ def main():
                 if z.free(x, zz, 0.6):
                     feats.append((kind, dict(pos=[x, zz], yaw=rng.uniform(-3.1, 3.1))))
                     break
+    # wall-mounted things were placed before the openings were widened: slide
+    # each along its own wall to the nearest stretch that is really there
+    kept = []
     for t, kw in feats:
+        if t in WALL_HALF and 'normal' in kw:
+            p = on_wall(z, kw['pos'], kw['normal'], WALL_HALF[t])
+            if p is None:
+                print(f'[lobby] {t} at {kw["pos"]}: no wall near it, left out')
+                continue
+            if p != kw['pos']:
+                print(f'[lobby] {t} moved along its wall {kw["pos"]} -> {p}')
+                kw = dict(kw, pos=p)
+        kept.append((t, kw))
+    for t, kw in kept:
         z.feature(t, **kw)
     districts = []
     for bz in range(4):

@@ -121,6 +121,7 @@ export class Materials {
         uEmFlipY: { value: 0 },
         uOpacity: { value: 1 },
         uBlend: { value: 1 },
+        uProbeOff: { value: opts.probeOff ?? 0 },
       },
     });
     if (map) map.colorSpace = THREE.SRGBColorSpace;
