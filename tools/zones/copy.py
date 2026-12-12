@@ -70,6 +70,7 @@ def surfaces(z):
     z.surface('rug_a', bake=(112, 86, 64), tier='detail', kit='paint')
     z.surface('rug_b', bake=(84, 92, 80), tier='detail', kit='paint')
     z.surface('drywall', bake=(206, 204, 196), tier='detail', kit='plaster')
+    z.surface('hardboard', bake=(104, 80, 56), tier='detail', kit='paint')
     # back of house
     z.surface('vct', bake=(176, 172, 160), tier='floor', kit='vct')
     z.surface('cmu', bake=(196, 194, 184), tier='wall', kit='cmu')
@@ -183,7 +184,9 @@ def sign_room(z, feats):
     (_, _, _, _), (_, _, _, _), (e0, f0, e1, f1) = DUCT
     wall(z, (x0, z0), (x0, z1), 'wall', 'duct', y1=CEIL, openings=[(f0 - z0, f1 - f0, DUCT_H)])   # west, the mouth
     # (east: the store copy's west wall, with the loose sheet)
-    troffer_grid(z, SR, CEIL, lambda cx, cz: 'flicker' if (cx, cz) in ((20.4, 6.0), (27.6, 13.2)) else 'on',
+    # (the two by the loose sheet are dead: the TV's light shows round it)
+    troffer_grid(z, SR, CEIL, lambda cx, cz: 'flicker' if (cx, cz) in ((20.4, 6.0), (27.6, 13.2))
+                 else 'off' if (cx, cz) in ((30.0, 8.4), (30.0, 10.8)) else 'on',
                  'signs', power=44.0)
     # the A-boards: four rows of six, the aisle down the middle from the duct to
     # the loose sheet left clear (but for one, turned the other way)
@@ -249,12 +252,22 @@ def store_copy(z, feats):
     wall(z, (x0, z1), (x1, z1), 'wall', 'cmu', y1=C_CEIL,
          openings=[(CRACK_X[0] - x0, CRACK_X[1] - CRACK_X[0], 2.0), (STAFF_X[0] - x0, STAFF_X[1] - STAFF_X[0], 2.13)])
     z.block(CRACK_X[0] - 0.1, z1 - 0.3, CRACK_X[1] + 0.1, z1 + 0.3, NOENTITY, sight=False)
-    # torn drywall at the crack's edges (paper and gypsum hanging)
-    for (xx, s) in ((CRACK_X[0], -1), (CRACK_X[1], 1)):
-        for k in range(4):
-            yy = 0.3 + k * 0.45 + rng.uniform(-0.1, 0.1)
-            z.box(xx - 0.012 if s < 0 else xx, yy, z1 - T / 2 - 0.02, xx if s < 0 else xx + 0.012, yy + rng.uniform(0.12, 0.3),
-                  z1 - T / 2 - 0.005, 'drywall', faces='nsewt', raster=False, tier='detail')
+    # the crack is not a doorway: the board is broken through between two
+    # studs (its ragged edges, and a hairline running up the wall, are drawn
+    # by the game on both faces); one stud bent into view, the rubble on the
+    # carpet in front of it
+    # a steel stud at the right of the gap, kinked where the board broke
+    sx_ = CRACK_X[1] - 0.03
+    z.box(sx_, 0.0, z1 - 0.045, sx_ + 0.012, 0.95, z1 + 0.045, 'alu', faces='nsewt', raster=False, tier='detail')
+    z.box(sx_ - 0.035, 0.95, z1 - 0.045, sx_ - 0.023, 1.5, z1 + 0.045, 'alu', faces='nsewtb', raster=False, tier='detail')
+    z.box(sx_, 1.5, z1 - 0.045, sx_ + 0.012, 2.0, z1 + 0.045, 'alu', faces='nsewb', raster=False, tier='detail')
+    # rubble: gypsum lumps and paper on the carpet, store side
+    for k in range(11):
+        rx = rng.uniform(CRACK_X[0] - 0.35, CRACK_X[1] + 0.35)
+        rz = z1 - T / 2 - rng.uniform(0.04, 0.5)
+        a_ = rng.uniform(0.03, 0.11)
+        z.box(rx, 0.0, rz, rx + a_, rng.uniform(0.012, 0.045), rz + a_ * rng.uniform(0.5, 1.2), 'drywall',
+              faces='nsewt', raster=False, tier='detail')
     feats.append(('crack', dict(pos=[(CRACK_X[0] + CRACK_X[1]) / 2, z1], x=list(CRACK_X), normal=[0, -1])))
     sx = (STAFF_X[0] + STAFF_X[1]) / 2
     feats.append(('fire_door', dict(id='staff_copy', pos=[sx, z1 - T / 2], y=0.0, normal=[0, -1],
@@ -301,9 +314,21 @@ def store_copy(z, feats):
         for i in range(8):
             xx = 38.4 + 0.6 + i * 1.26
             ring.append((xx, zz, yaw))
-    # (stocked back to back, the island hides you from it, and it from you)
+    # (back to back with hardboard between them and stock on the decks, the
+    # island hides you from it, and it from you)
     for (xx, zz, yaw) in ring:
         put('shelf_rack', xx, zz, yaw, (1.25, 0.5), sight=True)
+    rx0, rx1 = 38.4 + 0.6 - 0.62, 38.4 + 0.6 + 7 * 1.26 + 0.62
+    for zc in (24.9, 29.7):
+        z.box(rx0, 0.0, zc - 0.009, rx1, 1.79, zc + 0.009, 'hardboard', faces='nsewt', raster=False, tier='detail')
+    for (xx, zz, yaw) in ring:
+        for deck in (0.10, 0.66, 1.22):
+            for side in (-0.29, 0.29):
+                if rng.random() < 0.42:
+                    continue
+                dx = side * math.cos(yaw) + rng.uniform(-0.04, 0.04)
+                put('cardboard_box', xx + dx, zz + rng.uniform(-0.03, 0.03), yaw + rng.uniform(-0.12, 0.12), None,
+                    y=deck + 0.012)
     # racks along the back wall, leaving the crack and the staff door clear
     for i in range(16):
         xx = x0 + 1.2 + i * 1.26
@@ -443,9 +468,9 @@ def epilogue(z, feats):
     prop(z, 'floor_lamp', x0 + 0.6, 0.0, z0 + 0.6, 0.0, (0.4, 0.4))
     prop(z, 'sideboard', x1 - 0.3, 0.0, z0 + 3.0, -math.pi / 2, (1.6, 0.5))
     # the screen's own light (the picture is live)
-    z.light('tv', (cx - 0.05, 0.82, z0 + T / 2 + 0.55), size=(0.4, 0.3), dir=(0, 0, 1), circuit='ep_tv', power=3.0)
+    z.light('tv', (cx - 0.05, 0.82, z0 + T / 2 + 0.55), size=(0.4, 0.3), dir=(0, 0, 1), circuit='ep_tv', power=7.0)
     z.light('lamp', (x0 + 0.6, 1.45, z0 + 0.6), state='off', circuit='ep_lamp', power=20.0)
-    feats.append(('epilogue', dict(tv=[cx, z0 + T / 2 + 0.3], cam=[cx + 0.25, 1.15, z0 + 3.1],
+    feats.append(('epilogue', dict(tv=[cx, z0 + T / 2 + 0.3], cam=[cx + 0.3, 1.05, z0 + 2.2],
                                    look=[cx - 0.05, 0.82, z0 + 0.5])))
     z.block(x0, z0, x1, z1, NOENTITY | NOSPAWN, sight=False)
     feats.append(('district', dict(name='epilogue', rect=list(EP))))
@@ -465,7 +490,7 @@ def main():
         z.feature(t, **kw)
     z.export(extra={'fixtureGrid': True, 'stepSurface': 'carpet', 'humScale': 0.5, 'humKinds': ['troffer'],
                     'atmos': {'density': 0.008,
-                              'areas': [{'rect': list(SC), 'tint': [0.30, 0.32, 0.36], 'density': 0.012},
+                              'areas': [{'rect': list(SC), 'tint': [0.15, 0.17, 0.21], 'density': 0.011},
                                         {'rect': list(SR), 'tint': [0.40, 0.40, 0.38], 'density': 0.006},
                                         {'rect': list(EP), 'tint': [0.30, 0.30, 0.32], 'density': 0.004}]}})
     print('[copy] props', len(z.props), 'lights', len(z.lights))

@@ -401,24 +401,28 @@ export class CopyChapter extends Chapter1 {
     const g = this.g, F = this.flags, e = g.entity, p = g.player;
     if (F.crack || (this.seq && this.seq.block) || e.state !== 'hidden') return;
     F.hunted = true;
-    // 11-16 m off, somewhere you cannot see from where you stand (the
-    // shelf ring, where the voice came from, if it can be), and away from
-    // the crack, so that it comes at you from behind the racks and you run
-    // the right way
+    // 10-16 m off where you are not looking (behind you, or round
+    // something), and never nearer the crack than you are: it must not stand
+    // between you and the way out. It walks to where you are; when it sees
+    // you it screams, and you run the right way, away from it.
     const cf = this.crackF, grid = g.level.grid;
-    const ring = this.ringF ? this.ringF.rect : null;
+    const cx = cf ? cf.pos[0] : p.x, cz = cf ? cf.pos[1] : p.z;
+    const pc = Math.hypot(p.x - cx, p.z - cz);
+    const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
     let best = null, bd = -1e9;
-    for (let k = 0; k < 48; k++) {
-      const a = (k / 48) * Math.PI * 2 + (k % 3) * 0.07;
-      const r = 11 + (k % 4) * 1.7;
+    for (let k = 0; k < 60; k++) {
+      const a = (k / 60) * Math.PI * 2 + (k % 3) * 0.05;
+      const r = 10 + (k % 4) * 2;
       const q = grid.nearestFree(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, 0.45, true, 1.5);
       if (!inRect(q[0], q[1], [31.4, 1.4, 56.2, 34.6])) continue;
-      const d = Math.hypot(q[0] - p.x, q[1] - p.z);
+      const dx = q[0] - p.x, dz = q[1] - p.z, d = Math.hypot(dx, dz);
       if (d < 9) continue;
-      const toCrack = cf ? Math.hypot(q[0] - cf.pos[0], q[1] - cf.pos[1]) : 0;
-      const seen = grid.los(p.x, p.z, q[0], q[1]) ? 60 : 0;
-      const inRing = ring && inRect(q[0], q[1], ring) ? 8 : 0;
-      const sc = toCrack * 0.6 - seen + inRing - Math.abs(d - 13) * 0.8;
+      const toCrack = Math.hypot(q[0] - cx, q[1] - cz);
+      const onScreen = (dx * fx + dz * fz) / d > Math.cos(1.05);
+      const los = grid.los(p.x, p.z, q[0], q[1]);
+      let sc = toCrack * 0.5 - Math.abs(d - 13) * 0.6;
+      sc += los ? (onScreen ? -40 : -4) : 6;
+      if (toCrack < pc + 1) sc -= 40;
       if (sc > bd) {
         bd = sc;
         best = q;

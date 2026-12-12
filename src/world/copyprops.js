@@ -200,6 +200,194 @@ function drywallTexture(seed) {
   });
 }
 
+/** the room side of the loose sheet: the same flat white paint as the walls,
+ *  the joint tape torn at the edges, screw pops, a grey hand mark where
+ *  someone pulled at its corner */
+function paintedSheetTexture(seed) {
+  return canvasTex(256, 512, (g, w, h) => {
+    const R = rng(seed);
+    g.fillStyle = 'rgb(222,220,210)';
+    g.fillRect(0, 0, w, h);
+    // roller texture: faint vertical streaks and stipple
+    for (let i = 0; i < 900; i++) {
+      g.fillStyle = `rgba(${R() < 0.5 ? '170,168,158' : '246,244,236'},${0.025 + R() * 0.04})`;
+      g.fillRect(R() * w, R() * h, 1 + R() * 2, 2 + R() * 14);
+    }
+    // the joint tape torn off along the edges: a ragged band of bare paper
+    const torn = (x0, dir) => {
+      g.fillStyle = 'rgba(196,190,174,0.85)';
+      g.beginPath();
+      g.moveTo(x0, 0);
+      for (let y = 0; y <= h; y += 8) g.lineTo(x0 + dir * (4 + R() * 10 + (y % 64 < 8 ? R() * 8 : 0)), y);
+      g.lineTo(x0, h);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = 'rgba(120,114,100,0.5)';
+      g.lineWidth = 1;
+      g.stroke();
+    };
+    torn(0, 1);
+    torn(w, -1);
+    g.fillStyle = 'rgba(196,190,174,0.8)';
+    g.fillRect(0, 0, w, 6 + R() * 4);
+    // screw pops along the studs
+    for (let i = 0; i < 9; i++) {
+      for (const x of [0.1, 0.9]) {
+        g.fillStyle = 'rgba(150,146,136,0.55)';
+        g.beginPath();
+        g.arc(w * x + (R() - 0.5) * 3, (i + 0.5) * (h / 9), 2.6, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    // scuffs low down, a grey hand mark at the top corner
+    for (let i = 0; i < 14; i++) {
+      g.fillStyle = `rgba(90,86,78,${0.05 + R() * 0.08})`;
+      g.fillRect(R() * w, h * (0.86 + R() * 0.12), 6 + R() * 30, 1 + R() * 2);
+    }
+    g.fillStyle = 'rgba(70,66,58,0.16)';
+    for (let i = 0; i < 4; i++) {
+      g.beginPath();
+      g.ellipse(w * (0.12 + i * 0.035), h * (0.07 + i * 0.012), 4, 13, -0.3, 0, Math.PI * 2);
+      g.fill();
+    }
+  });
+}
+
+/** light coming round the sheet: a hot line in the gap at its top and its
+ *  left edge (as seen from the room), less down the right, and the glow it
+ *  throws on the wall next to it. White; the material colour is the light. */
+function panelGlowTexture() {
+  return canvasTex(128, 256, (g, w, h) => {
+    const img = g.createImageData(w, h);
+    // the sheet's outline in this picture (row 0 = the top): the plane is
+    // 0.25 m wider each side than the sheet, 0.22 m taller above it and 0.1 m
+    // below it
+    const sx0 = w * (0.25 / 1.7), sx1 = w * (1 - 0.25 / 1.7);
+    const sy0 = h * (0.22 / 2.72), sy1 = h * (1 - 0.1 / 2.72);
+    const R = rng(77);
+    const rough = new Float32Array(h + w);
+    for (let i = 0; i < rough.length; i++) rough[i] = 0.6 + 0.4 * R();
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        // the swung-out side is the picture's left: light all down it; along
+        // the top and the bottom a wedge of it, thinning towards the hinge
+        const inY = y >= sy0 && y <= sy1;
+        const xf = Math.min(1, Math.max(0, (x - sx0) / (sx1 - sx0)));
+        let L = 0;
+        const dL = Math.hypot(x < sx0 ? sx0 - x : 0, inY ? 0 : Math.min(Math.abs(y - sy0), Math.abs(y - sy1)));
+        if (x <= sx0 + 1) L += 1.0 * Math.exp(-dL / 2.6) + 0.34 * Math.exp(-dL / 16);
+        const wedge = Math.pow(1 - xf, 1.4);
+        const dT = Math.abs(y - sy0), dB = Math.abs(y - sy1);
+        if (x >= sx0 - 2 && x <= sx1) {
+          if (y <= sy0 + 1) L += wedge * (0.9 * Math.exp(-dT / 2.0) + 0.25 * Math.exp(-dT / 12));
+          if (y >= sy1 - 1) L += wedge * (0.7 * Math.exp(-dB / 2.0) + 0.2 * Math.exp(-dB / 10));
+        }
+        L *= rough[(y + x) % rough.length] * 0.3 + 0.7;
+        const i = (y * w + x) * 4;
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+        img.data[i + 3] = Math.round(Math.min(1, L) * 255);
+      }
+    }
+    g.putImageData(img, 0, 0);
+  });
+}
+
+/** smooth 1D value noise on [0, 1] with `knots` random knots */
+function noise1(R, knots) {
+  const v = Array.from({ length: knots + 2 }, () => R());
+  return (t) => {
+    const x = Math.max(0, Math.min(0.9999, t)) * knots;
+    const i = Math.floor(x), f = x - i, k = f * f * (3 - 2 * f);
+    return v[i] * (1 - k) + v[i + 1] * k;
+  };
+}
+
+/** the broken edge of a wall at the crack, to lie on the wall face: past
+ *  the edge (into the gap) the board stands out raggedly, past it on the wall
+ *  side the paint has flaked off the core. `side`: a strip down one side,
+ *  the gap towards +u (dir 1) or -u (dir -1); `top`: across the top, the gap
+ *  below. Colours: the face (paint or block) and the broken core. */
+function crackEdgeTexture(seed, kind, dir, face, core) {
+  const side = kind === 'side';
+  const W = side ? 72 : 192, H = side ? 640 : 96;
+  return canvasTex(W, H, (g) => {
+    const R = rng(seed);
+    const big = noise1(R, side ? 9 : 6), mid = noise1(R, side ? 40 : 22), fine = noise1(R, side ? 160 : 90);
+    const img = g.createImageData(W, H);
+    const mpx = side ? 0.24 / W : 0.64 / W;          // metres per pixel across the strip
+    const L = side ? H : W;                           // pixels along the edge
+    for (let a = 0; a < L; a++) {
+      const t = a / L;
+      // how far the board stands into the gap here (m)
+      let d;
+      if (side) {
+        // (rows above the opening's top, y > 2.0 m: no edge)
+        d = 0.014 + 0.05 * big(t) + 0.025 * mid(t) + 0.012 * fine(t) + (R() < 0.03 ? R() * 0.03 : 0);
+      } else {
+        const c = Math.abs(t - 0.5) * 2;
+        d = 0.03 + 0.17 * Math.pow(c, 1.6) + 0.05 * big(t) + 0.025 * mid(t) + 0.01 * fine(t);
+      }
+      const flake = 0.01 + 0.035 * mid(1 - t) + 0.02 * fine(1 - t);
+      for (let b = 0; b < (side ? W : H); b++) {
+        // distance from the edge into the gap (m): side strips run across u,
+        // the top strip down v (the edge 0.06 m below the top of the picture)
+        let e;
+        if (side) {
+          const edgeU = dir > 0 ? 0.08 : 0.24 - 0.08;
+          e = (b * mpx - edgeU) * dir;
+        } else e = (b - 18) * (0.32 / H);
+        const i = (side ? a * W + b : b * W + a) * 4;
+        let A = 0, col = face;
+        if (side && a < H * (0.1 / 2.1)) {
+          A = 0;
+        } else if (e >= 0 && e <= d) {
+          // the board standing into the gap; a dark rim where it broke
+          A = 1;
+          const rim = d - e < 0.006 ? 0.55 : d - e < 0.014 ? 0.8 : 1;
+          col = [face[0] * rim, face[1] * rim, face[2] * rim];
+          if (fine((a * 0.37 + b * 0.11) % 1) > 0.8 && d - e < 0.02) col = core;
+        } else if (e < 0 && -e < flake) {
+          // paint flaked off the core along the wall side of the edge
+          const n = fine((a * 0.13 + b * 0.29) % 1);
+          A = -e < flake * 0.6 || n > 0.55 ? 0.95 : 0;
+          col = core;
+        }
+        img.data[i] = col[0];
+        img.data[i + 1] = col[1];
+        img.data[i + 2] = col[2];
+        img.data[i + 3] = Math.round(A * 255);
+      }
+    }
+    g.putImageData(img, 0, 0);
+  });
+}
+
+/** a hairline crack running up the wall from the top of the gap */
+function hairlineTexture(seed) {
+  return canvasTex(32, 320, (g, w, h) => {
+    const R = rng(seed);
+    g.strokeStyle = 'rgba(70,66,58,0.85)';
+    g.lineCap = 'round';
+    let x = w / 2, y = h;
+    g.beginPath();
+    g.moveTo(x, y);
+    while (y > 0) {
+      y -= 6 + R() * 14;
+      x = Math.max(3, Math.min(w - 3, x + (R() - 0.5) * 7));
+      g.lineWidth = 0.8 + (y / h) * 1.6;
+      g.lineTo(x, y);
+    }
+    g.stroke();
+    // a short branch
+    g.lineWidth = 0.8;
+    g.beginPath();
+    g.moveTo(w / 2, h * 0.7);
+    g.lineTo(w / 2 + 9, h * 0.62);
+    g.lineTo(w / 2 + 12, h * 0.55);
+    g.stroke();
+  });
+}
+
 /** the zone's props: called from Props.build() */
 export function buildCopyProps(P) {
   const lv = P.level, mats = P.mats;
@@ -248,42 +436,82 @@ export function buildCopyProps(P) {
   }
 
   // --- the loose sheet in the wall, the TV's light at its edges ---------------------
+  // A sheet of the room's own painted drywall, its joint tape torn, the top
+  // pulled a few centimetres out of the wall: blue light flickers round its
+  // top and its left edge. Pushed, it falls away flat into the dark.
   const pf = lv.feature('panel');
   if (pf) {
-    const w = pf.z[1] - pf.z[0];
-    const m = mats.dynamic(null, { rough: 0.9 });
-    m.uniforms.uMap.value = drywallTexture(41);
-    m.uniforms.uHasMap.value = 1;
-    m.uniforms.uColor.value.setRGB(1, 1, 1);
-    const sheet = new THREE.Mesh(new THREE.BoxGeometry(w - 0.02, pf.h - 0.01, 0.0125), m);
-    // hinge it at its bottom edge on the far side, so it can fall away
-    sheet.position.set(0, (pf.h - 0.01) / 2, 0.006);
-    const pivot = new THREE.Group();
+    const w = pf.z[1] - pf.z[0], h = pf.h;
+    const front = mats.dynamic(null, { rough: 0.9 });
+    front.uniforms.uMap.value = paintedSheetTexture(43);
+    front.uniforms.uHasMap.value = 1;
+    front.uniforms.uColor.value.setRGB(1.38, 1.37, 1.33);
+    const back = mats.dynamic(null, { rough: 0.95 });
+    back.uniforms.uMap.value = drywallTexture(41);
+    back.uniforms.uHasMap.value = 1;
+    back.uniforms.uColor.value.setRGB(1, 1, 1);
+    const edge = mats.dynamic(null, { rough: 0.95 });
+    edge.uniforms.uColor.value.setRGB(0.62, 0.6, 0.55);
+    // BoxGeometry faces: +x, -x, +y, -y, +z (the store side), -z (the room's)
+    const sheet = new THREE.Mesh(new THREE.BoxGeometry(w - 0.03, h - 0.02, 0.0125), [edge, edge, edge, edge, back, front]);
+    // it has come away from the wall along one side (about 12 cm, swung on
+    // the other side's screws); pushed, it swings back and falls away from
+    // you, about its bottom edge
+    sheet.position.set(w / 2 - 0.015, (h - 0.02) / 2, 0.006);
+    const pivot = new THREE.Group();    // the bottom edge: the fall
     pivot.add(sheet);
-    // a corner pulled out towards you
-    sheet.rotation.set(0.0, 0.0, 0.0);
+    pivot.position.set(-w / 2 + 0.015, 0, 0);
+    const swing = new THREE.Group();    // the screwed side: the swing
+    swing.add(pivot);
+    const open = 0.1;
+    swing.rotation.y = open;
+    const lean = -0.008;
+    pivot.rotation.x = lean;
     const g = new THREE.Group();
-    g.add(pivot);
-    // light strips at the edges (on the sign room side)
+    g.add(swing);
+    // light through the gaps: a hot line in the gap and its glow on the wall
+    // round it, both from the advert's own flicker
     const emit = new THREE.Color(0, 0, 0);
-    const cm = mats.dynamic(null, { emissive: emit });
-    cm.uniforms.uColor.value.setRGB(0, 0, 0);
-    const strips = new THREE.Group();
-    const mk = (sw, sh, x, y) => {
-      const s = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), cm);
-      s.position.set(x, y, -0.02);
-      s.rotation.y = Math.PI;
-      strips.add(s);
-    };
-    mk(0.012, pf.h - 0.1, -w / 2 + 0.006, pf.h / 2);
-    mk(0.012, pf.h * 0.6, w / 2 - 0.006, pf.h * 0.35);
-    mk(w * 0.7, 0.01, 0.0, pf.h - 0.006);
-    g.add(strips);
+    const glowMat = new THREE.MeshBasicMaterial({
+      map: panelGlowTexture(), color: emit, transparent: true, depthWrite: false,
+      blending: THREE.AdditiveBlending, toneMapped: false,
+    });
+    const gw = w + 0.5, gh = h + 0.32;
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(gw, gh), glowMat);
+    // (the plane faces the sign room: the group's -z)
+    glow.rotation.y = Math.PI;
+    glow.position.set(0, h / 2 + 0.06, -0.03);
+    glow.renderOrder = 3;
+    g.add(glow);
     // the group's +z points into the store copy (away from you)
     const [nx, nz] = pf.normal;
     P.add(g, pf.x + nx * 0.07, pf.pos[1], 0, faceYaw(-nx, -nz));
-    P.panel = { g, pivot, sheet, f: pf, emit, strips, t: -1 };
+    P.panel = { g, pivot, swing, open, sheet, f: pf, emit, glow, lean, t: -1 };
     P.interactables.push({ id: 'panel', panel: true, x: pf.x + nx * 0.35, z: pf.pos[1], y: 1.2, r: 1.5, prompt: 'push' });
+  }
+
+  // --- the crack: ragged board edges on both faces, a hairline up the wall ----------
+  const kf = lv.feature('crack');
+  if (kf) {
+    const [cx0, cx1] = kf.x, wz = kf.pos[1], T2 = 0.075;
+    const PAINT = [216, 214, 204], GYPS = [176, 172, 160], BLOCK = [168, 166, 158], BCORE = [118, 116, 108];
+    const strip = (tex, w, h, x, y, z, faceN, normal) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mats.decal(tex, null, { normal, gloss: 0 }));
+      m.material.uniforms.uDecalN.value.set(...normal);
+      P.add(m, x, z, y, faceN);
+      return m;
+    };
+    // store side (faces -z: picture +u runs to world -x)
+    const zs = wz - T2 - 0.004;
+    strip(crackEdgeTexture(501, 'side', 1, PAINT, GYPS), 0.24, 2.1, cx1 - 0.04, 1.05, zs, Math.PI, [0, 0, -1]);
+    strip(crackEdgeTexture(502, 'side', -1, PAINT, GYPS), 0.24, 2.1, cx0 + 0.04, 1.05, zs, Math.PI, [0, 0, -1]);
+    strip(crackEdgeTexture(503, 'top', 1, PAINT, GYPS), 0.64, 0.32, (cx0 + cx1) / 2, 1.9, zs, Math.PI, [0, 0, -1]);
+    strip(hairlineTexture(504), 0.1, 1.0, (cx0 + cx1) / 2 + 0.03, 2.5, zs - 0.001, Math.PI, [0, 0, -1]);
+    // corridor side (faces +z: +u runs to world +x)
+    const zc = wz + T2 + 0.004;
+    strip(crackEdgeTexture(505, 'side', 1, BLOCK, BCORE), 0.24, 2.1, cx0 + 0.04, 1.05, zc, 0, [0, 0, 1]);
+    strip(crackEdgeTexture(506, 'side', -1, BLOCK, BCORE), 0.24, 2.1, cx1 - 0.04, 1.05, zc, 0, [0, 0, 1]);
+    strip(crackEdgeTexture(507, 'top', 1, BLOCK, BCORE), 0.64, 0.32, (cx0 + cx1) / 2, 1.9, zc, 0, [0, 0, 1]);
   }
 
   // --- the TV on its cart: the store's advert ---------------------------------------
@@ -392,13 +620,21 @@ function copyUpdate(P, dt, t) {
       // pushed: the sheet falls away into the dark, flat on its face
       pn.t += dt;
       const k = Math.min(1, pn.t / 0.9);
-      pn.pivot.rotation.x = (k * k) * (Math.PI / 2 - 0.02);
+      // back flat into the wall first, then over
+      pn.swing.rotation.y = pn.open * Math.max(0, 1 - pn.t / 0.22);
+      const kf = Math.max(0, (pn.t - 0.12) / 0.85);
+      const k2 = Math.min(1, kf);
+      pn.pivot.rotation.x = pn.lean + (k2 * k2) * (Math.PI / 2 - 0.02 - pn.lean);
     }
     // the TV's light at its edges while it stands
     const tv = P.tvCopy;
     const b = tv && tv.on > 0 && P.advert ? P.advert.light * (0.7 + 0.3 * Math.sin(t * 13.0) * Math.sin(t * 3.1)) : 0;
     const s = pn.t < 0 ? 1 : Math.max(0, 1 - pn.t * 3);
-    pn.emit.setRGB(0.55 * b * s, 0.65 * b * s, 1.0 * b * s);
+    const k = 2.4 * b * s;
+    pn.emit.setRGB(0.5 * k, 0.62 * k, 1.0 * k);
+    // (a material copies its colour when made: set it on the material)
+    pn.glow.material.color.copy(pn.emit);
+    pn.glow.visible = s > 0.01;
   }
   if (P.advert && P.tvCopy && P.tvCopy.on > 0) {
     P.advert.update(dt);

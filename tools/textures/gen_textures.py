@@ -507,56 +507,80 @@ def tex_wall_stretch():
 
 
 def tex_duct():
-    """the inside of a galvanised rectangular duct (A5): spangled zinc in
-    big crystals, a transverse seam with a flange every 1.2 m (one per
-    repeat), lengthwise lock-seam lines, dust lying in the bottom, a few
-    rust tears from the seam (kit tile 1.2 m; u along the duct)"""
+    """the inside of a galvanised rectangular duct (A5): light zinc with a
+    fine spangle (crystals about 1.5 cm, each with its own sheen), the
+    mill's rolling streaks along the sheet, a transverse joint every 1.2 m
+    (one per repeat: a dark gap, a raised flange with sealant either side,
+    bolts), lengthwise lock-seam lines, dust in the low band and a few rust
+    tears from the joint (kit tile 1.2 m; u along the duct)"""
     px = N / 1.2
     yy, xx = np.mgrid[0:N, 0:N].astype(np.float64)
-    # spangle: patches of slightly different grey (crystals 2-6 cm), each
-    # with its own faint sheen direction
     r = np.random.default_rng(601)
-    n = 260
-    cx, cy = r.uniform(0, N, n), r.uniform(0, N, n)
-    tone = r.normal(0, 1, n)
+    # spangle: a jittered-grid Voronoi, 9 neighbour cells per pixel
+    cell = 0.015 * px
+    G = int(round(N / cell))
+    cell = N / G
+    jx, jy = r.uniform(0.1, 0.9, (G, G)), r.uniform(0.1, 0.9, (G, G))
+    tone = r.normal(0, 1, (G, G))
+    ang = r.uniform(0, 2 * np.pi, (G, G))
+    gi, gj = (xx // cell).astype(int), (yy // cell).astype(int)
     best = np.full((N, N), 1e9)
-    lab = np.zeros((N, N), int)
-    for k in range(n):
-        for ox in (-N, 0, N):
-            for oy in (-N, 0, N):
-                d = (xx - cx[k] - ox) ** 2 + (yy - cy[k] - oy) ** 2
-                m = d < best
-                best[m] = d[m]
-                lab[m] = k
-    spang = tone[lab]
-    grain = fbm([1.0, 2.5], [0.6, 0.4], 602)
-    img = colour((150, 154, 154)) * (1 + 0.05 * spang[..., None] + 0.02 * grain[..., None])
-    # the transverse seam + flange at u = 0 (a dark line with a raised lip)
+    lab_i, lab_j = np.zeros((N, N), int), np.zeros((N, N), int)
+    for di in (-1, 0, 1):
+        for dj in (-1, 0, 1):
+            ci, cj = (gi + di) % G, (gj + dj) % G
+            sx_ = (gi + di + jx[cj, ci]) * cell
+            sy_ = (gj + dj + jy[cj, ci]) * cell
+            d = (xx - sx_) ** 2 + (yy - sy_) ** 2
+            m = d < best
+            best[m] = d[m]
+            lab_i[m], lab_j[m] = ci[m], cj[m]
+    cx_ = (lab_i + jx[lab_j, lab_i]) * cell
+    cy_ = (lab_j + jy[lab_j, lab_i]) * cell
+    a_ = ang[lab_j, lab_i]
+    sheen = ((xx - cx_) * np.cos(a_) + (yy - cy_) * np.sin(a_)) / cell
+    sheen = np.clip(sheen, -1, 1)
+    spang = 0.6 * tone[lab_j, lab_i] + 0.4 * sheen
+    streak = pnoise(6, 602, aniso=(14.0, 1.0))
+    mott = fbm([40, 120], [0.6, 0.4], 604)
+    base = colour((164, 168, 168))
+    img = base * (1 + 0.028 * spang[..., None] + 0.035 * streak[..., None] + 0.03 * mott[..., None])
+    # the transverse joint at u = 0
     sx = np.minimum(xx, N - xx)
-    seam = np.exp(-((sx - 0.004 * px) / (0.0025 * px)) ** 2)
-    lip = np.exp(-((sx - 0.012 * px) / (0.006 * px)) ** 2)
-    img = img * (1 - 0.45 * seam[..., None]) + colour((175, 178, 176)) * 0.12 * lip[..., None]
+    gap = np.exp(-((sx - 0.002 * px) / (0.0022 * px)) ** 2)
+    flange = np.exp(-((sx - 0.011 * px) / (0.006 * px)) ** 4)
+    sealant = np.exp(-((sx - 0.024 * px) / (0.007 * px)) ** 2)
+    img = img * (1 - 0.55 * gap[..., None])
+    img = img * (1 - 0.08 * flange[..., None]) + colour((190, 192, 190)) * 0.1 * flange[..., None]
+    img = img * (1 - 0.22 * sealant[..., None]) + colour((120, 116, 104)) * 0.12 * sealant[..., None]
+    # bolts through the flange, 4 per repeat across
+    bolt = np.zeros((N, N))
+    for v in (0.12, 0.37, 0.62, 0.87):
+        d = np.hypot(sx - 0.011 * px, np.abs(((yy / N - v + 0.5) % 1.0) - 0.5) * N)
+        bolt = np.maximum(bolt, np.clip(1 - d / (0.0045 * px), 0, 1))
+    img = img * (1 - 0.35 * bolt[..., None]) + colour((96, 96, 92)) * 0.3 * bolt[..., None]
     # lengthwise lock seams at v = 0.3 and 0.9 of the repeat
+    ls_all = np.zeros((N, N))
     for v in (0.3, 0.9):
         d = np.abs(((yy / N - v + 0.5) % 1.0) - 0.5) * N
-        ls = np.exp(-(d / (0.002 * px)) ** 2)
-        img = img * (1 - 0.3 * ls[..., None])
-    # dust and grime, heavier towards v = 0.5 (the bottom of the duct on the
-    # floor quad; on walls and ceiling it reads as general grime)
-    dust = np.clip(fbm([20, 70, 200], [0.3, 0.4, 0.3], 603) * 0.6 + 0.35, 0, 1)
-    img = img * (1 - 0.28 * dust[..., None]) + colour((120, 110, 92)) * 0.18 * dust[..., None]
-    # rust tears running from the seam
+        ls = np.exp(-(d / (0.0022 * px)) ** 2)
+        ls_all += ls
+        img = img * (1 - 0.32 * ls[..., None])
+    # dust and grime
+    dust = np.clip(fbm([20, 70, 200], [0.3, 0.4, 0.3], 603) * 0.6 + 0.3, 0, 1)
+    img = img * (1 - 0.22 * dust[..., None]) + colour((118, 108, 90)) * 0.14 * dust[..., None]
+    # rust tears running from the joint
     rust = np.zeros((N, N))
     for k in range(5):
         y0 = r.uniform(0, N)
         w = r.uniform(0.004, 0.01) * px
         L = r.uniform(0.05, 0.18) * px
         dy = np.abs(((yy - y0 + N / 2) % N) - N / 2)
-        rust += np.exp(-(dy / w) ** 2) * np.clip(1 - (sx - 0.01 * px) / L, 0, 1) * (sx > 0.006 * px)
+        rust += np.exp(-(dy / w) ** 2) * np.clip(1 - (sx - 0.02 * px) / L, 0, 1) * (sx > 0.016 * px)
     rust = np.clip(rust, 0, 1)
     img = img * (1 - 0.5 * rust[..., None]) + colour((120, 62, 30)) * 0.5 * rust[..., None]
     save('duct_albedo', srgb(img))
-    h = -seam * 1.2 + lip * 0.6 + 0.05 * spang + 0.1 * grain
+    h = -gap * 1.4 + flange * 0.9 + bolt * 0.6 - ls_all * 0.5 + 0.03 * spang + 0.04 * streak
     save('duct_normal', normal_from_height(h, 2.0))
 
 
