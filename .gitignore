@@ -5,3 +5,5 @@ tools/level/out/
 *.blend1
 __pycache__/
 .DS_Store
+# zone bake intermediates: regenerate with tools/blender/build_zone.py
+tools/zones/out/

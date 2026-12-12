@@ -4,7 +4,8 @@ import { Input } from '../core/input.js';
 import { Assets } from '../core/assets.js';
 import { Renderer } from '../render/renderer.js';
 import { Materials } from '../render/materials.js';
-import { Level } from '../world/level.js';
+import { Zone } from '../world/zone.js';
+import { Sandbox } from './sandbox.js';
 import { Props } from '../world/props.js';
 import { Player, CameraRig } from '../player/player.js';
 import { TallOne } from '../ai/tallone.js';
@@ -104,38 +105,36 @@ export class Game {
     a.onProgress = (d, t) => this.ui.boot(t ? d / t : 0);
     const tex = (p, o) => a.texture(p, o);
     const T = this.mats.surfaceTex;
-    const aniso = Math.min(8, this.renderer.gl.capabilities.getMaxAnisotropy());
-    const texJobs = Promise.all([
-      tex('textures/l0_carpet_albedo.jpg', { srgb: true, repeat: true, aniso }).then((t) => (T.floor.albedo = t)),
-      tex('textures/l0_carpet_normal.jpg', { repeat: true, aniso }).then((t) => (T.floor.normal = t)),
-      tex('textures/l0_wall_albedo.jpg', { srgb: true, repeat: true, aniso }).then((t) => (T.wall.albedo = t)),
-      tex('textures/l0_wall_normal.jpg', { repeat: true, aniso }).then((t) => (T.wall.normal = t)),
-      tex('textures/l0_ceiling_albedo.jpg', { srgb: true, repeat: true, aniso }).then((t) => (T.ceiling.albedo = t)),
-      tex('textures/grime.jpg', { repeat: true }).then((t) => (T.grime = t)),
-    ]);
+    this.mats.aniso = Math.min(8, this.renderer.gl.capabilities.getMaxAnisotropy());
+    const texJobs = Promise.all([tex('textures/grime.jpg', { repeat: true }).then((t) => (T.grime = t))]);
     const manifestJob = this.audio.loadManifest(a);
     await texJobs;
-    this.level = new Level('level0');
+    // the zone to play: v1's Level 0 by default, any zone with ?zone=<id>
+    const zoneId = new URLSearchParams(location.search).get('zone') || 'l0_v1';
+    this.story = zoneId === 'l0_v1';
+    this.level = new Zone(zoneId);
     await this.level.load(a, this.mats);
     this.scene.add(this.level.root);
-    this.props = new Props(this.level, this.mats, a);
-    await this.props.load();
-    this.props.build();
-    await this.props.writeNotes(this.ui.lang, STRINGS);
+    if (this.story) {
+      this.props = new Props(this.level, this.mats, a);
+      await this.props.load();
+      this.props.build();
+      await this.props.writeNotes(this.ui.lang, STRINGS);
+    } else this.props = Props.empty();
     this.scene.add(this.props.root);
     this.entity = new TallOne(this.level, this.mats, a, this.audio);
     await this.entity.load();
     this.scene.add(this.entity.root);
     this.player = new Player(this.level);
-    this.chapter = new Chapter1(this);
+    this.chapter = this.story ? new Chapter1(this) : new Sandbox(this);
     this.entity.onCapture = () => this.chapter.capture();
     await manifestJob;
     this.ui.setAudioManifest(this.audio.manifest);
     this.soundscape = new Soundscape(this.audio, this.level);
     this.audio.level = this.level;
     // warm up shaders
-    const sp = this.level.feature('spawn');
-    this.player.spawn(sp.pos[0], sp.pos[1], sp.yaw + Math.PI);
+    const sp = this.level.feature('spawn') || { pos: [this.level.W / 2, this.level.D / 2], yaw: 0 };
+    this.player.spawn(sp.pos[0], sp.pos[sp.pos.length - 1], sp.yaw + (this.story ? Math.PI : 0));
     this.rig.update(0.016, this.player);
     this._updateWorld(0.016);
     this.renderer.gl.compile(this.scene, this.camera);
@@ -286,7 +285,7 @@ export class Game {
     this.input.discardLook();
     if (!this.input.locked) this.input.requestLock();
     this.cam.resetExposure = true;
-    this.chapter = new Chapter1(this);
+    this.chapter = this.story ? new Chapter1(this) : new Sandbox(this);
     this.entity.onCapture = () => this.chapter.capture();
     this.chapter.start();
   }
@@ -422,7 +421,7 @@ export class Game {
     if (this.entity) this.entity.despawn();
     const sp = this.level && this.level.feature('spawn');
     if (sp) {
-      this.player.spawn(sp.pos[0], sp.pos[1], sp.yaw + Math.PI);
+      this.player.spawn(sp.pos[0], sp.pos[sp.pos.length - 1], sp.yaw + (this.story ? Math.PI : 0));
       this.player.crouching = false;
       this.player.crouch = 0;
       this.rig.snap(this.player);

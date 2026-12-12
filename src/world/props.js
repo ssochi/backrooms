@@ -116,6 +116,14 @@ export class Props {
     this.notes = {}; // id -> NoteSheet
   }
 
+  /** no props (zones without a story yet) */
+  static empty() {
+    const p = new Props({ wrap: false, size: Infinity, grid: null }, null, null);
+    p.writeNotes = async () => {};
+    p.pick = () => null;
+    return p;
+  }
+
   async load() {
     const entries = Object.entries(PROP_FILES);
     const [res, detail] = await Promise.all([

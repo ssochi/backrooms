@@ -1,17 +1,24 @@
 // Runtime light states on top of the baked lightmaps.
 //
-// Every ceiling fixture has a baked state (on / flicker => contributed to the
-// bake; off / missing => did not) and a live intensity s(t). The field texture
-// stores a multiplier M per 0.6 m texel; multiplying the baked light by M
-// dims exactly the areas whose fixtures went dark:
+// Every fixture has a baked state (on / flicker => in the bake; off / broken /
+// missing => not) and a live intensity s(t). The field texture stores a
+// multiplier M per 0.6 m texel; multiplying the baked light by M dims exactly
+// the places whose fixtures went dark:
 //   M = (sum_direct w*s + REG_W * Mreg) / (sum_direct w + REG_W)
 // The direct sum runs over fixtures within RADIUS that the texel can see
-// (soft: three points across the panel, so shadow edges get a penumbra
-// instead of a hard cut). Mreg is the state of the neighbourhood (every baked
-// fixture within REG_R, no visibility test) and carries the light that
-// reaches a texel only by bouncing: without it, corners that see no fixture
-// would keep their baked light through a blackout.
-// A second small texture (one texel per 2.4 m cell) drives the emissive lens.
+// (soft: three rays across the fixture, so shadow edges get a penumbra),
+// weighted by power. Mreg is the state of the neighbourhood (every baked
+// fixture within REG_R, no visibility) and carries the light that reaches a
+// texel only by bouncing.
+//
+// The field texture also stores, per texel, whether it connects to its +x and
+// +z neighbours (no wall between their points): the shaders blend only the
+// texels reachable from the shaded point, so light state never bleeds under a
+// wall into the next room (see fieldAt in shaders.js).
+//
+// Lobby zones (fixtures on the 2.4 m ceiling grid) also get a per-cell
+// fixture texture for the procedural troffer lenses; other zones draw their
+// fixtures as models that read a per-fixture state texture.
 import * as THREE from 'three';
 import { mod, rng, clamp } from '../core/util.js';
 
@@ -21,37 +28,39 @@ const SIGMA = 2.3;
 const REG_R = 9.6;
 const REG_SIGMA = 4.0;
 const REG_W = 0.06;
-
-// line of sight on the collision raster, stepping < 1 px along the major
-// axis (walls are 2 px thick, so no step can jump one)
-function losRaster(sol, n, ax, az, bx, bz) {
-  const dx = bx - ax, dz = bz - az;
-  const steps = Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.9);
-  for (let i = 1; i < steps; i++) {
-    const t = i / steps;
-    let cx = Math.floor(ax + dx * t) % n, cz = Math.floor(az + dz * t) % n;
-    if (cx < 0) cx += n;
-    if (cz < 0) cz += n;
-    if (sol[cz * n + cx]) return false;
-  }
-  return true;
-}
+const BUCKET = 2.4;
+const REF_POWER = 55;
 
 export class LightField {
-  constructor(layout, grid) {
-    this.size = layout.size;
-    this.cells = Math.round(layout.size / 2.4);
-    this.res = Math.round(layout.size / FIELD_M);
+  /** zone: {W, D, wrap, kind, lights} ; grid: the zone's Grid */
+  constructor(zone, grid) {
+    this.W = zone.W;
+    this.D = zone.D;
+    this.wrap = zone.wrap;
+    this.size = zone.wrap ? zone.W : Infinity;
     this.grid = grid;
-    const R = rng(layout.seed ^ 0x5bd1e995);
-    this.fixtures = layout.lights.map((L, i) => {
+    this.resX = Math.round(this.W / FIELD_M);
+    this.resZ = Math.round(this.D / FIELD_M);
+    this.res = this.resX; // (square lobby)
+    this.bx = Math.ceil(this.W / BUCKET);
+    this.bz = Math.ceil(this.D / BUCKET);
+    const R = rng((zone.seed || 1) ^ 0x5bd1e995);
+    this.fixtures = zone.lights.map((L, i) => {
       const baked = L.state === 'on' || L.state === 'flicker' ? 1 : 0;
+      const x = L.pos ? L.pos[0] : L.x;
+      const y = L.pos ? L.pos[1] : zone.ceil || 2.75;
+      const z = L.pos ? L.pos[2] : L.z;
       return {
         i,
-        x: L.x,
-        z: L.z,
-        cx: L.cell[0],
-        cy: L.cell[1],
+        id: L.id ?? i,
+        kind: L.kind || 'troffer',
+        circuit: L.circuit || 'main',
+        x,
+        y,
+        z,
+        power: L.power ?? REF_POWER,
+        cx: L.cell ? L.cell[0] : Math.floor(x / 2.4),
+        cy: L.cell ? L.cell[1] : Math.floor(z / 2.4),
         state: L.state,
         baked,
         s: baked, // live intensity
@@ -66,22 +75,38 @@ export class LightField {
         dying: 0,
         delay: 0,
         texels: [],
+        cells: [],
       };
     });
-    this.byCell = new Int32Array(this.cells * this.cells).fill(-1);
-    for (const f of this.fixtures) this.byCell[f.cy * this.cells + f.cx] = f.i;
+    // spatial buckets for neighbour queries
+    this.buckets = Array.from({ length: this.bx * this.bz }, () => []);
+    for (const f of this.fixtures) this.buckets[this._bucket(f.x, f.z)].push(f.i);
+    // lobby lens grid: one fixture per 2.4 m cell
+    this.lensGrid = zone.kind === 'lobby' || zone.fixtureGrid;
+    this.cells = Math.round(this.W / 2.4);
+    this.byCell = new Int32Array(this.cells * Math.round(this.D / 2.4)).fill(-1);
+    if (this.lensGrid) for (const f of this.fixtures) this.byCell[mod(f.cy, this.cells) * this.cells + mod(f.cx, this.cells)] = f.i;
 
-    // field texture
-    const n = this.res;
-    this.fieldData = new Uint8Array(n * n * 4).fill(128);
-    this.fieldTex = new THREE.DataTexture(this.fieldData, n, n, THREE.RGBAFormat, THREE.UnsignedByteType);
-    this.fieldTex.wrapS = this.fieldTex.wrapT = THREE.RepeatWrapping;
-    this.fieldTex.magFilter = this.fieldTex.minFilter = THREE.LinearFilter;
+    // field texture: r = M / 2, g = open to +x, b = open to +z
+    const nx = this.resX, nz = this.resZ;
+    this.fieldData = new Uint8Array(nx * nz * 4).fill(128);
+    this.fieldTex = new THREE.DataTexture(this.fieldData, nx, nz, THREE.RGBAFormat, THREE.UnsignedByteType);
+    this.fieldTex.magFilter = this.fieldTex.minFilter = THREE.NearestFilter;
+    this.fieldTex.wrapS = this.fieldTex.wrapT = this.wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
     this.fieldTex.generateMipmaps = false;
     this.fieldTex.flipY = false;
-    this.fieldTex.needsUpdate = true;
 
-    // fixture texture
+    // per-fixture state (for fixture models): r = s, g = present
+    const nf = Math.max(1, this.fixtures.length);
+    this.stateW = Math.min(nf, 1024);
+    this.stateH = Math.ceil(nf / this.stateW);
+    this.stateData = new Uint8Array(this.stateW * this.stateH * 4);
+    this.stateTex = new THREE.DataTexture(this.stateData, this.stateW, this.stateH, THREE.RGBAFormat, THREE.UnsignedByteType);
+    this.stateTex.magFilter = this.stateTex.minFilter = THREE.NearestFilter;
+    this.stateTex.generateMipmaps = false;
+    this.stateTex.flipY = false;
+
+    // lens texture (lobby): per 2.4 m cell
     const c = this.cells;
     this.fxData = new Uint8Array(c * c * 4);
     this.fxTex = new THREE.DataTexture(this.fxData, c, c, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -90,92 +115,139 @@ export class LightField {
     this.fxTex.generateMipmaps = false;
     this.fxTex.flipY = false;
 
+    const t0 = performance.now();
+    this._buildPoints();
     this._buildKernel();
-    this._buildEdges();
+    this._buildOpen();
+    this.buildMs = performance.now() - t0;
     this.dirtyTexels = new Set();
     this.dirtyCells = new Set();
     this.recomputeAll();
     this.writeFixtures();
-    this.events = []; // {type:'sputter'|'start'|'die', fixture} consumed by audio
+    this.events = []; // {type:'sputter'|'start'|'die', f} consumed by audio
+  }
+
+  // ------------------------------------------------------------------ helpers
+  _bucket(x, z) {
+    let bx = Math.floor(x / BUCKET), bz = Math.floor(z / BUCKET);
+    if (this.wrap) {
+      bx = mod(bx, this.bx);
+      bz = mod(bz, this.bz);
+    } else {
+      bx = clamp(bx, 0, this.bx - 1);
+      bz = clamp(bz, 0, this.bz - 1);
+    }
+    return bz * this.bx + bx;
+  }
+  _d(a, b, S) {
+    let d = b - a;
+    if (this.wrap) d -= Math.round(d / S) * S;
+    return d;
+  }
+  /** call fn(f, dx, dz, d2) for every fixture within r of (x, z) */
+  nearby(x, z, r, fn) {
+    const k = Math.ceil(r / BUCKET);
+    const bx0 = Math.floor(x / BUCKET), bz0 = Math.floor(z / BUCKET);
+    const seen = this.wrap && (2 * k + 1 > this.bx || 2 * k + 1 > this.bz) ? new Set() : null;
+    for (let dz = -k; dz <= k; dz++) {
+      for (let dx = -k; dx <= k; dx++) {
+        let bx = bx0 + dx, bz = bz0 + dz;
+        if (this.wrap) {
+          bx = mod(bx, this.bx);
+          bz = mod(bz, this.bz);
+        } else if (bx < 0 || bz < 0 || bx >= this.bx || bz >= this.bz) continue;
+        const bi = bz * this.bx + bx;
+        if (seen) {
+          if (seen.has(bi)) continue;
+          seen.add(bi);
+        }
+        for (const fi of this.buckets[bi]) {
+          const f = this.fixtures[fi];
+          const ddx = this._d(x, f.x, this.W), ddz = this._d(z, f.z, this.D);
+          const d2 = ddx * ddx + ddz * ddz;
+          if (d2 <= r * r) fn(f, ddx, ddz, d2);
+        }
+      }
+    }
+  }
+
+  /** where each texel is evaluated: its centre, or a free point inside it */
+  _buildPoints() {
+    const nx = this.resX, nz = this.resZ, g = this.grid;
+    this.px = new Float32Array(nx * nz);
+    this.pz = new Float32Array(nx * nz);
+    const offs = [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2], [0.2, 0.2], [-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2]];
+    for (let tz = 0; tz < nz; tz++) {
+      for (let tx = 0; tx < nx; tx++) {
+        const t = tz * nx + tx;
+        const cx = (tx + 0.5) * FIELD_M, cz = (tz + 0.5) * FIELD_M;
+        let x = cx, z = cz;
+        for (const [ox, oz] of offs) {
+          const i = g.cell(cx + ox, cz + oz);
+          if (i >= 0 && !g.blockSight[i]) {
+            x = cx + ox;
+            z = cz + oz;
+            break;
+          }
+        }
+        this.px[t] = x;
+        this.pz[t] = z;
+      }
+    }
   }
 
   _buildKernel() {
-    const n = this.res, S = this.size, g = this.grid;
-    const c = this.cells;
-    const sol = g.solid, gn = g.n, inv = 1 / g.px;
-    const rc = Math.ceil(RADIUS / 2.4) + 1;
-    // direct: CSR lists (fixture, weight) per texel
-    const off = new Uint32Array(n * n + 1);
+    const nx = this.resX, nz = this.resZ, g = this.grid;
+    const off = new Uint32Array(nx * nz + 1);
     const idx = [], wts = [];
     for (const f of this.fixtures) f.texels = [];
-    for (let ty = 0; ty < n; ty++) {
-      for (let tx = 0; tx < n; tx++) {
-        const t = ty * n + tx;
-        off[t] = idx.length;
-        const x = (tx + 0.5) * FIELD_M, z = (ty + 0.5) * FIELD_M;
-        const ccx = Math.floor(x / 2.4), ccy = Math.floor(z / 2.4);
-        for (let dy = -rc; dy <= rc; dy++) {
-          for (let dx = -rc; dx <= rc; dx++) {
-            const fi = this.byCell[mod(ccy + dy, c) * c + mod(ccx + dx, c)];
-            if (fi < 0) continue;
-            const f = this.fixtures[fi];
-            if (!f.baked) continue;
-            let ddx = f.x - x, ddz = f.z - z;
-            ddx -= Math.round(ddx / S) * S;
-            ddz -= Math.round(ddz / S) * S;
-            const d2 = ddx * ddx + ddz * ddz;
-            if (d2 > RADIUS * RADIUS) continue;
-            // soft visibility: panel centre (x2) and two points across it
-            const d = Math.sqrt(d2) || 1;
-            const px = (-ddz / d) * 0.45, pz = (ddx / d) * 0.45;
-            const ax = x * inv, az = z * inv, bx = (x + ddx) * inv, bz = (z + ddz) * inv;
-            let vis = losRaster(sol, gn, ax, az, bx, bz) ? 2 : 0;
-            if (losRaster(sol, gn, ax, az, bx + px * inv, bz + pz * inv)) vis++;
-            if (losRaster(sol, gn, ax, az, bx - px * inv, bz - pz * inv)) vis++;
-            if (!vis) continue;
-            idx.push(fi);
-            wts.push((vis / 4) * Math.exp(-d2 / (2 * SIGMA * SIGMA)));
-            f.texels.push(t);
-          }
-        }
-      }
+    for (let t = 0; t < nx * nz; t++) {
+      off[t] = idx.length;
+      const x = this.px[t], z = this.pz[t];
+      this.nearby(x, z, RADIUS, (f, ddx, ddz, d2) => {
+        if (!f.baked) return;
+        // soft visibility: fixture centre (x2) and two points across it
+        const d = Math.sqrt(d2) || 1;
+        const sx = (-ddz / d) * 0.45, sz = (ddx / d) * 0.45;
+        let vis = g.los(x, z, x + ddx, z + ddz) ? 2 : 0;
+        if (g.los(x, z, x + ddx + sx, z + ddz + sz)) vis++;
+        if (g.los(x, z, x + ddx - sx, z + ddz - sz)) vis++;
+        if (!vis) return;
+        idx.push(f.i);
+        wts.push((vis / 4) * (f.power / REF_POWER) * Math.exp(-d2 / (2 * SIGMA * SIGMA)));
+        f.texels.push(t);
+      });
     }
-    off[n * n] = idx.length;
+    off[nx * nz] = idx.length;
     this.kOff = off;
-    this.kIdx = Uint16Array.from(idx);
+    this.kIdx = Uint32Array.from(idx);
     this.kW = Float32Array.from(wts);
 
-    // regional: every baked fixture within REG_R of a cell centre
-    const rr = Math.ceil(REG_R / 2.4);
-    this.regM = new Float32Array(c * c).fill(1);
-    this.regList = new Array(c * c);
+    // regional: every baked fixture within REG_R of a bucket centre
+    const B = this.bx * this.bz;
+    this.regM = new Float32Array(B).fill(1);
+    this.regList = new Array(B);
     for (const f of this.fixtures) f.cells = [];
-    for (let cy = 0; cy < c; cy++) {
-      for (let cx = 0; cx < c; cx++) {
+    for (let bz = 0; bz < this.bz; bz++) {
+      for (let bx = 0; bx < this.bx; bx++) {
+        const bi = bz * this.bx + bx;
         const list = [];
-        for (let dy = -rr; dy <= rr; dy++) {
-          for (let dx = -rr; dx <= rr; dx++) {
-            const fi = this.byCell[mod(cy + dy, c) * c + mod(cx + dx, c)];
-            if (fi < 0) continue;
-            const f = this.fixtures[fi];
-            if (!f.baked) continue;
-            const d2 = (dx * dx + dy * dy) * 5.76;
-            if (d2 > REG_R * REG_R) continue;
-            list.push(fi, Math.exp(-d2 / (2 * REG_SIGMA * REG_SIGMA)));
-            f.cells.push(cy * c + cx);
-          }
-        }
-        this.regList[cy * c + cx] = list;
+        this.nearby((bx + 0.5) * BUCKET, (bz + 0.5) * BUCKET, REG_R, (f, ddx, ddz, d2) => {
+          if (!f.baked) return;
+          list.push(f.i, (f.power / REF_POWER) * Math.exp(-d2 / (2 * REG_SIGMA * REG_SIGMA)));
+          f.cells.push(bi);
+        });
+        this.regList[bi] = list;
       }
     }
-    // each texel reads the regional state bilinearly from the 4 nearest cells
-    this.tCell = new Int32Array(n * n * 4);
-    this.tCellW = new Float32Array(n * n * 4);
-    this.cellTexels = Array.from({ length: c * c }, () => []);
-    for (let ty = 0; ty < n; ty++) {
-      for (let tx = 0; tx < n; tx++) {
-        const t = ty * n + tx;
-        const u = ((tx + 0.5) * FIELD_M) / 2.4 - 0.5, v = ((ty + 0.5) * FIELD_M) / 2.4 - 0.5;
+    // each texel reads the regional state bilinearly from the 4 nearest buckets
+    this.tCell = new Int32Array(nx * nz * 4);
+    this.tCellW = new Float32Array(nx * nz * 4);
+    this.cellTexels = Array.from({ length: B }, () => []);
+    for (let tz = 0; tz < nz; tz++) {
+      for (let tx = 0; tx < nx; tx++) {
+        const t = tz * nx + tx;
+        const u = ((tx + 0.5) * FIELD_M) / BUCKET - 0.5, v = ((tz + 0.5) * FIELD_M) / BUCKET - 0.5;
         const u0 = Math.floor(u), v0 = Math.floor(v), fu = u - u0, fv = v - v0;
         const cs = [
           [u0, v0, (1 - fu) * (1 - fv)],
@@ -184,14 +256,48 @@ export class LightField {
           [u0 + 1, v0 + 1, fu * fv],
         ];
         for (let k = 0; k < 4; k++) {
-          const ci = mod(cs[k][1], c) * c + mod(cs[k][0], c);
+          let cx = cs[k][0], cz = cs[k][1];
+          if (this.wrap) {
+            cx = mod(cx, this.bx);
+            cz = mod(cz, this.bz);
+          } else {
+            cx = clamp(cx, 0, this.bx - 1);
+            cz = clamp(cz, 0, this.bz - 1);
+          }
+          const ci = cz * this.bx + cx;
           this.tCell[t * 4 + k] = ci;
           this.tCellW[t * 4 + k] = cs[k][2];
           if (cs[k][2] > 0) this.cellTexels[ci].push(t);
         }
       }
     }
-    for (let ci = 0; ci < c * c; ci++) this._cell(ci);
+    for (let ci = 0; ci < B; ci++) this._cell(ci);
+  }
+
+  /** can each texel's point see its +x and +z neighbours' points? */
+  _buildOpen() {
+    const nx = this.resX, nz = this.resZ, g = this.grid, d = this.fieldData;
+    for (let tz = 0; tz < nz; tz++) {
+      for (let tx = 0; tx < nx; tx++) {
+        const t = tz * nx + tx;
+        const x = this.px[t], z = this.pz[t];
+        const open = [0, 0];
+        for (let k = 0; k < 2; k++) {
+          let ux = tx + (k === 0 ? 1 : 0), uz = tz + (k === 1 ? 1 : 0);
+          if (this.wrap) {
+            ux = mod(ux, nx);
+            uz = mod(uz, nz);
+          } else if (ux >= nx || uz >= nz) continue;
+          const u = uz * nx + ux;
+          // the neighbour's point, next to this one (across the wrap seam too)
+          const qx = x + this._d(x, this.px[u], this.W), qz = z + this._d(z, this.pz[u], this.D);
+          open[k] = g.los(x, z, qx, qz) ? 255 : 0;
+        }
+        d[t * 4 + 1] = open[0];
+        d[t * 4 + 2] = open[1];
+        d[t * 4 + 3] = 255;
+      }
+    }
   }
 
   _cell(ci) {
@@ -203,43 +309,6 @@ export class LightField {
       den += w;
     }
     this.regM[ci] = den > 1e-4 ? num / den : 1;
-  }
-
-  /** which edges of each 1.2 m half-cell carry a wall, for the shaders'
-   *  field lookups (see fieldAt): R west, G north, B east, A south */
-  _buildEdges() {
-    const g = this.grid, n = g.n, sol = g.solid;
-    const P = Math.round(1.2 / g.px); // raster px per half-cell (8)
-    const H = Math.round(this.size / 1.2);
-    const d = new Uint8Array(H * H * 4);
-    const at = (r, c) => sol[mod(r, n) * n + mod(c, n)];
-    // the wall band of a grid line is the 2 px pair (line-1, line)
-    const vWall = (c, r0) => {
-      let k = 0;
-      for (let r = r0 + 1; r < r0 + P - 1; r++) if (at(r, c - 1) && at(r, c)) k++;
-      return k * 2 >= P - 2;
-    };
-    const hWall = (r, c0) => {
-      let k = 0;
-      for (let c = c0 + 1; c < c0 + P - 1; c++) if (at(r - 1, c) && at(r, c)) k++;
-      return k * 2 >= P - 2;
-    };
-    for (let hy = 0; hy < H; hy++) {
-      for (let hx = 0; hx < H; hx++) {
-        const o = (hy * H + hx) * 4, x0 = hx * P, y0 = hy * P;
-        d[o] = vWall(x0, y0) ? 255 : 0;
-        d[o + 1] = hWall(y0, x0) ? 255 : 0;
-        d[o + 2] = vWall(x0 + P, y0) ? 255 : 0;
-        d[o + 3] = hWall(y0 + P, x0) ? 255 : 0;
-      }
-    }
-    this.halfCells = H;
-    this.edgeTex = new THREE.DataTexture(d, H, H, THREE.RGBAFormat, THREE.UnsignedByteType);
-    this.edgeTex.magFilter = this.edgeTex.minFilter = THREE.NearestFilter;
-    this.edgeTex.wrapS = this.edgeTex.wrapT = THREE.RepeatWrapping;
-    this.edgeTex.generateMipmaps = false;
-    this.edgeTex.flipY = false;
-    this.edgeTex.needsUpdate = true;
   }
 
   _texel(t) {
@@ -256,9 +325,9 @@ export class LightField {
   }
 
   recomputeAll() {
-    const n = this.res, c = this.cells;
-    for (let ci = 0; ci < c * c; ci++) this._cell(ci);
-    for (let t = 0; t < n * n; t++) this._texel(t);
+    const B = this.bx * this.bz;
+    for (let ci = 0; ci < B; ci++) this._cell(ci);
+    for (let t = 0; t < this.resX * this.resZ; t++) this._texel(t);
     this.fieldTex.needsUpdate = true;
   }
 
@@ -279,34 +348,45 @@ export class LightField {
   }
 
   writeFixtures() {
-    const c = this.cells, d = this.fxData;
+    const c = this.cells, d = this.fxData, sd = this.stateData;
     for (const f of this.fixtures) {
-      const o = (f.cy * c + f.cx) * 4;
-      d[o] = clamp(Math.round(f.s * 255), 0, 255);
-      d[o + 1] = f.present ? 255 : 128;
-      d[o + 2] = Math.round(f.tint * 255);
-      d[o + 3] = 255;
+      const sv = clamp(Math.round(f.s * 255), 0, 255);
+      sd[f.i * 4] = sv;
+      sd[f.i * 4 + 1] = f.present ? 255 : 0;
+      sd[f.i * 4 + 2] = Math.round(f.tint * 255);
+      sd[f.i * 4 + 3] = 255;
+      if (this.lensGrid) {
+        const o = (mod(f.cy, c) * c + mod(f.cx, c)) * 4;
+        d[o] = sv;
+        d[o + 1] = f.present ? 255 : 128;
+        d[o + 2] = Math.round(f.tint * 255);
+        d[o + 3] = 255;
+      }
     }
     this.fxTex.needsUpdate = true;
+    this.stateTex.needsUpdate = true;
   }
 
   /** current multiplier at a map position (CPU side, for audio / AI / fog) */
   sample(x, z) {
-    const n = this.res;
-    const tx = mod(Math.floor(x / FIELD_M), n), ty = mod(Math.floor(z / FIELD_M), n);
-    return this.fieldData[(ty * n + tx) * 4] / 127.5;
+    let tx = Math.floor(x / FIELD_M), tz = Math.floor(z / FIELD_M);
+    if (this.wrap) {
+      tx = mod(tx, this.resX);
+      tz = mod(tz, this.resZ);
+    } else {
+      tx = clamp(tx, 0, this.resX - 1);
+      tz = clamp(tz, 0, this.resZ - 1);
+    }
+    return this.fieldData[(tz * this.resX + tx) * 4] / 127.5;
   }
 
-  /** brightness of baked + live light around a point (0..~1.5), cheap */
+  /** brightness of live fixtures around a point (0..~1.5), cheap */
   litness(x, z) {
-    const c = this.cells;
-    const ccx = Math.floor(x / 2.4), ccy = Math.floor(z / 2.4);
     let sum = 0;
-    for (let dy = -1; dy <= 1; dy++)
-      for (let dx = -1; dx <= 1; dx++) {
-        const fi = this.byCell[mod(ccy + dy, c) * c + mod(ccx + dx, c)];
-        if (fi >= 0) sum += this.fixtures[fi].s * (dx === 0 && dy === 0 ? 1 : 0.35);
-      }
+    this.nearby(x, z, 3.6, (f, dx, dz, d2) => {
+      if (f.power < 5) return;
+      sum += f.s * Math.min(1, f.power / REF_POWER) * (d2 < 1.44 ? 1 : 0.35);
+    });
     return sum;
   }
 
@@ -318,14 +398,11 @@ export class LightField {
   }
 
   /** switch off all fixtures within radius of (x,z), as a wave (speed m/s) */
-  blackout(x, z, radius, speed = 9, keepIds = null) {
-    const S = this.size;
+  blackout(x, z, radius, speed = 9, keepIds = null, circuit = null) {
     const list = [];
     for (const f of this.fixtures) {
-      let dx = f.x - x, dz = f.z - z;
-      dx -= Math.round(dx / S) * S;
-      dz -= Math.round(dz / S) * S;
-      const d = Math.hypot(dx, dz);
+      if (circuit && f.circuit !== circuit) continue;
+      const d = Math.hypot(this._d(x, f.x, this.W), this._d(z, f.z, this.D));
       if (d < radius && f.target > 0 && !(keepIds && keepIds.has(f.i))) {
         this.setFixture(f, 0, d / speed + Math.random() * 0.15, 0.35 + Math.random() * 0.4);
         list.push(f);
@@ -335,48 +412,31 @@ export class LightField {
   }
 
   restore(list, speed = 6, x = 0, z = 0) {
-    const S = this.size;
     for (const f of list) {
-      let dx = f.x - x, dz = f.z - z;
-      dx -= Math.round(dx / S) * S;
-      dz -= Math.round(dz / S) * S;
       f.target = f.baked;
-      f.delay = Math.hypot(dx, dz) / speed + Math.random() * 0.4;
+      f.delay = Math.hypot(this._d(x, f.x, this.W), this._d(z, f.z, this.D)) / speed + Math.random() * 0.4;
       f.dying = -1; // start-up blink
       f.fl = f.state === 'flicker';
     }
   }
 
-  nearestFixture(x, z, onlyOn = true) {
-    const c = this.cells;
-    const ccx = Math.floor(x / 2.4), ccy = Math.floor(z / 2.4);
+  nearestFixture(x, z, onlyOn = true, r = 5) {
     let best = null, bd = 1e9;
-    for (let dy = -2; dy <= 2; dy++)
-      for (let dx = -2; dx <= 2; dx++) {
-        const fi = this.byCell[mod(ccy + dy, c) * c + mod(ccx + dx, c)];
-        if (fi < 0) continue;
-        const f = this.fixtures[fi];
-        if (onlyOn && f.s < 0.5) continue;
-        let ddx = f.x - x, ddz = f.z - z;
-        ddx -= Math.round(ddx / this.size) * this.size;
-        ddz -= Math.round(ddz / this.size) * this.size;
-        const d = ddx * ddx + ddz * ddz;
-        if (d < bd) {
-          bd = d;
-          best = f;
-        }
+    this.nearby(x, z, r, (f, dx, dz, d2) => {
+      if (onlyOn && f.s < 0.5) return;
+      if (d2 < bd) {
+        bd = d2;
+        best = f;
       }
+    });
     return best;
   }
 
   update(dt, px, pz) {
-    const S = this.size;
     let changed = false;
     for (const f of this.fixtures) {
       if (!f.present) continue;
-      let dx = f.x - px, dz = f.z - pz;
-      dx -= Math.round(dx / S) * S;
-      dz -= Math.round(dz / S) * S;
+      const dx = this._d(px, f.x, this.W), dz = this._d(pz, f.z, this.D);
       const near = dx * dx + dz * dz < 45 * 45;
       let s = f.s;
       if (f.delay > 0) {
@@ -442,7 +502,7 @@ export class LightField {
       } else {
         f.flMode = 0;
         f.flT = 1.5 + Math.random() * 7;
-        if (f.flMode === 0 && r < 0.5) this.events.push({ type: 'start', f });
+        if (r < 0.5) this.events.push({ type: 'start', f });
       }
     }
     switch (f.flMode) {
@@ -455,5 +515,11 @@ export class LightField {
       default:
         return Math.random() < 0.3 ? 0.9 : 0.06;
     }
+  }
+
+  dispose() {
+    this.fieldTex.dispose();
+    this.fxTex.dispose();
+    this.stateTex.dispose();
   }
 }

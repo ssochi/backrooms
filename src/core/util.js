@@ -7,9 +7,11 @@ export const smoothstep = (a, b, v) => {
   return t * t * (3 - 2 * t);
 };
 export const damp = (current, target, rate, dt) => lerp(current, target, 1 - Math.exp(-rate * dt));
-export const mod = (a, n) => ((a % n) + n) % n;
-/** shortest signed difference b - a on a torus of size n */
+export const mod = (a, n) => (Number.isFinite(n) ? ((a % n) + n) % n : a);
+/** shortest signed difference b - a on a torus of size n (n = Infinity: a
+ *  zone that does not wrap) */
 export const wrapDelta = (a, b, n) => {
+  if (!Number.isFinite(n)) return b - a;
   let d = (b - a) % n;
   if (d > n / 2) d -= n;
   else if (d < -n / 2) d += n;

@@ -16,6 +16,14 @@ function base64Bytes(s) {
   return u;
 }
 
+/** zlib (deflate) bytes -> bytes, with the browser's DecompressionStream */
+async function inflate(u8) {
+  const stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate'));
+  const buf = await new Response(stream).arrayBuffer();
+  // (copy into a fresh, aligned buffer: Int16Array views need even offsets)
+  return new Uint8Array(buf);
+}
+
 /** glTF JSON + its embedded buffer -> GLB bytes, so the loader fetches nothing */
 function packGLB(json, bin) {
   const js = new TextEncoder().encode(JSON.stringify(json));
@@ -149,6 +157,27 @@ export class Assets {
   /** optional model: resolves null when missing */
   modelOptional(path) {
     return this.model(path).catch(() => null);
+  }
+
+  /** a zone's rasters.json: each raster is deflated, then base64 (no canvas
+   *  readback, so anti-fingerprinting noise cannot touch the bits) */
+  rasters(path) {
+    return this._track(
+      fetch(url(path))
+        .then((r) => {
+          if (!r.ok) throw new Error(`${path}: ${r.status}`);
+          return r.json();
+        })
+        .then(async (j) => {
+          const out = { w: j.w, h: j.h, px: j.px };
+          for (const k of ['move', 'sight', 'height']) {
+            if (!j[k]) continue;
+            const bytes = await inflate(base64Bytes(j[k]));
+            out[k] = k === 'height' ? new Int16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength >> 1) : bytes;
+          }
+          return out;
+        })
+    );
   }
 
   arrayBuffer(path) {

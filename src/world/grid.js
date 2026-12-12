@@ -1,38 +1,72 @@
-// Collision raster (0.15 m pixels, wraps around) + queries: circle collision,
-// line of sight, nearest free point.
+// Rasters of a zone at 0.15 m pixels + queries: circle collision, line of
+// sight, floor height, nearest free point.
+//
+//   move   bit flags (what stops whom): SOLID, NOENTITY (cracks: the player
+//          fits, the tall one does not), WATER, PIT, CROUCH, NOSPAWN
+//   sight  1 where line of sight is blocked (a waist-high wall does not)
+//   height floor height in cm (stairs are ramps; split levels; the pool)
+//
+// The player collides with SOLID | PIT; the tall one with a dilated
+// SOLID | NOENTITY | PIT (it is wider, and cracks are closed to it).
+// Lobby zones wrap around (a torus); others treat outside as solid.
 import { mod } from '../core/util.js';
 
+export const SOLID = 1, NOENTITY = 2, WATER = 4, PIT = 8, CROUCH = 16, NOSPAWN = 32;
+
 export class Grid {
-  constructor(imageData, px, wrap = true) {
-    this.n = imageData.width;
+  /** src: v1 collision ImageData, or zone rasters {w, h, px, move, sight, height} */
+  constructor(src, px, wrap = true) {
+    let nx, nz;
+    if (src.move) {
+      nx = src.w;
+      nz = src.h;
+      px = src.px;
+      this.moveR = src.move;
+      this.sightR = src.sight || null;
+      this.heightR = src.height || null;
+    } else {
+      nx = nz = src.width;
+      const d = src.data;
+      this.moveR = new Uint8Array(nx * nz);
+      for (let i = 0; i < nx * nz; i++) this.moveR[i] = d[i * 4] > 127 ? SOLID : 0;
+      this.sightR = null;
+      this.heightR = null;
+    }
+    this.nx = nx;
+    this.nz = nz;
+    this.n = nx; // (square lobby rasters)
     this.px = px;
-    this.size = this.n * px;
     this.wrap = wrap;
-    const d = imageData.data;
-    const n = this.n;
-    this.solid = new Uint8Array(n * n);
-    for (let i = 0; i < n * n; i++) this.solid[i] = d[i * 4] > 127 ? 1 : 0;
-    // dilated copy (closes 0.45 m wall gaps) used by the large entity
-    this.solidBig = new Uint8Array(n * n);
-    for (let y = 0; y < n; y++) {
-      for (let x = 0; x < n; x++) {
+    this.W = nx * px;
+    this.D = nz * px;
+    this.size = wrap ? this.W : Infinity;
+    const N = nx * nz, mv = this.moveR;
+    this.solid = new Uint8Array(N);
+    for (let i = 0; i < N; i++) this.solid[i] = mv[i] & (SOLID | PIT) ? 1 : 0;
+    this.blockSight = this.sightR ? this.sightR : this.solid;
+    // dilated copy (closes gaps under 0.45 m) used by the large entity
+    this.solidBig = new Uint8Array(N);
+    for (let z = 0; z < nz; z++) {
+      for (let x = 0; x < nx; x++) {
         let s = 0;
-        for (let dy = -1; dy <= 1 && !s; dy++)
-          for (let dx = -1; dx <= 1 && !s; dx++) s = this.solid[mod(y + dy, n) * n + mod(x + dx, n)];
-        this.solidBig[y * n + x] = s;
+        for (let dz = -1; dz <= 1 && !s; dz++)
+          for (let dx = -1; dx <= 1 && !s; dx++) {
+            const i = this._idx(x + dx, z + dz);
+            s = i < 0 ? 1 : mv[i] & (SOLID | NOENTITY | PIT);
+          }
+        this.solidBig[z * nx + x] = s ? 1 : 0;
       }
     }
   }
 
+  _idx(cx, cz) {
+    if (this.wrap) return mod(cz, this.nz) * this.nx + mod(cx, this.nx);
+    if (cx < 0 || cz < 0 || cx >= this.nx || cz >= this.nz) return -1;
+    return cz * this.nx + cx;
+  }
+
   cell(x, z) {
-    const n = this.n;
-    let cx = Math.floor(x / this.px);
-    let cz = Math.floor(z / this.px);
-    if (this.wrap) {
-      cx = mod(cx, n);
-      cz = mod(cz, n);
-    } else if (cx < 0 || cz < 0 || cx >= n || cz >= n) return -1;
-    return cz * n + cx;
+    return this._idx(Math.floor(x / this.px), Math.floor(z / this.px));
   }
 
   isSolid(x, z, big = false) {
@@ -41,22 +75,31 @@ export class Grid {
     return (big ? this.solidBig : this.solid)[i] === 1;
   }
 
+  /** move flags under a point (outside a closed zone: SOLID) */
+  flagsAt(x, z) {
+    const i = this.cell(x, z);
+    return i < 0 ? SOLID : this.moveR[i];
+  }
+
+  /** floor height (m) under a point */
+  heightAt(x, z) {
+    if (!this.heightR) return 0;
+    const i = this.cell(x, z);
+    return i < 0 ? 0 : this.heightR[i] * 0.01;
+  }
+
   /** does a circle at (x,z) radius r overlap any solid pixel? */
   hitsCircle(x, z, r, big = false) {
     const p = this.px;
     const arr = big ? this.solidBig : this.solid;
-    const n = this.n;
     const x0 = Math.floor((x - r) / p), x1 = Math.floor((x + r) / p);
     const z0 = Math.floor((z - r) / p), z1 = Math.floor((z + r) / p);
     const r2 = r * r;
     for (let cz = z0; cz <= z1; cz++) {
       for (let cx = x0; cx <= x1; cx++) {
-        let ix = cx, iz = cz;
-        if (this.wrap) {
-          ix = mod(ix, n);
-          iz = mod(iz, n);
-        } else if (ix < 0 || iz < 0 || ix >= n || iz >= n) return true;
-        if (!arr[iz * n + ix]) continue;
+        const i = this._idx(cx, cz);
+        if (i < 0) return true;
+        if (!arr[i]) continue;
         // closest point of the pixel square to the circle centre
         const qx = Math.max(cx * p, Math.min(x, (cx + 1) * p));
         const qz = Math.max(cz * p, Math.min(z, (cz + 1) * p));
@@ -85,9 +128,10 @@ export class Grid {
     return [x, z, hitX, hitZ];
   }
 
-  /** 2D line of sight through the raster (walls are full height) */
+  /** line of sight; big = can the tall one walk it straight instead,
+   *  'walk' = can the player */
   los(x0, z0, x1, z1, big = false) {
-    const arr = big ? this.solidBig : this.solid;
+    const arr = big === 'walk' ? this.solid : big ? this.solidBig : this.blockSight;
     const dx = x1 - x0, dz = z1 - z0;
     const len = Math.hypot(dx, dz);
     const step = this.px * 0.5;
@@ -100,7 +144,7 @@ export class Grid {
     return true;
   }
 
-  /** number of solid runs crossed between two points (rough wall count) */
+  /** number of sight-blocking runs crossed between two points (rough wall count) */
   wallsBetween(x0, z0, x1, z1, maxWalls = 4) {
     const dx = x1 - x0, dz = z1 - z0;
     const len = Math.hypot(dx, dz);
@@ -110,7 +154,7 @@ export class Grid {
     for (let i = 1; i < nSteps; i++) {
       const t = i / nSteps;
       const idx = this.cell(x0 + dx * t, z0 + dz * t);
-      const s = idx < 0 ? 1 : this.solid[idx];
+      const s = idx < 0 ? 1 : this.blockSight[idx];
       if (s && !inside) {
         walls++;
         if (walls >= maxWalls) return walls;
@@ -120,11 +164,14 @@ export class Grid {
     return walls;
   }
 
-  /** distance to the first solid pixel along a ray (max dist if none) */
-  ray(x, z, dirX, dirZ, maxDist) {
+  /** distance to the first blocking pixel along a ray (max dist if none);
+   *  solid = what stops walking, else what stops the eye */
+  ray(x, z, dirX, dirZ, maxDist, solid = false) {
     const step = this.px * 0.5;
+    const arr = solid ? this.solid : this.blockSight;
     for (let d = step; d < maxDist; d += step) {
-      if (this.isSolid(x + dirX * d, z + dirZ * d)) return d;
+      const i = this.cell(x + dirX * d, z + dirZ * d);
+      if (i < 0 || arr[i]) return d;
     }
     return maxDist;
   }
@@ -143,14 +190,13 @@ export class Grid {
     return [x, z];
   }
 
-  /** how open the space around a point is (0 = squeezed, 1 = open), used for wall gaps */
   /** narrowest passage width through (x,z) over 8 directions (each side capped at maxD) */
   clearance(x, z, maxD = 0.6) {
     let best = maxD * 2;
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI;
       const c = Math.cos(a), s = Math.sin(a);
-      const d = this.ray(x, z, c, s, maxD) + this.ray(x, z, -c, -s, maxD);
+      const d = this.ray(x, z, c, s, maxD, true) + this.ray(x, z, -c, -s, maxD, true);
       best = Math.min(best, d);
     }
     return best;

@@ -45,6 +45,7 @@ export class Player {
   spawn(x, z, yaw) {
     this.x = x;
     this.z = z;
+    this.y = this.level && this.level.grid && this.level.grid.heightAt ? this.level.grid.heightAt(x, z) : 0;
     this.yaw = yaw;
     this.pitch = 0;
     this.vx = this.vz = 0;
@@ -143,6 +144,10 @@ export class Player {
       this.x = mod(this.x, lv.size);
       this.z = mod(this.z, lv.size);
     }
+    // floor height (stairs are ramps in the height raster): follow it with a
+    // little lag, quicker going down than up, like a body on steps
+    const fy = lv.grid.heightAt ? lv.grid.heightAt(this.x, this.z) : 0;
+    this.y = Math.abs(fy - this.y) > 1.2 ? fy : damp(this.y, fy, fy < this.y ? 14 : 10, dt);
     this.distanceTravelled += moved;
 
     // footsteps

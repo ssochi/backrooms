@@ -1,6 +1,7 @@
-// Navigation on the 1.2 m half-cell lattice (wraps around). Bits per cell:
-// 1 east passable (entity), 2 south passable (entity), 4/8 the same for the
-// player only (narrow wall gaps), 16 blocked cell.
+// Navigation grid: the v1 1.2 m half-cell lattice, or a 0.6 m grid built
+// from a zone's rasters. Bits per cell: 1 east passable (entity), 2 south
+// passable (entity), 4/8 the same for the player only (cracks), 16 the
+// entity cannot stand here, 32 the player cannot.
 import { mod } from '../core/util.js';
 
 class Heap {
@@ -50,75 +51,155 @@ class Heap {
 }
 
 export class Nav {
-  constructor(imageData, layout, grid) {
-    this.n = imageData.width;
-    this.hc = layout.hc * layout.px; // metres per half-cell (1.2)
-    this.wrap = layout.wrap;
+  /** src: the v1 nav.png ImageData (1.2 m lattice), or null to build a 0.6 m
+   *  grid from the zone's rasters (any geometry) */
+  constructor(src, layout, grid) {
     this.grid = grid;
-    const n = this.n;
-    this.bits = new Uint8Array(n * n);
-    for (let i = 0; i < n * n; i++) this.bits[i] = imageData.data[i * 4];
-    this.g = new Float32Array(n * n);
-    this.from = new Int32Array(n * n);
-    this.stamp = new Uint32Array(n * n);
+    this.wrap = grid.wrap;
+    if (src && src.data) {
+      this.nx = this.nz = src.width;
+      this.hc = layout.hc * layout.px; // metres per half-cell (1.2)
+      this.bits = new Uint8Array(this.nx * this.nz);
+      for (let i = 0; i < this.bits.length; i++) this.bits[i] = src.data[i * 4];
+    } else {
+      this.hc = 0.6;
+      this.nx = Math.round(grid.W / this.hc);
+      this.nz = Math.round(grid.D / this.hc);
+      const b = Nav.build(grid, this.hc, this.nx, this.nz);
+      this.bits = b.bits;
+      // where to stand in each cell (its centre may be inside a wall)
+      this.ptx = b.px;
+      this.ptz = b.pz;
+    }
+    this.n = this.nx;
+    const N = this.nx * this.nz;
+    this.g = new Float32Array(N);
+    this.from = new Int32Array(N);
+    this.stamp = new Uint32Array(N);
     this.curStamp = 1;
   }
 
+  /** passability bits from the rasters: 1/2 east/south open for the tall
+   *  one, 4/8 for the player (cracks), 16 the tall one cannot stand here,
+   *  32 the player cannot */
+  static build(grid, hc, nx, nz) {
+    const N = nx * nz;
+    const bits = new Uint8Array(N);
+    const fe = new Uint8Array(N), fp = new Uint8Array(N);
+    const cx = new Float32Array(N), cz = new Float32Array(N);
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < nx; i++) {
+        const k = j * nx + i;
+        // stand at the cell centre, or the nearest free spot inside the cell:
+        // first for the tall one (0.3 m, dilated), else for the player (0.2 m,
+        // so cracks only it fits through still get a point)
+        const ox = (i + 0.5) * hc, oz = (j + 0.5) * hc;
+        let x = ox, z = oz;
+        if (grid.hitsCircle(x, z, 0.3, true)) {
+          let q = grid.nearestFree(ox, oz, 0.3, true, hc * 0.45);
+          if (grid.hitsCircle(q[0], q[1], 0.3, true)) q = grid.nearestFree(ox, oz, 0.23, false, hc * 0.45);
+          if (!grid.hitsCircle(q[0], q[1], 0.2, false)) [x, z] = q;
+        }
+        cx[k] = x;
+        cz[k] = z;
+        fe[k] = grid.hitsCircle(x, z, 0.3, true) ? 0 : 1;
+        fp[k] = grid.hitsCircle(x, z, 0.22, false) ? 0 : 1;
+        if (!fe[k]) bits[k] |= 16;
+        if (!fp[k]) bits[k] |= 32;
+      }
+    }
+    const nb = (i, j) => {
+      if (grid.wrap) return mod(j, nz) * nx + mod(i, nx);
+      return i < 0 || j < 0 || i >= nx || j >= nz ? -1 : j * nx + i;
+    };
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < nx; i++) {
+        const k = j * nx + i;
+        for (const [di, dj, be, bp] of [[1, 0, 1, 4], [0, 1, 2, 8]]) {
+          const m = nb(i + di, j + dj);
+          if (m < 0) continue;
+          // the neighbour's point, unwrapped next to this one
+          const mx = cx[k] + (cx[m] - cx[k] - (grid.wrap ? Math.round((cx[m] - cx[k]) / grid.W) * grid.W : 0));
+          const mz = cz[k] + (cz[m] - cz[k] - (grid.wrap ? Math.round((cz[m] - cz[k]) / grid.D) * grid.D : 0));
+          const dh = Math.abs(grid.heightAt(cx[k], cz[k]) - grid.heightAt(cx[m], cz[m]));
+          if (dh > 0.45) continue;
+          if (fe[k] && fe[m] && grid.los(cx[k], cz[k], mx, mz, true)) bits[k] |= be;
+          if (fp[k] && fp[m] && grid.los(cx[k], cz[k], mx, mz, 'walk')) bits[k] |= bp;
+        }
+      }
+    }
+    return { bits, px: cx, pz: cz };
+  }
+
   idx(x, y) {
-    return mod(y, this.n) * this.n + mod(x, this.n);
+    if (this.wrap) return mod(y, this.nz) * this.nx + mod(x, this.nx);
+    return x < 0 || y < 0 || x >= this.nx || y >= this.nz ? -1 : y * this.nx + x;
   }
   cellOf(px, pz) {
     return [Math.floor(px / this.hc), Math.floor(pz / this.hc)];
   }
   center(cx, cy) {
-    return [(mod(cx, this.n) + 0.5) * this.hc, (mod(cy, this.n) + 0.5) * this.hc];
+    if (this.ptx) {
+      const k = this.idx(cx, cy);
+      if (k >= 0) return [this.ptx[k], this.ptz[k]];
+    }
+    return [(mod(cx, this.nx) + 0.5) * this.hc, (mod(cy, this.nz) + 0.5) * this.hc];
   }
-  blocked(cx, cy) {
-    return (this.bits[this.idx(cx, cy)] & 16) !== 0;
+  blocked(cx, cy, player = false) {
+    const i = this.idx(cx, cy);
+    return i < 0 || (this.bits[i] & (player ? 32 : 16)) !== 0;
+  }
+  _b(x, y) {
+    const i = this.idx(x, y);
+    return i < 0 ? 0 : this.bits[i];
   }
 
-  /** neighbours of cell i: returns array of [j, cost] */
+  /** neighbours of cell (cx, cy): flat array of [x, y, cost] triples */
   neighbours(cx, cy, player = false) {
     const out = [];
-    const b = this.bits;
     const eMask = player ? 1 | 4 : 1;
     const sMask = player ? 2 | 8 : 2;
-    const here = b[this.idx(cx, cy)];
+    const here = this._b(cx, cy);
     const east = (here & eMask) !== 0;
-    const west = (b[this.idx(cx - 1, cy)] & eMask) !== 0;
+    const west = (this._b(cx - 1, cy) & eMask) !== 0;
     const south = (here & sMask) !== 0;
-    const north = (b[this.idx(cx, cy - 1)] & sMask) !== 0;
+    const north = (this._b(cx, cy - 1) & sMask) !== 0;
     if (east) out.push(cx + 1, cy, 1);
     if (west) out.push(cx - 1, cy, 1);
     if (south) out.push(cx, cy + 1, 1);
     if (north) out.push(cx, cy - 1, 1);
     // diagonals only when both L-shaped routes are open
     const D = Math.SQRT2;
-    if (east && south && (b[this.idx(cx + 1, cy)] & sMask) && (b[this.idx(cx, cy + 1)] & eMask)) out.push(cx + 1, cy + 1, D);
-    if (west && south && (b[this.idx(cx - 1, cy)] & sMask) && (b[this.idx(cx - 1, cy + 1)] & eMask)) out.push(cx - 1, cy + 1, D);
-    if (east && north && (b[this.idx(cx + 1, cy - 1)] & sMask) && (b[this.idx(cx, cy - 1)] & eMask)) out.push(cx + 1, cy - 1, D);
-    if (west && north && (b[this.idx(cx - 1, cy - 1)] & sMask) && (b[this.idx(cx - 1, cy - 1)] & eMask)) out.push(cx - 1, cy - 1, D);
+    if (east && south && this._b(cx + 1, cy) & sMask && this._b(cx, cy + 1) & eMask) out.push(cx + 1, cy + 1, D);
+    if (west && south && this._b(cx - 1, cy) & sMask && this._b(cx - 1, cy + 1) & eMask) out.push(cx - 1, cy + 1, D);
+    if (east && north && this._b(cx + 1, cy - 1) & sMask && this._b(cx, cy - 1) & eMask) out.push(cx + 1, cy - 1, D);
+    if (west && north && this._b(cx - 1, cy - 1) & sMask && this._b(cx - 1, cy - 1) & eMask) out.push(cx - 1, cy - 1, D);
     return out;
   }
 
   _h(ax, ay, bx, by) {
-    const n = this.n;
     let dx = Math.abs(ax - bx), dy = Math.abs(ay - by);
     if (this.wrap) {
-      dx = Math.min(dx, n - dx);
-      dy = Math.min(dy, n - dy);
+      dx = Math.min(dx, this.nx - dx);
+      dy = Math.min(dy, this.nz - dy);
     }
     return Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy);
   }
 
   /** A* from world points; returns list of world waypoints (unwrapped, continuous) or null */
   path(ax, az, bx, bz, opts = {}) {
-    const n = this.n;
-    const maxNodes = opts.maxNodes || 6000;
+    const n = this.nx, nz = this.nz;
+    // (the 0.6 m grid has four times the cells of the old lattice)
+    const maxNodes = (opts.maxNodes || 6000) * (this.hc < 1 ? 4 : 1);
     const player = !!opts.player;
     let [sx, sy] = this.cellOf(ax, az);
     let [tx, ty] = this.cellOf(bx, bz);
-    sx = mod(sx, n); sy = mod(sy, n); tx = mod(tx, n); ty = mod(ty, n);
+    if (this.wrap) {
+      sx = mod(sx, n); sy = mod(sy, nz); tx = mod(tx, n); ty = mod(ty, nz);
+    } else {
+      sx = Math.min(n - 1, Math.max(0, sx)); sy = Math.min(nz - 1, Math.max(0, sy));
+      tx = Math.min(n - 1, Math.max(0, tx)); ty = Math.min(nz - 1, Math.max(0, ty));
+    }
     const stamp = ++this.curStamp;
     const start = sy * n + sx, goal = ty * n + tx;
     const heap = new Heap();
@@ -145,7 +226,7 @@ export class Nav {
       if (++expanded > maxNodes) break;
       const nb = this.neighbours(cx, cy, player);
       for (let k = 0; k < nb.length; k += 3) {
-        const nx = mod(nb[k], n), ny = mod(nb[k + 1], n);
+        const nx = mod(nb[k], n), ny = mod(nb[k + 1], nz);
         const j = ny * n + nx;
         if (closed.has(j)) continue;
         const ng = this.g[cur] + nb[k + 2];
@@ -172,20 +253,26 @@ export class Nav {
       // unwrap relative to last cell
       let dx = cx - lcx, dy = cy - lcy;
       if (dx > 1) dx -= n; else if (dx < -1) dx += n;
-      if (dy > 1) dy -= n; else if (dy < -1) dy += n;
+      if (dy > 1) dy -= nz; else if (dy < -1) dy += nz;
       px += dx * this.hc;
       pz += dy * this.hc;
       lcx = cx; lcy = cy;
-      pts.push([Math.floor(px / this.hc) * this.hc + this.hc / 2, Math.floor(pz / this.hc) * this.hc + this.hc / 2]);
+      const ccx = Math.floor(px / this.hc) * this.hc + this.hc / 2, ccz = Math.floor(pz / this.hc) * this.hc + this.hc / 2;
+      if (this.ptx) {
+        // the cell's stand point, moved to the same wrap copy as its centre
+        const sx = this.ptx[c], sz = this.ptz[c];
+        const cxs = (cx + 0.5) * this.hc, czs = (cy + 0.5) * this.hc;
+        pts.push([ccx + (sx - cxs), ccz + (sz - czs)]);
+      } else pts.push([ccx, ccz]);
     }
     if (found) {
       // final point: the exact target (unwrapped near the last cell)
       const last = pts.length ? pts[pts.length - 1] : [ax, az];
-      const S = n * this.hc;
+      const SX = n * this.hc, SZ = nz * this.hc;
       let ex = bx, ez = bz;
       if (this.wrap) {
-        ex += Math.round((last[0] - ex) / S) * S;
-        ez += Math.round((last[1] - ez) / S) * S;
+        ex += Math.round((last[0] - ex) / SX) * SX;
+        ez += Math.round((last[1] - ez) / SZ) * SZ;
       }
       pts.push([ex, ez]);
     }

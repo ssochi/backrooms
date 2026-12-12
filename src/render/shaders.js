@@ -3,10 +3,15 @@
 // camcorder chain (camcorder.js) turns that into the final tape image.
 
 export const commonPars = /* glsl */ `
-uniform sampler2D uField;      // runtime light-state multiplier (x2 encoded), wraps
-uniform sampler2D uEdges;      // per 1.2 m half-cell: wall on its W, N, E, S edge
-uniform float uHC;             // half-cells per side
-uniform float uSize;           // level size in metres (map wraps)
+uniform sampler2D uField;      // per 0.6 m texel: r = light-state multiplier / 2,
+                               // g / b = connects to the +x / +z neighbour
+uniform vec2 uFieldRes;        // texels (x, z)
+uniform float uFieldWrap;      // 1: the zone wraps around
+uniform float uLmLog;          // lightmap encoding: 1 log, 0 sqrt (v1)
+uniform float uLmA0;
+uniform float uLmK;
+uniform float uLmax;
+uniform vec2 uProbeSize;       // metres covered by the probe map (x, z)
 uniform vec3 uLampPos;
 uniform vec3 uLampDir;
 uniform vec4 uLamp;            // cosOuter, cosInner, intensity, unused
@@ -17,15 +22,41 @@ uniform vec3 uCamPos;
 uniform float uTime;
 uniform float uExtraLight;     // dev / accessibility brightness add
 
-// The field has 0.6 m texels whose centres sit 0.3 m off the wall lines, so
-// keeping the lookup 0.3 m clear of a wall keeps the bilinear footprint on
-// this side of it: no light state bleeding under walls into the next room.
+// baked light from an encoded lightmap / probe texel
+vec3 decodeLight(vec3 s) {
+  if (uLmLog > 0.5) return uLmA0 * (exp(s * uLmK) - 1.0);
+  return s * s * uLmax;
+}
+
+vec4 fieldTexel(vec2 i) {
+  vec2 r = uFieldRes;
+  i = uFieldWrap > 0.5 ? mod(i, r) : clamp(i, vec2(0.0), r - 1.0);
+  return texelFetch(uField, ivec2(i), 0);
+}
+// Light-state multiplier at a ground position. A bilinear blend of the four
+// texels around the point, keeping only those connected to the texel the
+// point is in (no wall between their sample points): the state of the next
+// room never bleeds under a wall.
 float fieldAt(vec2 xz) {
-  vec2 hc = floor(xz / 1.2);
-  vec2 l = xz - hc * 1.2;
-  vec4 e = step(0.5, texture(uEdges, (mod(hc, uHC) + 0.5) / uHC));
-  l = clamp(l, e.rg * 0.3, 1.2 - e.ba * 0.3);
-  return texture(uField, (hc * 1.2 + l) / uSize).r * 2.0;
+  vec2 t = xz / 0.6 - 0.5;
+  vec2 i0 = floor(t);
+  vec2 f = t - i0;
+  vec2 h = floor(xz / 0.6) - i0;      // home texel: (0|1, 0|1)
+  vec4 a = fieldTexel(i0);
+  vec4 b = fieldTexel(i0 + vec2(1.0, 0.0));
+  vec4 c = fieldTexel(i0 + vec2(0.0, 1.0));
+  vec4 d = fieldTexel(i0 + vec2(1.0, 1.0));
+  float ab = step(0.5, a.g), cd = step(0.5, c.g), ac = step(0.5, a.b), bd = step(0.5, b.b);
+  float ra, rb, rc, rd;
+  if (h.x < 0.5 && h.y < 0.5) { ra = 1.0; rb = ab; rc = ac; rd = max(ab * bd, ac * cd); }
+  else if (h.y < 0.5) { rb = 1.0; ra = ab; rd = bd; rc = max(ab * ac, bd * cd); }
+  else if (h.x < 0.5) { rc = 1.0; ra = ac; rd = cd; rb = max(ac * ab, cd * bd); }
+  else { rd = 1.0; rb = bd; rc = cd; ra = max(bd * ab, cd * ac); }
+  float wa = (1.0 - f.x) * (1.0 - f.y) * ra;
+  float wb = f.x * (1.0 - f.y) * rb;
+  float wc = (1.0 - f.x) * f.y * rc;
+  float wd = f.x * f.y * rd;
+  return (a.r * wa + b.r * wb + c.r * wc + d.r * wd) / max(wa + wb + wc + wd, 1e-4) * 2.0;
 }
 // camcorder video light: cone with a slightly uneven reflector pattern
 vec3 lampAt(vec3 P, vec3 N) {
@@ -64,36 +95,48 @@ vec3 extraAt(vec3 P) {
 export const worldVert = /* glsl */ `
 varying vec3 vWorld;
 varying vec3 vN;
-varying vec2 vUv;
+varying vec2 vUv;    // lightmap
+varying vec2 vUv0;   // material (metres)
+#ifdef LM_UV1
+attribute vec2 uv1;
+#endif
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
   vWorld = wp.xyz;
   vN = normalize(mat3(modelMatrix) * normal);
+#ifdef LM_UV1
+  vUv = uv1;
+  vUv0 = uv;
+#else
   vUv = uv;
+  vUv0 = uv;
+#endif
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
 `;
 
 export const worldFrag = /* glsl */ `
 uniform sampler2D uLM;
-uniform float uLmax;
 uniform float uHasLM;
 uniform sampler2D uAlbedo;
 uniform sampler2D uNormal;
+uniform float uHasNormal;
 uniform sampler2D uGrime;
 uniform sampler2D uFixtures;   // per 2.4 m cell: r intensity, g kind (0 none, .5 missing, 1 present), b tint
 uniform float uCells;
 uniform float uLensRadiance;
 uniform float uWallH;
+uniform vec3 uTint;            // generic surfaces: albedo multiplier
+uniform float uTile;           // generic surfaces: metres per texture repeat
 ${commonPars}
 varying vec3 vWorld;
 varying vec3 vN;
 varying vec2 vUv;
+varying vec2 vUv0;
 
 vec3 decodeLM() {
   if (uHasLM < 0.5) return vec3(0.62, 0.60, 0.52);
-  vec3 s = texture(uLM, vUv).rgb;
-  return s * s * uLmax;
+  return decodeLight(texture(uLM, vUv).rgb);
 }
 
 void main() {
@@ -123,9 +166,10 @@ void main() {
   Ldom = vec3(0.0, 1.0, 0.0);
   detailAmt = 0.5;
 #elif defined(SURF_WALL)
-  vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N));
+  // (a horizontal face, like the top of a low wall, uses x as its u)
+  vec3 T = abs(N.y) > 0.7 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), N));
   float u = dot(P, T);
-  vec2 uv = vec2(u, P.y) / 1.2;
+  vec2 uv = abs(N.y) > 0.7 ? P.xz / 1.2 : vec2(u, P.y) / 1.2;
   alb = texture(uAlbedo, uv).rgb;
   vec3 nm = texture(uNormal, uv).xyz * 2.0 - 1.0;
   nm.xy *= 0.55; // the paper's emboss reads only up close
@@ -145,6 +189,18 @@ void main() {
   }
   Nd = normalize(T * nm.x + vec3(0.0, 1.0, 0.0) * nm.y + N * nm.z);
   Ldom = normalize(N * 0.55 + vec3(0.0, 0.83, 0.0));
+#elif defined(SURF_GENERIC)
+  // any surface with its own material uv (metres) and texture
+  vec2 uv = vUv0 / uTile;
+  alb = texture(uAlbedo, uv).rgb * uTint;
+  if (uHasNormal > 0.5) {
+    vec3 nm = texture(uNormal, uv).xyz * 2.0 - 1.0;
+    vec3 T = abs(N.y) > 0.7 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), N));
+    vec3 B = cross(N, T);
+    Nd = normalize(T * nm.x * 0.6 + B * nm.y * 0.6 + N * nm.z);
+  }
+  Ldom = abs(N.y) > 0.7 ? vec3(0.0, sign(N.y), 0.0) : normalize(N * 0.55 + vec3(0.0, 0.83, 0.0));
+  detailAmt = uHasNormal > 0.5 ? 0.6 : 0.0;
 #else // ceiling
   vec2 p = P.xz;
   vec2 uv = (p - 0.6) / 7.2;
@@ -153,6 +209,7 @@ void main() {
   alb *= 0.95 + 0.08 * g.g;
   Ldom = vec3(0.0, -1.0, 0.0);
   detailAmt = 0.0;
+#ifdef FIXTURE_GRID
   // light fixture slot (one 1.2 m tile at each 2.4 m cell centre)
   vec2 cell = floor(p / 2.4);
   vec2 local = p - (cell + 0.5) * 2.4;
@@ -191,8 +248,10 @@ void main() {
     }
   }
 #endif
+#endif
 
-  float f = fieldAt(P.xz + N.xz * 0.3);
+  // (walls look the field up just in front of themselves, in their own room)
+  float f = fieldAt(P.xz + N.xz * 0.12);
   float detail = (0.5 + 0.5 * dot(Nd, Ldom)) / max(0.5 + 0.5 * dot(N, Ldom), 0.05);
   light *= mix(1.0, detail, detailAmt);
   vec3 col = alb * (light * f + extraAt(P) + lampAt(P, Nd)) + emit;
@@ -239,7 +298,6 @@ void main() {
 
 export const dynFrag = /* glsl */ `
 uniform sampler2D uProbe;
-uniform float uLmax;
 uniform sampler2D uMap;
 uniform float uHasMap;
 uniform sampler2D uAO;
@@ -270,8 +328,8 @@ void main() {
   alb *= vColor;
 #endif
   float ao = uHasAO > 0.5 ? texture(uAO, vUv).r : 1.0;
-  vec3 s = texture(uProbe, P.xz / uSize).rgb;
-  vec3 E = s * s * uLmax * fieldAt(P.xz);
+  vec3 s = texture(uProbe, P.xz / uProbeSize).rgb;
+  vec3 E = decodeLight(s) * fieldAt(P.xz);
   float h = clamp(P.y / uWallH, 0.0, 1.0);
   // upward-facing surfaces see the fixtures; downward ones see the carpet bounce
   float up = N.y;
@@ -310,7 +368,6 @@ void main() {
 `;
 export const decalFrag = /* glsl */ `
 uniform sampler2D uProbe;
-uniform float uLmax;
 uniform sampler2D uMap;
 uniform vec3 uColor;
 uniform float uOpacity;
@@ -323,8 +380,8 @@ void main() {
   float a = t.a * uOpacity;
   if (a < 0.01) discard;
   vec3 P = vWorld;
-  vec3 s = texture(uProbe, P.xz / uSize).rgb;
-  vec3 E = s * s * uLmax * fieldAt(P.xz);
+  vec3 s = texture(uProbe, P.xz / uProbeSize).rgb;
+  vec3 E = decodeLight(s) * fieldAt(P.xz);
   vec3 N = vec3(0.0, 1.0, 0.0);
   vec3 V = normalize(uCamPos - P);
   float spec = pow(max(reflect(-V, N).y, 0.0), 24.0) * uGloss;
@@ -341,7 +398,6 @@ void main() {
 // ---------------------------------------------------------------------------
 export const paperFrag = /* glsl */ `
 uniform sampler2D uProbe;
-uniform float uLmax;
 uniform float uWallH;
 uniform sampler2D uMap;       // page, alpha = paper outline
 uniform sampler2D uGrain;     // fibre luminance detail (tiled)
@@ -389,8 +445,8 @@ void main() {
     alb = uBack * mix(1.0, clamp(l / max(lb, 1e-3), 0.0, 1.0), 0.16);
   }
   alb *= grain * cao;
-  vec3 s = texture(uProbe, P.xz / uSize).rgb;
-  vec3 E = s * s * uLmax * fieldAt(P.xz);
+  vec3 s = texture(uProbe, P.xz / uProbeSize).rgb;
+  vec3 E = decodeLight(s) * fieldAt(P.xz);
   float h = clamp(P.y / uWallH, 0.0, 1.0);
   float up = N.y;
   vec3 irr = E * (0.62 + 0.38 * up + 0.30 * h * max(up, 0.0)) * mix(1.0, 0.55, max(-up, 0.0));

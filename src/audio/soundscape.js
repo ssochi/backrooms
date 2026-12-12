@@ -72,23 +72,16 @@ export class Soundscape {
     if (hv) hv.set(0.30 * (0.35 + 0.65 * quiet), 1.0);
     // positional hums: assign nearest lit fixtures (re-evaluated every frame, cheap)
     const near = [];
-    const c = lights.cells;
-    const ccx = Math.floor(player.x / 2.4), ccy = Math.floor(player.z / 2.4);
-    for (let dy = -2; dy <= 2; dy++)
-      for (let dx = -2; dx <= 2; dx++) {
-        const fi = lights.byCell[(((ccy + dy) % c) + c) % c * c + ((((ccx + dx) % c) + c) % c)];
-        if (fi < 0) continue;
-        const f = lights.fixtures[fi];
-        if (f.s < 0.3) continue;
-        const ddx = wrapDelta(player.x, f.x, S), ddz = wrapDelta(player.z, f.z, S);
-        near.push({ f, d: ddx * ddx + ddz * ddz });
-      }
+    lights.nearby(player.x, player.z, 6, (f, ddx, ddz, d2) => {
+      if (f.s < 0.3 || f.power < 5) return;
+      near.push({ f, d: d2, y: f.y });
+    });
     near.sort((p, q) => p.d - q.d);
     this.humSlots.forEach((slot, i) => {
       const n = near[i];
       if (!slot.h) return;
       if (n) {
-        slot.h.move(n.f.x, 2.7, n.f.z);
+        slot.h.move(n.f.x, n.f.y ?? 2.7, n.f.z);
         slot.h.set(0.55 * n.f.s * quiet * (n.f.fl ? 1.25 : 1), 0.05);
       } else slot.h.set(0, 0.1);
     });

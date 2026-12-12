@@ -7,9 +7,14 @@ export class Materials {
     // uniforms shared by every scene material (same objects => one update)
     this.shared = {
       uField: { value: null },
-      uEdges: { value: null }, // walls on the edges of each 1.2 m half-cell
-      uHC: { value: 96 },
-      uSize: { value: 115.2 },
+      uFieldRes: { value: new THREE.Vector2(192, 192) },
+      uFieldWrap: { value: 1 },
+      uLmLog: { value: 0 },
+      uLmA0: { value: 0.02 },
+      uLmK: { value: Math.log(1 + 6 / 0.02) },
+      uLmax: { value: 6.0 },
+      uProbe: { value: null },
+      uProbeSize: { value: new THREE.Vector2(115.2, 115.2) },
       uLampPos: { value: new THREE.Vector3() },
       uLampDir: { value: new THREE.Vector3(0, 0, -1) },
       uLamp: { value: new THREE.Vector4(Math.cos(0.52), Math.cos(0.2), 0, 0) },
@@ -19,8 +24,6 @@ export class Materials {
       uCamPos: { value: new THREE.Vector3() },
       uTime: { value: 0 },
       uExtraLight: { value: 0 },
-      uProbe: { value: null },
-      uLmax: { value: 6.0 },
       uWallH: { value: 2.75 },
       uFixtures: { value: null },
       uCells: { value: 48 },
@@ -28,26 +31,57 @@ export class Materials {
     };
     this.surfaceTex = { floor: {}, wall: {}, ceiling: {}, grime: null };
     this._dynCache = new Map();
+    this._white = null;
   }
 
-  world(kind, lightmap) {
-    const t = this.surfaceTex[kind];
+  /** the shared uniforms every scene shader reads (commonPars) */
+  common() {
     const s = this.shared;
+    return {
+      uField: s.uField, uFieldRes: s.uFieldRes, uFieldWrap: s.uFieldWrap,
+      uLmLog: s.uLmLog, uLmA0: s.uLmA0, uLmK: s.uLmK, uLmax: s.uLmax, uProbeSize: s.uProbeSize,
+      uLampPos: s.uLampPos, uLampDir: s.uLampDir, uLamp: s.uLamp, uLampColor: s.uLampColor,
+      uFogColor: s.uFogColor, uFogDensity: s.uFogDensity, uCamPos: s.uCamPos,
+      uTime: s.uTime, uExtraLight: s.uExtraLight,
+    };
+  }
+
+  white() {
+    if (!this._white) {
+      this._white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+      this._white.needsUpdate = true;
+    }
+    return this._white;
+  }
+
+  /** a baked world surface. kind: floor | wall | ceiling | generic.
+   *  opts: { lmUV1 (lightmap in the second uv set), grid (troffer lenses),
+   *          albedo, normal (textures), tint [r,g,b], tile (m), base, baseH } */
+  world(kind, lightmap, opts = {}) {
+    const t = this.surfaceTex[kind] || {};
+    const s = this.shared;
+    const defines = { ['SURF_' + kind.toUpperCase()]: 1 };
+    if (opts.lmUV1) defines.LM_UV1 = 1;
+    if (kind === 'ceiling' && (opts.grid ?? true)) defines.FIXTURE_GRID = 1;
+    const albedo = opts.albedo || t.albedo || this.white();
+    const normal = opts.normal || t.normal || null;
+    const tint = opts.tint || [1, 1, 1];
     const mat = new THREE.ShaderMaterial({
       name: 'world_' + kind,
       vertexShader: worldVert,
       fragmentShader: worldFrag,
-      defines: { ['SURF_' + kind.toUpperCase()]: 1 },
+      defines,
       uniforms: {
-        uField: s.uField, uEdges: s.uEdges, uHC: s.uHC, uSize: s.uSize, uLampPos: s.uLampPos, uLampDir: s.uLampDir, uLamp: s.uLamp,
-        uLampColor: s.uLampColor, uFogColor: s.uFogColor, uFogDensity: s.uFogDensity, uCamPos: s.uCamPos,
-        uTime: s.uTime, uExtraLight: s.uExtraLight, uLmax: s.uLmax, uFixtures: s.uFixtures, uCells: s.uCells,
-        uLensRadiance: s.uLensRadiance, uWallH: s.uWallH,
+        ...this.common(),
+        uFixtures: s.uFixtures, uCells: s.uCells, uLensRadiance: s.uLensRadiance, uWallH: s.uWallH,
         uLM: { value: lightmap || null },
         uHasLM: { value: lightmap ? 1 : 0 },
-        uAlbedo: { value: t.albedo || null },
-        uNormal: { value: t.normal || t.albedo || null },
+        uAlbedo: { value: albedo },
+        uNormal: { value: normal || albedo },
+        uHasNormal: { value: normal ? 1 : 0 },
         uGrime: { value: this.surfaceTex.grime },
+        uTint: { value: new THREE.Vector3(tint[0], tint[1], tint[2]) },
+        uTile: { value: opts.tile || 1.0 },
       },
     });
     return mat;
@@ -67,9 +101,8 @@ export class Materials {
       side: opts.side ?? (src ? src.side : THREE.FrontSide),
       vertexColors: !!(src && src.vertexColors),
       uniforms: {
-        uField: s.uField, uEdges: s.uEdges, uHC: s.uHC, uSize: s.uSize, uLampPos: s.uLampPos, uLampDir: s.uLampDir, uLamp: s.uLamp,
-        uLampColor: s.uLampColor, uFogColor: s.uFogColor, uFogDensity: s.uFogDensity, uCamPos: s.uCamPos,
-        uTime: s.uTime, uExtraLight: s.uExtraLight, uProbe: s.uProbe, uLmax: s.uLmax, uWallH: s.uWallH,
+        ...this.common(),
+        uProbe: s.uProbe, uWallH: s.uWallH,
         uMap: { value: map },
         uHasMap: { value: map ? 1 : 0 },
         uAO: { value: ao },
@@ -116,9 +149,8 @@ export class Materials {
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
       uniforms: {
-        uField: s.uField, uEdges: s.uEdges, uHC: s.uHC, uSize: s.uSize, uLampPos: s.uLampPos, uLampDir: s.uLampDir, uLamp: s.uLamp,
-        uLampColor: s.uLampColor, uFogColor: s.uFogColor, uFogDensity: s.uFogDensity, uCamPos: s.uCamPos,
-        uTime: s.uTime, uExtraLight: s.uExtraLight, uProbe: s.uProbe, uLmax: s.uLmax,
+        ...this.common(),
+        uProbe: s.uProbe,
         uMap: { value: map },
         uColor: { value: color || new THREE.Color(1, 1, 1) },
         uOpacity: { value: opts.opacity ?? 1 },
@@ -136,9 +168,8 @@ export class Materials {
       fragmentShader: paperFrag,
       side: THREE.DoubleSide,
       uniforms: {
-        uField: s.uField, uEdges: s.uEdges, uHC: s.uHC, uSize: s.uSize, uLampPos: s.uLampPos, uLampDir: s.uLampDir, uLamp: s.uLamp,
-        uLampColor: s.uLampColor, uFogColor: s.uFogColor, uFogDensity: s.uFogDensity, uCamPos: s.uCamPos,
-        uTime: s.uTime, uExtraLight: s.uExtraLight, uProbe: s.uProbe, uLmax: s.uLmax, uWallH: s.uWallH,
+        ...this.common(),
+        uProbe: s.uProbe, uWallH: s.uWallH,
         uMap: { value: map },
         uGrain: { value: detail.grain },
         uGrainN: { value: detail.grainN },
