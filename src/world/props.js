@@ -674,10 +674,37 @@ export class Props {
           sign = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.19, 0.06), this.mats.dynamic(null, { emissive: emit }));
           sign.geometry.translate(0, -0.125, 0);
         }
-        this.add(sign, L.pos[0], L.pos[2], lv.wallH, faceYaw(d[0], d[2]));
+        this.add(sign, L.pos[0], L.pos[2], L.ceil ?? lv.wallH, faceYaw(d[0], d[2]));
         const rec = { f, emit, color: [3.2, 0.25, 0.1], mod: 1 };
         this.fixtures.push(rec);
         this.exitSign = rec;
+        continue;
+      }
+      if (kind === 'exit_sign') {
+        // the same sign on a wall over a door: its face at the light, 3 cm
+        // off the wall behind it (the light sits 0.1 m out from the wall)
+        const emit = new THREE.Color(0, 0, 0);
+        let sign;
+        if (this.models.sign) {
+          sign = this.models.sign.scene.clone(true);
+          this.mats.convert(sign, {
+            exit_letters: (m) => {
+              const mm = this.mats.dynamic(m, { emissive: emit });
+              if (!m.emissiveMap) {
+                mm.uniforms.uMap.value = exitSignTexture();
+                mm.uniforms.uHasMap.value = 1;
+              }
+              return mm;
+            },
+          });
+        } else {
+          sign = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.19, 0.06), this.mats.dynamic(null, { emissive: emit }));
+          sign.geometry.translate(0, -0.095, 0);
+          sign.material.uniforms.uMap.value = exitSignTexture();
+          sign.material.uniforms.uHasMap.value = 1;
+        }
+        this.add(sign, L.pos[0] - d[0] * 0.07, L.pos[2] - d[2] * 0.07, L.pos[1] + 0.095, faceYaw(d[0], d[2]));
+        this.fixtures.push({ f, emit, color: [3.2, 0.25, 0.1], mod: 1 });
         continue;
       }
       const model = this.models[FIXTURE_MODELS[kind]];

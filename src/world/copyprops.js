@@ -283,6 +283,9 @@ function panelGlowTexture() {
           if (y >= sy1 - 1) L += wedge * (0.7 * Math.exp(-dB / 2.0) + 0.2 * Math.exp(-dB / 10));
         }
         L *= rough[(y + x) % rough.length] * 0.3 + 0.7;
+        // fade out towards the plane's border, so the falloff has no edge
+        const ex = Math.min(1, Math.min(x, w - 1 - x) / (w * 0.12)), ey = Math.min(1, Math.min(y, h - 1 - y) / (h * 0.06));
+        L *= ex * ex * (3 - 2 * ex) * ey * ey * (3 - 2 * ey);
         const i = (y * w + x) * 4;
         img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
         img.data[i + 3] = Math.round(Math.min(1, L) * 255);
@@ -563,7 +566,8 @@ export function buildCopyProps(P) {
   }
 
   // --- the storefront doors' glass (brick right behind it) ---------------------------
-  addGlass(P, lv, { seed: 61, opacity: 0.18, color: [0.5, 0.52, 0.55] });
+  // (unlit glass: kept dim, or its smudges glow in the dark store)
+  addGlass(P, lv, { seed: 61, opacity: 0.18, color: [0.16, 0.17, 0.18] });
 
   // --- the wall phone by the fire door --------------------------------------------
   const wp = lv.feature('wall_phone');

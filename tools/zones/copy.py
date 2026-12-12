@@ -179,14 +179,16 @@ def sign_room(z, feats):
     z.vbase = 0.0
     z.floor(x0, z0, x1, z1, y=0.0, mat='carpet')
     z.ceiling(x0, z0, x1, z1, y=CEIL, mat='ceil')
-    wall(z, (x1, z0), (x0, z0), 'wall', 'wall', y1=CEIL)                                 # north
-    wall(z, (x0, z1), (x1, z1), 'wall', 'wall', y1=CEIL)                                 # south
+    # (north and south stop inside the store's west wall at x1: extended past
+    # it, their end faces sat in the plane of its store-side face)
+    wall(z, (x1, z0), (x0 - T / 2, z0), 'wall', 'wall', y1=CEIL, extend=False)           # north
+    wall(z, (x0 - T / 2, z1), (x1, z1), 'wall', 'wall', y1=CEIL, extend=False)           # south
     (_, _, _, _), (_, _, _, _), (e0, f0, e1, f1) = DUCT
     wall(z, (x0, z0), (x0, z1), 'wall', 'duct', y1=CEIL, openings=[(f0 - z0, f1 - f0, DUCT_H)])   # west, the mouth
     # (east: the store copy's west wall, with the loose sheet)
     # (the two by the loose sheet are dead: the TV's light shows round it)
-    troffer_grid(z, SR, CEIL, lambda cx, cz: 'flicker' if (cx, cz) in ((20.4, 6.0), (27.6, 13.2))
-                 else 'off' if (cx, cz) in ((30.0, 8.4), (30.0, 10.8)) else 'on',
+    troffer_grid(z, SR, CEIL, lambda cx, cz: 'flicker' if (round(cx, 2), round(cz, 2)) in ((20.4, 6.0), (27.6, 13.2))
+                 else 'off' if (round(cx, 2), round(cz, 2)) in ((30.0, 8.4), (30.0, 10.8)) else 'on',
                  'signs', power=44.0)
     # the A-boards: four rows of six, the aisle down the middle from the duct to
     # the loose sheet left clear (but for one, turned the other way)
@@ -235,7 +237,7 @@ def store_copy(z, feats):
         z.box(x - 0.04, 0.0, z0 - 0.02, x + 0.04, 2.4, z0 + 0.06, 'alu', faces='nsewt', raster=False, tier='detail')
     z.box(DOORS_X[0], 2.34, z0 - 0.02, DOORS_X[1], 2.4, z0 + 0.06, 'alu', faces='sb', raster=False, tier='detail')
     z.box(DOORS_X[0], 1.0, z0 + 0.0, DOORS_X[1], 1.06, z0 + 0.05, 'alu', faces='nsbt', raster=False, tier='detail')
-    z.vquad(DOORS_X[0] - 0.2, z0 - 0.35, DOORS_X[1] + 0.2, z0 - 0.35, 0.0, 2.6, 'brick', (0, 1))
+    z.vquad(DOORS_X[0] - 0.2, z0 - 0.06, DOORS_X[1] + 0.2, z0 - 0.06, -0.1, 2.6, 'brick', (0, 1))
     z.block(DOORS_X[0], z0 - 0.4, DOORS_X[1], z0 + 0.1, SOLID, sight=True)
     feats.append(('glass', dict(a=[DOORS_X[0] + 0.04, z0 + 0.02], b=[DOORS_X[1] - 0.04, z0 + 0.02], y0=0.03, y1=2.33)))
     # east wall
@@ -353,7 +355,7 @@ def store_copy(z, feats):
         return 'off'
     troffer_grid(z, SC, C_CEIL, st, 'copy', power=44.0)
     z.light('exit_sign', (sx, 2.5, z1 - 0.3), size=(0.30, 0.16), dir=(0, 0, -1), circuit='emergency',
-            fixture='exit_sign_pendant')
+            fixture='exit_sign_pendant', ceil=C_CEIL)
     feats.append(('light_line', dict(cells=sorted([list(c) for c in line]), from_='east')))
     feats.append(('ring', dict(rect=[38.4, 23.4, 49.2, 31.2], out=[37.2, 22.2, 50.4, 33.0])))
     feats.append(('checkpoint', dict(id='store', pos=[x0 + 1.4, pz], yaw=-math.pi / 2)))
@@ -370,8 +372,10 @@ def back(z, feats):
     z.vbase = 0.0
     z.floor(x0, z0, x1, z1, y=0.0, mat='vct')
     z.ceiling(x0, z0, x1, z1, y=CEIL, mat='soffit')
-    wall(z, (x0, z1), (x1, z1), 'cmu', 'cmu', y1=CEIL)                                   # south
-    wall(z, (x0, z0), (x0, z1), 'cmu', 'cmu', y1=CEIL)                                   # west
+    # (they stop inside the walls they meet: the store's back wall at z0, the
+    # stairwell's wall at x1; extended, their end faces fought with those faces)
+    wall(z, (x0 - T / 2, z1), (x1, z1), 'cmu', 'cmu', y1=CEIL, extend=False)             # south
+    wall(z, (x0, z0), (x0, z1), 'cmu', 'cmu', y1=CEIL, extend=False)                     # west
     z.light('bulkhead', (CRACK_X[0] + 0.3, CEIL - 0.1, z1 - 0.09), size=(0.28, 0.14), dir=(0, 0, -1), power=16.0,
             circuit='back', state='flicker', mount=[CRACK_X[0] + 0.3, CEIL - 0.1, z1])
     z.light('bulkhead', (x1 - 3.0, CEIL - 0.1, z1 - 0.09), size=(0.28, 0.14), dir=(0, 0, -1), power=16.0,
@@ -391,7 +395,8 @@ def back(z, feats):
     f0, f1 = FLIGHT_Z
     # walls (full height, down to the bottom); the fire door in the west wall
     z.vbase = 0.0
-    wall(z, (sx0, sz0), (sx0, sz1), 'cmu', 'cmu', y0=0.0, y1=CEIL, openings=[(FD_Z[0] - sz0, FD_Z[1] - FD_Z[0], 2.13)])
+    wall(z, (sx0, sz0), (sx0, sz1), 'cmu', 'cmu', y0=0.0, y1=CEIL, openings=[(FD_Z[0] - sz0, FD_Z[1] - FD_Z[0], 2.13)],
+         extend=False)   # (stops inside the store's back wall; the south wall covers the far corner)
     wall(z, (sx0, sz0), (sx0, sz1), 'cmu', 'cmu', y0=LOW, y1=0.0, raster=False)
     z.vquad(sx1, sz0 + T / 2, sx0, sz0 + T / 2, LOW, 0.0, 'cmu', (0, 1), tier='wall')
     z.vbase = LOW
@@ -426,8 +431,8 @@ def back(z, feats):
     z.slope(i0 + 0.02, f0, i0 + 0.07, f1, 0.92, -1.5 + 0.92, 'z', 'rail', up=True)
     z.slope(i1 - 0.07, f0, i1 - 0.02, f1, LOW + 0.92, -1.5 + 0.92, 'z', 'rail', up=True)
     # bulkheads: top (flickers), mid, bottom (dying)
-    z.light('bulkhead', (i0 + 0.09, 2.2, k0 + 1.4), size=(0.28, 0.14), dir=(1, 0, 0), power=16.0, circuit='stair',
-            state='flicker', mount=[i0, 2.2, k0 + 1.4])
+    z.light('bulkhead', (i0 + 0.09, 2.45, k0 + 1.4), size=(0.28, 0.14), dir=(1, 0, 0), power=16.0, circuit='stair',
+            state='flicker', mount=[i0, 2.45, k0 + 1.4])
     z.light('bulkhead', ((i0 + i1) / 2, -1.5 + 2.2, k1 - 0.09), size=(0.28, 0.14), dir=(0, 0, -1), power=16.0,
             circuit='stair', mount=[(i0 + i1) / 2, -1.5 + 2.2, k1])
     z.light('bulkhead', (i1 - 0.09, LOW + 2.25, f0 - 0.4), size=(0.28, 0.14), dir=(-1, 0, 0), power=12.0,
