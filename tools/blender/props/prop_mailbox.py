@@ -3,7 +3,7 @@ mailbox - a curbside rural mailbox on a timber post: a black enamelled steel tun
 (0.165 x 0.48, 0.22 high, rolled beads near both ends) on a 2x6 board carried by a 4x4 post
 with two diagonal braces. The door is hinged at the bottom (sprung a little at the top, its
 latch tab bent out); the red flag on the right-hand side is up. The box is dented on the
-top front corner and creased along the left side; the paint is sun-chalked to grey on top,
+top front corner and creased along the right side; the paint is sun-chalked to grey on top,
 rusting along the seams and the bottom edge. Stick-on gold digits on the left side read
 14 6 - the 2 has peeled off, leaving its cleaner ghost.
 
@@ -50,15 +50,15 @@ def profile(off=0.0, n_top=16, r=0.006):
 
 
 def dents(v):
-    """push the shell in: a round dent on the top front left, a long crease low on the left"""
+    """push the shell in: a round dent on the top front left, a long crease on the right side"""
     axis = Vector((0.0, v.y, ZB + HS))
     d = (v - DENT_TOP).length
     if d < 0.11:
         k = math.exp(-(d / 0.045) ** 2 * 1.6) * 0.017
         v = v + (axis - v).normalized() * k
-    if v.x < -HW + 0.02 and v.z < ZB + HS:
-        g = math.exp(-((v.y - 0.02) / 0.10) ** 2) * math.exp(-((v.z - (ZB + 0.085)) / 0.025) ** 2)
-        v = v + Vector((0.006 * g, 0.0, 0.0))
+    if v.x > HW - 0.02 and v.z < ZB + HS:
+        g = math.exp(-((v.y + 0.09) / 0.09) ** 2) * math.exp(-((v.z - (ZB + 0.09)) / 0.022) ** 2)
+        v = v - Vector((0.006 * g, 0.0, 0.0))
     return v
 
 
