@@ -130,6 +130,7 @@ uniform vec3 uTint;            // albedo multiplier (district tone)
 uniform float uTile;           // metres per texture repeat
 uniform vec4 uBase;            // walls: baseboard colour (linear) and height (m)
 uniform vec3 uDamp;            // walls: rising damp amount, tide-mark amount, tide height (m)
+uniform float uGrimeAmt;       // generic: world-space grime (scuffs, dirt in the low band)
 ${commonPars}
 varying vec3 vWorld;
 varying vec3 vN;
@@ -171,31 +172,34 @@ void main() {
   // (a horizontal face, like the top of a low wall, uses x as its u)
   vec3 T = abs(N.y) > 0.7 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), N));
   float u = dot(P, T);
-  vec2 uv = abs(N.y) > 0.7 ? P.xz / uTile : vec2(u, P.y) / uTile;
+  // height above the floor this wall stands on (the material v; a wall on a
+  // floor at y = 0 has v = y); horizontal faces (wall caps) sit at mid height
+  float hy = abs(N.y) > 0.7 ? 1.0 : vUv0.y;
+  vec2 uv = abs(N.y) > 0.7 ? P.xz / uTile : vec2(u, hy) / uTile;
   alb = texture(uAlbedo, uv).rgb * uTint;
   vec3 nm = texture(uNormal, uv).xyz * 2.0 - 1.0;
   nm.xy *= 0.55 * uHasNormal; // the paper's emboss reads only up close
-  vec3 g = texture(uGrime, vec2(u, P.y) / 9.6).rgb;
-  vec3 g2 = texture(uGrime, vec2(u * 0.5, P.y * 0.25) / 2.4 + 0.21).rgb;
+  vec3 g = texture(uGrime, vec2(u, hy) / 9.6).rgb;
+  vec3 g2 = texture(uGrime, vec2(u * 0.5, hy * 0.25) / 2.4 + 0.21).rgb;
   // rising damp near the floor and drips under the ceiling
-  float damp = smoothstep(0.55, 0.0, P.y + (g2.g - 0.5) * 0.35) * smoothstep(0.35, 0.75, g.b);
-  float drip = smoothstep(uWallH - 0.7, uWallH, P.y + (g2.r - 0.5) * 0.6) * smoothstep(0.62, 0.9, g.r);
+  float damp = smoothstep(0.55, 0.0, hy + (g2.g - 0.5) * 0.35) * smoothstep(0.35, 0.75, g.b);
+  float drip = smoothstep(uWallH - 0.7, uWallH, hy + (g2.r - 0.5) * 0.6) * smoothstep(0.62, 0.9, g.r);
   alb *= 0.94 + 0.10 * g.g;
   alb = mix(alb, alb * vec3(0.78, 0.72, 0.55), damp * 0.8 * uDamp.x);
   alb = mix(alb, alb * vec3(0.72, 0.66, 0.50), drip * 0.6);
   if (uDamp.y > 0.0) {
     // flood tide marks: a soaked band up to a wavy line, a darker crust at the line
     float th = uDamp.z + (g2.r - 0.5) * 0.10 + (g.g - 0.5) * 0.06;
-    float soak = smoothstep(th + 0.02, th - 0.10, P.y);
-    float line = exp(-pow((P.y - th) / 0.018, 2.0)) + 0.5 * exp(-pow((P.y - th + 0.09) / 0.012, 2.0));
+    float soak = smoothstep(th + 0.02, th - 0.10, hy);
+    float line = exp(-pow((hy - th) / 0.018, 2.0)) + 0.5 * exp(-pow((hy - th + 0.09) / 0.012, 2.0));
     alb = mix(alb, alb * vec3(0.80, 0.74, 0.58), soak * uDamp.y);
     alb = mix(alb, alb * vec3(0.55, 0.47, 0.33), clamp(line, 0.0, 1.0) * uDamp.y * (0.6 + 0.4 * g.b));
   }
   // baseboard: slightly glossier paint or wood with a lit top edge
-  if (P.y < uBase.w) {
+  if (hy < uBase.w) {
     alb = uBase.rgb * (0.96 + 0.06 * g.g);
     nm = vec3(0.0, 0.0, 1.0);
-    if (P.y > uBase.w - 0.012) nm = normalize(vec3(0.0, 0.75, 0.66));
+    if (hy > uBase.w - 0.012) nm = normalize(vec3(0.0, 0.75, 0.66));
   }
   Nd = normalize(T * nm.x + vec3(0.0, 1.0, 0.0) * nm.y + N * nm.z);
   Ldom = normalize(N * 0.55 + vec3(0.0, 0.83, 0.0));
@@ -208,6 +212,16 @@ void main() {
     vec3 T = abs(N.y) > 0.7 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), N));
     vec3 B = cross(N, T);
     Nd = normalize(T * nm.x * 0.6 + B * nm.y * 0.6 + N * nm.z);
+  }
+  if (uGrimeAmt > 0.0) {
+    // world-space dirt so repeats do not read: mottling, darker patches, and
+    // on walls a scuffed band low down
+    vec2 gp = abs(N.y) > 0.7 ? P.xz : vec2(dot(P.xz, vec2(-N.z, N.x)), P.y);
+    vec3 g = texture(uGrime, gp / 6.4 + 0.13).rgb;
+    vec3 g2 = texture(uGrime, gp / 3.2 + 0.61).rgb;   // (periods divide 19.2 m: copies of a space match)
+    alb *= mix(1.0, 0.90 + 0.16 * g.g, uGrimeAmt);
+    alb = mix(alb, alb * vec3(0.78, 0.74, 0.66), smoothstep(0.58, 0.9, g.r) * 0.7 * uGrimeAmt);
+    alb *= mix(1.0, 0.93 + 0.1 * g2.b, uGrimeAmt);
   }
   Ldom = abs(N.y) > 0.7 ? vec3(0.0, sign(N.y), 0.0) : normalize(N * 0.55 + vec3(0.0, 0.83, 0.0));
   detailAmt = uHasNormal > 0.5 ? 0.6 : 0.0;

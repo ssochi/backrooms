@@ -34,6 +34,10 @@ export const KITS = {
   // generic (flat colour until a texture is assigned)
   wood_trim: { variant: 'generic', albedo: 'textures/wood_albedo.jpg', tile: 1.2, tint: [0.8, 0.8, 0.8] },
   concrete: { variant: 'generic', tint: [0.42, 0.41, 0.39] },
+  // fire stair: painted block walls, bare concrete treads and soffits
+  cmu: { variant: 'generic', albedo: 'textures/cmu_albedo.jpg', normal: 'textures/cmu_normal.jpg', tile: 1.2, grime: 0.7 },
+  stair_concrete: { variant: 'generic', albedo: 'textures/l1_floor_albedo.jpg', normal: 'textures/l1_floor_normal.jpg', tile: 2.4, tint: [0.86, 0.86, 0.84], grime: 0.6 },
+  concrete_soffit: { variant: 'generic', albedo: 'textures/l1_wall_albedo.jpg', normal: 'textures/l1_wall_normal.jpg', tile: 2.4, tint: [0.98, 0.97, 0.94], grime: 0.35 },
   paint: { variant: 'generic' },
 };
 

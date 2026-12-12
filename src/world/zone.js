@@ -25,7 +25,11 @@ export class Zone {
     return p.startsWith('/') ? p.slice(1) : `zones/${this.id}/${p}`;
   }
 
-  async load(assets, mats, onStage = () => {}) {
+  /** opts.background: build the nav and light field in slices between frames
+   *  and do not bind (the zone becomes current later, see World) */
+  async load(assets, mats, onStage = () => {}, opts = {}) {
+    const bg = !!opts.background;
+    const pause = () => new Promise((r) => requestAnimationFrame(() => r()));
     const zj = await assets.json(this.path('zone.json'));
     this.layout = zj;
     this.kind = zj.kind;
@@ -37,12 +41,17 @@ export class Zone {
     onStage('grid');
     const ras = await assets.rasters(this.path(zj.rasters || 'rasters.json'));
     this.grid = new Grid(ras, ras.px, this.wrap);
-    this.nav = new Nav(null, zj, this.grid);
+    this.nav = new Nav(null, zj, this.grid, { defer: bg });
+    if (bg) await this.nav.buildAsync(pause);
+    if (opts.mark) opts.mark('nav');
     onStage('light');
     this.lights = new LightField(
       { W: this.W, D: this.D, wrap: this.wrap, kind: zj.kind, lights: zj.lights, seed: zj.seed, ceil: zj.ceil, fixtureGrid: zj.fixtureGrid },
-      this.grid
+      this.grid,
+      { defer: bg }
     );
+    if (bg) await this.lights.buildAsync(pause);
+    if (opts.mark) opts.mark('lightfield');
     const lm = zj.lm || null;
     this.lmEnc = lm ? lm.enc : null;
 
@@ -96,6 +105,7 @@ export class Zone {
               base: k.base,
               baseH: k.baseH,
               damp: k.damp,
+              grime: k.grime,
             });
             this._materials.push(m);
             o.material = m;
@@ -119,7 +129,7 @@ export class Zone {
       this._textures.push(this.probe);
     }
     this.probeSize = lm && lm.probe ? [lm.probe.res[0] * lm.probe.cell, lm.probe.res[1] * lm.probe.cell] : [this.W, this.D];
-    this.bind(mats);
+    if (!bg) this.bind(mats);
     onStage('done');
   }
 
@@ -139,6 +149,12 @@ export class Zone {
     s.uLmax.value = lm.lmax || 6;
     s.uLmK.value = Math.log(1 + (lm.lmax || 6) / (lm.a0 || 0.02));
     s.uProbeSize.value.set(this.probeSize[0], this.probeSize[1]);
+    // air: fog colour and density per zone (zone.json "atmos")
+    const at = this.layout.atmos || {};
+    if (!mats.fog0) mats.fog0 = [s.uFogColor.value.clone(), s.uFogDensity.value];
+    if (at.fog) s.uFogColor.value.setRGB(at.fog[0], at.fog[1], at.fog[2]);
+    else s.uFogColor.value.copy(mats.fog0[0]);
+    s.uFogDensity.value = at.density !== undefined ? at.density : mats.fog0[1];
     if (this.probe) s.uProbe.value = this.probe;
     else {
       const t = new THREE.DataTexture(new Uint8Array([200, 196, 180, 255]), 1, 1);

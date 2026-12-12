@@ -5,6 +5,7 @@ import { Assets } from '../core/assets.js';
 import { Renderer } from '../render/renderer.js';
 import { Materials } from '../render/materials.js';
 import { Zone } from '../world/zone.js';
+import { World } from '../world/world.js';
 import { Sandbox } from './sandbox.js';
 import { Props } from '../world/props.js';
 import { Player, CameraRig } from '../player/player.js';
@@ -13,6 +14,7 @@ import { AudioEngine } from '../audio/audio.js';
 import { Soundscape, LEVEL0_SOUNDS } from '../audio/soundscape.js';
 import { Chapter1 } from './chapter1.js';
 import { LobbyChapter } from './lobby.js';
+import { A2Chapter } from './a2.js';
 import { UI } from './ui.js';
 import { NoteReader } from './notes.js';
 import { STRINGS } from './strings.js';
@@ -44,6 +46,7 @@ export class Game {
     // notes are picked up and held in front of the lens (rendered in the
     // renderer's overlay pass so the page never clips into a wall)
     this.reader = new NoteReader(this.camera, this.renderer.overlay);
+    this.world = new World(this);
     this.reading = null; // { id, transcript }
     this.state = 'boot';
     this.time = 0;
@@ -111,8 +114,12 @@ export class Game {
     const manifestJob = this.audio.loadManifest(a);
     await texJobs;
     // the zone to play: v1's Level 0 by default, any zone with ?zone=<id>
-    const zoneId = new URLSearchParams(location.search).get('zone') || 'lobby';
-    this.story = zoneId === 'l0_v1' || zoneId === 'lobby';
+    const q = new URLSearchParams(location.search);
+    const zoneId = q.get('zone') || 'lobby';
+    this.startZone = zoneId;
+    // (the stair down to A2 opens while A2 is being built: ?a2)
+    this.devA2 = q.has('a2') || zoneId === 'a2';
+    this.story = ['l0_v1', 'lobby', 'a2'].includes(zoneId);
     this.lobby = zoneId === 'lobby';
     this.level = new Zone(zoneId);
     await this.level.load(a, this.mats);
@@ -129,7 +136,7 @@ export class Game {
     await this.entity.load();
     this.scene.add(this.entity.root);
     this.player = new Player(this.level);
-    this.chapter = this.lobby ? new LobbyChapter(this) : this.story ? new Chapter1(this) : new Sandbox(this);
+    this.chapter = this._makeChapter();
     this.entity.onCapture = () => this.chapter.capture();
     await manifestJob;
     this.ui.setAudioManifest(this.audio.manifest);
@@ -137,7 +144,7 @@ export class Game {
     this.audio.level = this.level;
     // warm up shaders
     const sp = this.level.feature('spawn') || { pos: [this.level.W / 2, this.level.D / 2], yaw: 0 };
-    this.player.spawn(sp.pos[0], sp.pos[sp.pos.length - 1], sp.yaw + (this.story && !this.lobby ? Math.PI : 0));
+    this.player.spawn(sp.pos[0], sp.pos[sp.pos.length - 1], this._spawnYaw(sp));
     this.rig.update(0.016, this.player);
     this._updateWorld(0.016);
     this.renderer.gl.compile(this.scene, this.camera);
@@ -278,6 +285,11 @@ export class Game {
     const before = this.assets.done, total0 = this.assets.total;
     this.assets.onProgress = (d, t) => this.ui.boot(t - total0 > 0 ? (d - before) / (t - total0) : 1);
     await this.audio.load(LEVEL0_SOUNDS, this.assets);
+    if (this.level.id !== this.startZone) {
+      // the tape moved on to another zone: a new run starts back at the top
+      await this.world.prefetch(this.startZone);
+      this.world.swap(null);
+    }
     this.ui.hideAll();
     this.audio.play('vcr_insert', { gain: 0.8, bus: 'ui' });
     this.resetWorld();
@@ -288,9 +300,23 @@ export class Game {
     this.input.discardLook();
     if (!this.input.locked) this.input.requestLock();
     this.cam.resetExposure = true;
-    this.chapter = this.lobby ? new LobbyChapter(this) : this.story ? new Chapter1(this) : new Sandbox(this);
+    this.chapter = this._makeChapter();
     this.entity.onCapture = () => this.chapter.capture();
     this.chapter.start();
+  }
+
+  /** the script for the zone you are in */
+  _makeChapter() {
+    const id = this.level.id;
+    if (id === 'lobby') return new LobbyChapter(this);
+    if (id === 'a2') return new A2Chapter(this);
+    if (this.story) return new Chapter1(this);
+    return new Sandbox(this);
+  }
+
+  /** v1's Level 0 faced the other way */
+  _spawnYaw(sp) {
+    return sp.yaw + (this.level.id === 'l0_v1' ? Math.PI : 0);
   }
 
   pause() {
@@ -361,11 +387,12 @@ export class Game {
     const L = this.level.lights;
     L.resetAll();
     const d = this.props.door;
-    if (d) {
+    if (d && !d.fire) {
       d.open = 0;
       d.opening = false;
       if (d.leaf) d.leaf.rotation.y = 0;
     }
+    if (this.props.doors) this.props.doors.reset();
     for (const it of this.props.interactables) if (it.prompt0) it.prompt = it.prompt0;
     const p = this.player;
     p.battery = 1;
@@ -424,7 +451,7 @@ export class Game {
     if (this.entity) this.entity.despawn();
     const sp = this.level && this.level.feature('spawn');
     if (sp) {
-      this.player.spawn(sp.pos[0], sp.pos[sp.pos.length - 1], sp.yaw + (this.story && !this.lobby ? Math.PI : 0));
+      this.player.spawn(sp.pos[0], sp.pos[sp.pos.length - 1], this._spawnYaw(sp));
       this.player.crouching = false;
       this.player.crouch = 0;
       this.rig.snap(this.player);
@@ -572,7 +599,7 @@ export class Game {
       this.ui.readHint(reader.state === 'hold' ? this.ui.s.readHint : '');
       this.entity.update(dt, p, this.chapter.entityCtx || {});
       this.level.lights.update(dt, p.x, p.z);
-      this.props.update(dt);
+      this.props.update(dt, p);
       this.soundscape.update(dt, p, this.level.lights);
       p.fear = this.soundscape.fear;
       // interaction

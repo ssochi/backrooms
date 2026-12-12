@@ -66,8 +66,13 @@ await page.evaluate(([lazy, fromChase, trace]) => {
     const ck = F('crack');
     goals.push({ name: 'crack_out', x: ck.pos[0], z: ck.pos[1] - 0.9, reach: 0.45, run: !lazy });
     goals.push({ name: 'crack_in', x: ck.pos[0], z: ck.pos[1] + 1.0, reach: 0.45, run: !lazy });
-    const door = it('exit_door');
-    goals.push({ name: 'exit_door', x: door.x, z: door.z, interact: 'exit_door', reach: 0.7 });
+    const pd = it('door_pocket');
+    goals.push({ name: 'pocket_door', x: pd.x + 0.5, z: pd.z, interact: 'door_pocket', reach: 0.7 });
+    const st = g.level.feature('stair');
+    goals.push({ name: 'stair_top', x: st.top[0], z: st.top[1], reach: 0.5 });
+    goals.push({ name: 'stair_bottom', x: st.bottom[0] + 0.4, z: st.bottom[1], reach: 0.5 });
+    const bd = it('door_stair_bottom');
+    goals.push({ name: 'bottom_door', x: bd.x + 0.3, z: bd.z, interact: 'door_stair_bottom', reach: 0.7, exit: true });
   }
   const camp = lobby ? null : it('camp_note');
   if (!lobby) {
@@ -87,7 +92,7 @@ await page.evaluate(([lazy, fromChase, trace]) => {
   goals.push({ name: 'gap_before', x: (gap.before[0] + 0.5) * hc, z: (gap.before[1] + 0.5) * hc, reach: 0.5, run: !lazy });
   goals.push({ name: 'gap_after', x: (gap.after[0] + 0.5) * hc, z: (gap.after[1] + 0.5) * hc, reach: 0.5, run: !lazy });
   const door = it('exit_door');
-  goals.push({ name: 'exit_door', x: door.x, z: door.z, interact: 'exit_door', reach: 0.7, run: !lazy });
+  goals.push({ name: 'exit_door', x: door.x, z: door.z, interact: 'exit_door', reach: 0.7, run: !lazy, exit: true });
   }
 
   const origInteract = g.chapter.interact.bind(g.chapter);
@@ -192,7 +197,7 @@ await page.evaluate(([lazy, fromChase, trace]) => {
         p.pitch = Math.atan2(item.y - camY, Math.hypot(ix, iz));
         bot.aimT += dt;
         // done with it already (a note goes back down where it was)
-        const done = goal.interact !== 'exit_door' && bot.lastInteract === goal.interact;
+        const done = !goal.exit && bot.lastInteract === goal.interact;
         if (bot.aimT > 0.4 && !done) {
           hits.add('KeyE');
           if (bot.aimT > 0.45) {
@@ -200,10 +205,10 @@ await page.evaluate(([lazy, fromChase, trace]) => {
             bot.tries = (bot.tries || 0) + 1;
           }
         }
-        if (goal.interact === 'exit_door' && g.chapter.seq && g.chapter.seq.name === 'exit') {
+        if (goal.exit && g.chapter.seq && g.chapter.seq.name === 'exit') {
           say('exit door opened');
           bot.gi++;
-        } else if (goal.interact !== 'exit_door' && bot.lastInteract === goal.interact) {
+        } else if (!goal.exit && bot.lastInteract === goal.interact) {
           say('interacted ' + goal.interact);
           bot.gi++;
           bot.tries = 0;

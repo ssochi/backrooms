@@ -1298,5 +1298,267 @@
       "license": "CC BY 4.0",
       "title": "Whispers.wav"
     }
+  ],
+  "camp_radio": [
+    {
+      "file": "beacon/camp_radio_1",
+      "loop": true,
+      "duration": 22.263,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/cognito%20perceptu/sounds/117140/",
+      "author": "cognito perceptu",
+      "license": "CC0 1.0",
+      "title": "static obscured voices 570 kHz.wav",
+      "excerpt": "from 0.2 s to 24.463 s, crossfaded loop (2 s tail crossfaded into the head)"
+    }
+  ],
+  "tv_programme": [
+    {
+      "file": "beacon/tv_programme_1",
+      "loop": true,
+      "duration": 27.85,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/milcahrawr/sounds/735844/",
+      "author": "milcahrawr",
+      "license": "CC0 1.0",
+      "title": "Muffled News Program",
+      "excerpt": "from 66.75 s to 95.5 s, crossfaded loop (0.9 s tail crossfaded into the head)"
+    },
+    {
+      "file": "beacon/tv_programme_2",
+      "loop": true,
+      "duration": 32.7,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/milcahrawr/sounds/875352/",
+      "author": "milcahrawr",
+      "license": "CC0 1.0",
+      "title": "Muffled Game Show #1",
+      "excerpt": "from 213.6 s to 247 s, crossfaded loop (0.7 s tail crossfaded into the head)"
+    }
+  ],
+  "fridge_hum": [
+    {
+      "file": "beacon/fridge_hum_1",
+      "loop": true,
+      "duration": 27.813,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/Ambiabstract/sounds/703671/",
+      "author": "Ambiabstract",
+      "license": "CC0 1.0",
+      "title": "ussr_fridge_zil_compressor_01a_full.wav",
+      "excerpt": "from 120 s to 149.813 s, crossfaded loop (2 s tail crossfaded into the head)"
+    },
+    {
+      "file": "beacon/fridge_hum_2",
+      "loop": true,
+      "duration": 29.964,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/karlis.stigis/sounds/168641/",
+      "author": "karlis.stigis",
+      "license": "CC0 1.0",
+      "title": "Old Fridge",
+      "excerpt": "from 86.5 s to 118.464 s, crossfaded loop (2 s tail crossfaded into the head)"
+    }
+  ],
+  "phone_ring": [
+    {
+      "file": "beacon/phone_ring_1",
+      "loop": false,
+      "duration": 9.5,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/mycompasstv/sounds/456433/",
+      "author": "mycompasstv",
+      "license": "CC0 1.0",
+      "title": "Old Rotary Phone Ringing - Western Electric Bell 500 phone",
+      "excerpt": "from 7.1 s to 16.6 s"
+    },
+    {
+      "file": "beacon/phone_ring_2",
+      "loop": false,
+      "duration": 10.2,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/knufds/sounds/345812/",
+      "author": "knufds",
+      "license": "CC0 1.0",
+      "title": "Ringtone: Kitchen phone (take 1)",
+      "excerpt": "from 0 s to 10.2 s"
+    }
+  ],
+  "phone_pickup": [
+    {
+      "file": "beacon/phone_pickup_1",
+      "loop": false,
+      "duration": 0.6,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/Nox_Sound/sounds/559475/",
+      "author": "Nox_Sound",
+      "license": "CC0 1.0",
+      "title": "Foley_Phone_Old_PickUp_HangUp_Mono.wav",
+      "excerpt": "from 0.9 s to 1.5 s"
+    },
+    {
+      "file": "beacon/phone_pickup_2",
+      "loop": false,
+      "duration": 0.58,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/Nox_Sound/sounds/559475/",
+      "author": "Nox_Sound",
+      "license": "CC0 1.0",
+      "title": "Foley_Phone_Old_PickUp_HangUp_Mono.wav",
+      "excerpt": "from 1.92 s to 2.5 s"
+    }
+  ],
+  "vcr_play": [
+    {
+      "file": "beacon/vcr_play_1",
+      "loop": false,
+      "duration": 7.12,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/matrixx2k/sounds/745242/",
+      "author": "matrixx2k",
+      "license": "CC0 1.0",
+      "title": "VCR Stop and Eject",
+      "excerpt": "from 0 s to 7.12 s"
+    },
+    {
+      "file": "beacon/vcr_play_2",
+      "loop": false,
+      "duration": 3.55,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/spottieleonard/sounds/698644/",
+      "author": "spottieleonard",
+      "license": "CC0 1.0",
+      "title": "Panasonic PV-V4020 Eject",
+      "excerpt": "from 0.25 s to 3.8 s"
+    }
+  ],
+  "crt_on": [
+    {
+      "file": "beacon/crt_on_1",
+      "loop": false,
+      "duration": 5.45,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/Sanderboah/sounds/838726/",
+      "author": "Sanderboah",
+      "license": "CC0 1.0",
+      "title": "CRT TV turn on and off",
+      "excerpt": "from 1.15 s to 6.6 s"
+    },
+    {
+      "file": "beacon/crt_on_2",
+      "loop": false,
+      "duration": 6.2,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/Fission9/sounds/693860/",
+      "author": "Fission9",
+      "license": "CC0 1.0",
+      "title": "CRT TV Switches On",
+      "excerpt": "from 0.1 s to 6.3 s"
+    }
+  ],
+  "crt_whine": [
+    {
+      "file": "beacon/crt_whine_1",
+      "loop": true,
+      "duration": 15.29,
+      "gain_hint": 0.4,
+      "source_url": "https://freesound.org/people/Fission9/sounds/693863/",
+      "author": "Fission9",
+      "license": "CC0 1.0",
+      "title": "CRT TV Whine",
+      "excerpt": "from 0.3 s to 16.59 s, crossfaded loop (1 s tail crossfaded into the head)"
+    }
+  ],
+  "drip_single": [
+    {
+      "file": "beacon/drip_single_1",
+      "loop": false,
+      "duration": 0.78,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/csaszi/sounds/350277/",
+      "author": "csaszi",
+      "license": "CC0 1.0",
+      "title": "Water dripping in a bucket_CsG.wav",
+      "excerpt": "from 9.7 s to 10.48 s"
+    },
+    {
+      "file": "beacon/drip_single_2",
+      "loop": false,
+      "duration": 0.78,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/csaszi/sounds/350277/",
+      "author": "csaszi",
+      "license": "CC0 1.0",
+      "title": "Water dripping in a bucket_CsG.wav",
+      "excerpt": "from 24.25 s to 25.03 s"
+    },
+    {
+      "file": "beacon/drip_single_3",
+      "loop": false,
+      "duration": 0.78,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/csaszi/sounds/350277/",
+      "author": "csaszi",
+      "license": "CC0 1.0",
+      "title": "Water dripping in a bucket_CsG.wav",
+      "excerpt": "from 33.92 s to 34.7 s"
+    },
+    {
+      "file": "beacon/drip_single_4",
+      "loop": false,
+      "duration": 0.78,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/csaszi/sounds/350277/",
+      "author": "csaszi",
+      "license": "CC0 1.0",
+      "title": "Water dripping in a bucket_CsG.wav",
+      "excerpt": "from 62.975 s to 63.755 s"
+    },
+    {
+      "file": "beacon/drip_single_5",
+      "loop": false,
+      "duration": 0.78,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/csaszi/sounds/350277/",
+      "author": "csaszi",
+      "license": "CC0 1.0",
+      "title": "Water dripping in a bucket_CsG.wav",
+      "excerpt": "from 82.355 s to 83.135 s"
+    }
+  ],
+  "bucket_kick": [
+    {
+      "file": "beacon/bucket_kick_1",
+      "loop": false,
+      "duration": 2.08,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/TheGreenEyedGhost/sounds/707785/",
+      "author": "TheGreenEyedGhost",
+      "license": "CC0 1.0",
+      "title": "Kicking_a_paint_bucket_1",
+      "excerpt": "from 7.62 s to 9.7 s"
+    },
+    {
+      "file": "beacon/bucket_kick_2",
+      "loop": false,
+      "duration": 2.78,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/TheGreenEyedGhost/sounds/707785/",
+      "author": "TheGreenEyedGhost",
+      "license": "CC0 1.0",
+      "title": "Kicking_a_paint_bucket_1",
+      "excerpt": "from 0.12 s to 2.9 s"
+    },
+    {
+      "file": "beacon/bucket_kick_3",
+      "loop": false,
+      "duration": 1.25,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/N.A.N.I./sounds/128618/",
+      "author": "N.A.N.I.",
+      "license": "CC0 1.0",
+      "title": "plastic bucket drop.wav",
+      "excerpt": "from 4.45 s to 5.7 s"
+    }
   ]
 }

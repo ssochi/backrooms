@@ -53,7 +53,7 @@ class Heap {
 export class Nav {
   /** src: the v1 nav.png ImageData (1.2 m lattice), or null to build a 0.6 m
    *  grid from the zone's rasters (any geometry) */
-  constructor(src, layout, grid) {
+  constructor(src, layout, grid, opts = {}) {
     this.grid = grid;
     this.wrap = grid.wrap;
     if (src && src.data) {
@@ -65,11 +65,12 @@ export class Nav {
       this.hc = 0.6;
       this.nx = Math.round(grid.W / this.hc);
       this.nz = Math.round(grid.D / this.hc);
-      const b = Nav.build(grid, this.hc, this.nx, this.nz);
-      this.bits = b.bits;
+      const N0 = this.nx * this.nz;
+      this.bits = new Uint8Array(N0);
       // where to stand in each cell (its centre may be inside a wall)
-      this.ptx = b.px;
-      this.ptz = b.pz;
+      this.ptx = new Float32Array(N0);
+      this.ptz = new Float32Array(N0);
+      if (!opts.defer) for (const _ of this._steps());
     }
     this.n = this.nx;
     const N = this.nx * this.nz;
@@ -82,53 +83,91 @@ export class Nav {
   /** passability bits from the rasters: 1/2 east/south open for the tall
    *  one, 4/8 for the player (cracks), 16 the tall one cannot stand here,
    *  32 the player cannot */
-  static build(grid, hc, nx, nz) {
-    const N = nx * nz;
-    const bits = new Uint8Array(N);
-    const fe = new Uint8Array(N), fp = new Uint8Array(N);
-    const cx = new Float32Array(N), cz = new Float32Array(N);
+  *_steps() {
+    const { grid, hc, nx, nz, bits, ptx, ptz } = this;
     for (let j = 0; j < nz; j++) {
-      for (let i = 0; i < nx; i++) {
-        const k = j * nx + i;
-        // stand at the cell centre, or the nearest free spot inside the cell:
-        // first for the tall one (0.3 m, dilated), else for the player (0.2 m,
-        // so cracks only it fits through still get a point)
-        const ox = (i + 0.5) * hc, oz = (j + 0.5) * hc;
-        let x = ox, z = oz;
-        if (grid.hitsCircle(x, z, 0.3, true)) {
-          let q = grid.nearestFree(ox, oz, 0.3, true, hc * 0.45);
-          if (grid.hitsCircle(q[0], q[1], 0.3, true)) q = grid.nearestFree(ox, oz, 0.215, false, hc * 0.45);
-          if (!grid.hitsCircle(q[0], q[1], 0.2, false)) [x, z] = q;
-        }
-        cx[k] = x;
-        cz[k] = z;
-        fe[k] = grid.hitsCircle(x, z, 0.3, true) ? 0 : 1;
-        fp[k] = grid.hitsCircle(x, z, 0.22, false) ? 0 : 1;
-        if (!fe[k]) bits[k] |= 16;
-        if (!fp[k]) bits[k] |= 32;
+      if (j % 4 === 0) yield;
+      for (let i = 0; i < nx; i++) Nav._point(grid, hc, nx, i, j, bits, ptx, ptz);
+    }
+    for (let j = 0; j < nz; j++) {
+      if (j % 4 === 0) yield;
+      for (let i = 0; i < nx; i++) Nav._edges(grid, nx, nz, i, j, bits, ptx, ptz);
+    }
+  }
+
+  /** build in slices of ~budget ms (a zone loading while you play) */
+  async buildAsync(pause, budget = 6) {
+    let ts = performance.now();
+    for (const _ of this._steps()) {
+      if (performance.now() - ts > budget) {
+        await pause();
+        ts = performance.now();
       }
     }
-    const nb = (i, j) => {
-      if (grid.wrap) return mod(j, nz) * nx + mod(i, nx);
-      return i < 0 || j < 0 || i >= nx || j >= nz ? -1 : j * nx + i;
+  }
+
+  /** where to stand in cell (i, j) and who can stand there: the cell centre,
+   *  or the nearest free spot inside the cell, first for the tall one (0.3 m,
+   *  dilated), else for the player (0.2 m, so cracks only it fits through
+   *  still get a point) */
+  static _point(grid, hc, nx, i, j, bits, cx, cz) {
+    const k = j * nx + i;
+    const ox = (i + 0.5) * hc, oz = (j + 0.5) * hc;
+    let x = ox, z = oz;
+    if (grid.hitsCircle(x, z, 0.3, true)) {
+      let q = grid.nearestFree(ox, oz, 0.3, true, hc * 0.45);
+      if (grid.hitsCircle(q[0], q[1], 0.3, true)) q = grid.nearestFree(ox, oz, 0.215, false, hc * 0.45);
+      if (!grid.hitsCircle(q[0], q[1], 0.2, false)) [x, z] = q;
+    }
+    cx[k] = x;
+    cz[k] = z;
+    bits[k] &= ~(16 | 32);
+    if (grid.hitsCircle(x, z, 0.3, true)) bits[k] |= 16;
+    if (grid.hitsCircle(x, z, 0.22, false)) bits[k] |= 32;
+  }
+
+  /** the east and south passability bits of cell (i, j) */
+  static _edges(grid, nx, nz, i, j, bits, cx, cz) {
+    const k = j * nx + i;
+    bits[k] &= ~(1 | 2 | 4 | 8);
+    const fe = !(bits[k] & 16), fp = !(bits[k] & 32);
+    for (const [di, dj, be, bp] of [[1, 0, 1, 4], [0, 1, 2, 8]]) {
+      let m;
+      if (grid.wrap) m = mod(j + dj, nz) * nx + mod(i + di, nx);
+      else m = i + di >= nx || j + dj >= nz ? -1 : (j + dj) * nx + i + di;
+      if (m < 0) continue;
+      // the neighbour's point, unwrapped next to this one
+      const mx = cx[k] + (cx[m] - cx[k] - (grid.wrap ? Math.round((cx[m] - cx[k]) / grid.W) * grid.W : 0));
+      const mz = cz[k] + (cz[m] - cz[k] - (grid.wrap ? Math.round((cz[m] - cz[k]) / grid.D) * grid.D : 0));
+      const dh = Math.abs(grid.heightAt(cx[k], cz[k]) - grid.heightAt(cx[m], cz[m]));
+      if (dh > 0.45) continue;
+      const feM = !(bits[m] & 16), fpM = !(bits[m] & 32);
+      if (fe && feM && grid.los(cx[k], cz[k], mx, mz, true)) bits[k] |= be;
+      if (fp && fpM && grid.los(cx[k], cz[k], mx, mz, 'walk')) bits[k] |= bp;
+    }
+  }
+
+  /** the rasters changed inside a rectangle (a door opened or shut): rebuild
+   *  the cells around it */
+  refresh(x0, z0, x1, z1) {
+    if (!this.ptx) return;
+    const hc = this.hc, nx = this.nx, nz = this.nz, grid = this.grid;
+    const i0 = Math.floor(x0 / hc) - 1, i1 = Math.floor(x1 / hc) + 1;
+    const j0 = Math.floor(z0 / hc) - 1, j1 = Math.floor(z1 / hc) + 1;
+    const cells = (a0, a1, b0, b1, fn) => {
+      for (let j = b0; j <= b1; j++) {
+        for (let i = a0; i <= a1; i++) {
+          let ii = i, jj = j;
+          if (grid.wrap) {
+            ii = mod(i, nx);
+            jj = mod(j, nz);
+          } else if (i < 0 || j < 0 || i >= nx || j >= nz) continue;
+          fn(ii, jj);
+        }
+      }
     };
-    for (let j = 0; j < nz; j++) {
-      for (let i = 0; i < nx; i++) {
-        const k = j * nx + i;
-        for (const [di, dj, be, bp] of [[1, 0, 1, 4], [0, 1, 2, 8]]) {
-          const m = nb(i + di, j + dj);
-          if (m < 0) continue;
-          // the neighbour's point, unwrapped next to this one
-          const mx = cx[k] + (cx[m] - cx[k] - (grid.wrap ? Math.round((cx[m] - cx[k]) / grid.W) * grid.W : 0));
-          const mz = cz[k] + (cz[m] - cz[k] - (grid.wrap ? Math.round((cz[m] - cz[k]) / grid.D) * grid.D : 0));
-          const dh = Math.abs(grid.heightAt(cx[k], cz[k]) - grid.heightAt(cx[m], cz[m]));
-          if (dh > 0.45) continue;
-          if (fe[k] && fe[m] && grid.los(cx[k], cz[k], mx, mz, true)) bits[k] |= be;
-          if (fp[k] && fp[m] && grid.los(cx[k], cz[k], mx, mz, 'walk')) bits[k] |= bp;
-        }
-      }
-    }
-    return { bits, px: cx, pz: cz };
+    cells(i0, i1, j0, j1, (i, j) => Nav._point(grid, hc, nx, i, j, this.bits, this.ptx, this.ptz));
+    cells(i0 - 1, i1, j0 - 1, j1, (i, j) => Nav._edges(grid, nx, nz, i, j, this.bits, this.ptx, this.ptz));
   }
 
   idx(x, y) {

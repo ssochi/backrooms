@@ -89,10 +89,14 @@ class Zone:
         self.quads = []          # {m, p: 4 points, n, tier, uv0: 4 (u,v) in metres}
         self.modules = []        # {name, pos, yaw, params, tier, mats}
         self.props = []          # {model, pos, yaw, scale, static}
+        self.occluders = []      # bake-only boxes (a closed door): in the bake scene, not in the chunk
         self.lights = []
         self.features = []
         self.sounds = []         # placed sound sources / beacons
         self.meta = {}
+        # walls' material v is the height above this level (the wallpaper's
+        # baseboard, damp and drips follow the floor a wall stands on)
+        self.vbase = 0.0
 
     # ------------------------------------------------------------------ surfaces
     def surface(self, name, bake, tier='wall', **runtime):
@@ -228,6 +232,50 @@ class Zone:
                 uv = [(p[0], -p[2]) for p in pts]
                 self._add_quad(mat, pts, (0, 1 if up else -1, 0), tier, uv)
 
+    def slope(self, x0, z0, x1, z1, y0, y1, axis, mat, up=False, tier=None):
+        """a rectangle over [x0,x1] x [z0,z1] whose height runs linearly along
+        `axis` ('x' or 'z') from y0 at the low coordinate to y1 at the high one
+        (a stair soffit, a ramp). up = faces up. Split at chunk lines."""
+        tier = tier or self.surfaces.get(mat, {}).get('tier', 'floor' if up else 'ceiling')
+        a, b = sorted((x0, x1))
+        c, d = sorted((z0, z1))
+        lo, hi = (a, b) if axis == 'x' else (c, d)
+        k = (y1 - y0) / (hi - lo)
+        yat = lambda t: y0 + (t - lo) * k
+        L = math.sqrt(1 + k * k)
+        if axis == 'x':
+            n = (-k / L, 1 / L, 0) if up else (k / L, -1 / L, 0)
+        else:
+            n = (0, 1 / L, -k / L) if up else (0, -1 / L, k / L)
+        xs = [a] + self._chunk_lines(a, b, self.chunk) + [b]
+        zs = [c] + self._chunk_lines(c, d, self.chunk) + [d]
+        for i in range(len(xs) - 1):
+            for j in range(len(zs) - 1):
+                qa, qb, qc, qd = xs[i], xs[i + 1], zs[j], zs[j + 1]
+                if qb - qa < 1e-4 or qd - qc < 1e-4:
+                    continue
+                corners = [(qa, qc), (qb, qc), (qb, qd), (qa, qd)]
+                pts = [(px, yat(px if axis == 'x' else pz), pz) for (px, pz) in corners]
+                # material uv in metres along the surface (no stretching on the slope)
+                if axis == 'x':
+                    uv = [((p[0] - lo) * L, -p[2]) for p in pts]
+                else:
+                    uv = [(p[0], -(p[2] - lo) * L) for p in pts]
+                if not up:
+                    pts = pts[::-1]
+                    uv = uv[::-1]
+                self._add_quad(mat, pts, n, tier, uv)
+
+    def occluder(self, x0, y0, z0, x1, y1, z1, color=(120, 120, 120), name=None):
+        """a box that only exists in the bake (it casts shadow and blocks light,
+        then the game draws its own object there: a closed door)"""
+        rec = {'box': [_r(v) for v in (min(x0, x1), min(y0, y1), min(z0, z1), max(x0, x1), max(y0, y1), max(z0, z1))],
+               'color': list(color)}
+        if name:
+            rec['name'] = name
+        self.occluders.append(rec)
+        return rec
+
     def vquad(self, ax, az, bx, bz, y0, y1, mat, normal, tier=None, u0=0.0):
         """vertical rectangle from (ax,az) to (bx,bz), y0..y1, facing `normal`
         ((nx, nz) horizontal). Split at chunk lines along its length."""
@@ -258,7 +306,8 @@ class Zone:
             s0, s1 = u0 + t0 * L, u0 + t1 * L
             if dx * nz - dz * nx < 0:
                 s0, s1 = -s0, -s1
-            uv = [(s0, y0), (s1, y0), (s1, y1), (s0, y1)]
+            vb = self.vbase
+            uv = [(s0, y0 - vb), (s1, y0 - vb), (s1, y1 - vb), (s0, y1 - vb)]
             self._add_quad(mat, pts, (nx, 0, nz), tier, uv)
 
     # ------------------------------------------------------------------ primitives
@@ -630,6 +679,8 @@ class Zone:
             'quads': self.quads, 'modules': self.modules, 'props': self.props,
             'lights': self.lights, 'chunks': chunks,
         }
+        if self.occluders:
+            src['occluders'] = self.occluders
         with open(os.path.join(src_dir, 'src.json'), 'w') as f:
             json.dump(src, f, separators=(',', ':'))
         runtime = {

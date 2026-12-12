@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { rng, wrapDelta } from '../core/util.js';
 import { NoteSheet, loadPaperDetail } from '../game/notes.js';
 import { buildLobbyProps, LOBBY_MODELS } from './lobbyprops.js';
+import { FireDoors } from './doors.js';
 
 const PROP_FILES = {
   tripod: 'models/props/tripod_camcorder.glb',
@@ -16,7 +17,15 @@ const PROP_FILES = {
   outlet: 'models/props/wall_outlet.glb',
   door: 'models/props/exit_door.glb',
   sign: 'models/props/exit_sign.glb',
+  bulkhead: 'models/props/bulkhead.glb',
+  ceiling_dish: 'models/props/ceiling_dish.glb',
+  linear_strip: 'models/props/linear_strip.glb',
+  work_lamp: 'models/props/work_lamp.glb',
 };
+
+// light fixture kinds -> model key (see tools/blender/props/README.md)
+const FIXTURE_MODELS = { bulkhead: 'bulkhead', round: 'ceiling_dish', linear: 'linear_strip', work_lamp: 'work_lamp' };
+const FIXTURE_GAIN = { bulkhead: 2.2, round: 2.0, linear: 2.4, work_lamp: 6.0 };
 
 /** three.js yaw so that local +Z (model front) faces direction (dx,dz) */
 export const faceYaw = (dx, dz) => Math.atan2(dx, dz);
@@ -114,6 +123,8 @@ export class Props {
     this.interactables = [];
     this.models = {};
     this.door = null;
+    this.doors = null;
+    this.fixtures = []; // {f (light-field fixture), mat, color, gain}
     this.notes = {}; // id -> NoteSheet
     // the rebuilt Level 0 has its own notes and set dressing
     this.lobby = !!(level && level.id === 'lobby');
@@ -327,6 +338,13 @@ export class Props {
       signEmit.setRGB(3.2, 0.25, 0.1);
     }
 
+    // --- fire doors in real openings (the v2 zones) ------------------------------
+    this.doors = new FireDoors(this);
+    this.doors.build();
+
+    // --- light fixtures other than the lobby's troffers --------------------------
+    this._fixtures();
+
     // --- decor -----------------------------------------------------------------------
     for (const f of lv.features('chair')) this.add(this.make('chair', [0.45, 0.85, 0.5, 0x6a4020]), f.pos[0], f.pos[1], 0, f.yaw);
     for (const f of lv.features('chair_fallen')) {
@@ -494,7 +512,91 @@ export class Props {
     return best;
   }
 
-  update(dt) {
+  /** free what this zone's props own (canvas textures, converted materials);
+   *  model geometry and model textures are shared with the asset cache */
+  dispose() {
+    if (this.root.parent) this.root.parent.remove(this.root);
+    const seen = new Set();
+    this.root.traverse((o) => {
+      const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      for (const m of mats) {
+        if (seen.has(m)) continue;
+        seen.add(m);
+        if (m.uniforms) {
+          for (const k in m.uniforms) {
+            const v = m.uniforms[k].value;
+            if (v && v.isCanvasTexture) v.dispose();
+          }
+        }
+        if (m.map && m.map.isCanvasTexture) m.map.dispose();
+        m.dispose();
+      }
+    });
+    this.items.length = 0;
+    this.interactables.length = 0;
+  }
+
+  /** a model for each light whose fixture has one; its lens follows the light */
+  _fixtures() {
+    const lv = this.level;
+    if (!lv.layout || !lv.layout.lights) return;
+    const LF = lv.lights;
+    for (const L of lv.layout.lights) {
+      const kind = L.fixture || L.kind;
+      const f = LF.fixtures[L.id];
+      if (!f) continue;
+      const d = L.dir || [0, -1, 0];
+      if (kind === 'exit_sign_pendant') {
+        const emit = new THREE.Color(0, 0, 0);
+        let sign;
+        if (this.models.sign) {
+          sign = this.models.sign.scene.clone(true);
+          this.mats.convert(sign, {
+            exit_letters: (m) => {
+              const mm = this.mats.dynamic(m, { emissive: emit });
+              if (!m.emissiveMap) {
+                mm.uniforms.uMap.value = exitSignTexture();
+                mm.uniforms.uHasMap.value = 1;
+              }
+              return mm;
+            },
+          });
+        } else {
+          sign = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.19, 0.06), this.mats.dynamic(null, { emissive: emit }));
+          sign.geometry.translate(0, -0.125, 0);
+        }
+        this.add(sign, L.pos[0], L.pos[2], lv.wallH, faceYaw(d[0], d[2]));
+        const rec = { f, emit, color: [3.2, 0.25, 0.1], mod: 1 };
+        this.fixtures.push(rec);
+        this.exitSign = rec;
+        continue;
+      }
+      const model = this.models[FIXTURE_MODELS[kind]];
+      if (!model) continue;
+      const obj = model.scene.clone(true);
+      const emit = new THREE.Color(0, 0, 0);
+      this.mats.convert(obj, { lens: (m) => this.mats.dynamic(m, { emissive: emit }) });
+      const c = L.color || [1, 0.95, 0.85];
+      const gain = FIXTURE_GAIN[kind] || 2;
+      if (L.mount) {
+        // wall-mounted: origin on the wall, front along the light's direction
+        this.add(obj, L.mount[0], L.mount[2], L.mount[1], faceYaw(d[0], d[2]));
+      } else if (kind === 'work_lamp') {
+        this.add(obj, L.pos[0] - d[0] * 0.1, L.pos[2] - d[2] * 0.1, 0, faceYaw(d[0], d[2]));
+      } else {
+        // ceiling-mounted
+        this.add(obj, L.pos[0], L.pos[2], lv.wallH, L.yaw || 0);
+      }
+      this.fixtures.push({ f, emit, color: [c[0] * gain, c[1] * gain, c[2] * gain] });
+    }
+  }
+
+  update(dt, player) {
+    if (this.doors) this.doors.update(dt, player);
+    for (const x of this.fixtures) {
+      const s = (x.f.present === false ? 0 : x.f.s) * (x.mod ?? 1);
+      x.emit.setRGB(x.color[0] * s, x.color[1] * s, x.color[2] * s);
+    }
     if (this.door && this.door.leaf && this.door.opening) {
       this.door.open = Math.min(1, this.door.open + dt * 0.9);
       const t = this.door.open;

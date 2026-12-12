@@ -10,6 +10,10 @@ export const LEVEL0_SOUNDS = [
   'entity_scream_near', 'entity_step', 'entity_rattle', 'stinger', 'door_metal_open', 'door_pushbar',
   'door_locked_rattle', 'distant_bang', 'creak', 'paper_pickup', 'whoosh_noclip', 'thud_body',
   'voice_hello', 'voice_help', 'voice_whisper', 'fluorescent_tick', 'radio_static', 'vcr_insert',
+  'step_concrete_walk', 'step_concrete_run', 'door_metal_close',
+  // guidance: things that keep making their sound (docs/DESIGN_V2.md §6)
+  'camp_radio', 'tv_programme', 'fridge_hum', 'phone_ring', 'phone_pickup', 'vcr_play', 'crt_on', 'crt_whine',
+  'drip_single', 'bucket_kick',
 ];
 
 export class Soundscape {
@@ -22,6 +26,27 @@ export class Soundscape {
     this.fear = 0;
     this.silence = 0; // 0..1 forces the world quiet (scripted)
     this.started = false;
+    this.setLevel(level);
+  }
+
+  /** what the floor is made of, by area (zone features); the rest is the zone's default */
+  setLevel(level) {
+    this.level = level;
+    this.floorDefault = (level.layout && level.layout.stepSurface) || 'carpet';
+    this.floorRects = [];
+    if (level.features) {
+      for (const f of level.features('stair')) this.floorRects.push({ r: f.rect, s: f.surface || 'concrete' });
+      for (const f of level.features('surface')) this.floorRects.push({ r: f.rect, s: f.surface });
+    }
+  }
+
+  /** the floor surface under a point (for footsteps) */
+  floorAt(x, z) {
+    for (const fr of this.floorRects) {
+      const r = fr.r;
+      if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return fr.s;
+    }
+    return this.floorDefault;
   }
 
   start() {
@@ -34,7 +59,6 @@ export class Soundscape {
     a.loop('bed_b', 'hum_loop_b', { gain: 0.0 });
     a.loop('breath', 'breath_heavy_loop', { gain: 0 });
     a.loop('calm', 'breath_calm_loop', { gain: 0 });
-    a.loop('heart', 'heartbeat_loop', { gain: 0 });
     // positional hum slots at the nearest working fixtures
     for (let i = 0; i < 3; i++) {
       const h = a.loop('humpos' + i, i % 2 ? 'hum_loop_b' : 'hum_loop_a', {
@@ -96,9 +120,15 @@ export class Soundscape {
     }
     lights.events.length = 0;
     // footsteps
-    for (const st of player.steps) {
-      if (st.run) a.play('step_carpet_run', { gain: 0.8 });
-      else a.play('step_carpet_walk', { gain: st.crouch ? 0.22 : 0.5 });
+    if (player.steps.length) {
+      const surf = this.floorAt(player.x, player.z);
+      for (const st of player.steps) {
+        const want = `step_${surf}_${st.run ? 'run' : 'walk'}`;
+        const id = a.has(want) ? want : st.run ? 'step_carpet_run' : 'step_carpet_walk';
+        const hard = surf !== 'carpet';
+        if (st.run) a.play(id, { gain: hard ? 0.7 : 0.8 });
+        else a.play(id, { gain: (st.crouch ? 0.22 : 0.5) * (hard ? 0.85 : 1) });
+      }
     }
     // breathing, heartbeat
     const tired = 1 - player.stamina;
@@ -106,9 +136,8 @@ export class Soundscape {
     if (br) br.set(clamp(tired * 1.4 - 0.15, 0, 1) * 0.55 + this.fear * 0.15, 0.6);
     const calm = a.getLoop('calm');
     if (calm) calm.set((1 - tired) * (0.05 + this.fear * 0.35), 1.2);
-    const hb = a.getLoop('heart');
+    // (no heartbeat: the camera's mic hears breathing, not a pulse)
     this.fear = Math.max(0, this.fear - dt * 0.05);
-    if (hb) hb.set(clamp(this.fear * 1.2 - 0.2, 0, 1) * 0.7, 0.8);
     // rare distant noises (never during scripted silence)
     this.randT -= dt;
     if (this.randT <= 0) {

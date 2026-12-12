@@ -2,7 +2,8 @@
 //   node tools/test/probe.mjs <outDir> <script.json | ->
 // The script is a list of steps run in order on a game that has just started
 // (intro skipped):
-//   { "js": "...", "steps": 20, "dt": 0.05, "shot": "name" }
+//   { "js": "...", "steps": 20, "dt": 0.05, "shot": "name", "wait": ms,
+//     "until": { "js": "g.world.next.done", "ms": 60000 } }
 // js runs with `g` (the Game) and its return value is printed (JSON);
 // steps advances the game that many frames of dt; shot saves the camcorder
 // output as <outDir>/<name>.png. Any field may be left out.
@@ -57,6 +58,14 @@ try {
       if (r !== 'null') console.log(`#${i}`, r.slice(0, 2000));
     }
     if (s.steps) await page.evaluate(([n, dt]) => window.__game.step(n, dt), [s.steps, s.dt || 1 / 20]);
+    // let real time pass (animation frames run: background zone loads move on)
+    if (s.wait) await page.waitForTimeout(s.wait);
+    // or until a condition holds (js expression on g), up to s.until.ms
+    if (s.until) {
+      await page
+        .waitForFunction((c) => new Function('g', 'return (' + c + ')')(window.__game), s.until.js, { timeout: s.until.ms || 60000, polling: 200 })
+        .catch(() => console.log(`#${i} until: timed out`));
+    }
     if (s.shot) {
       const data = await page.evaluate(() => {
         const g = window.__game;

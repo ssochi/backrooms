@@ -59,6 +59,43 @@ export class Grid {
     }
   }
 
+  /** open or shut a door: set or clear SOLID (and sight) over a rectangle,
+   *  then refresh the derived masks around it */
+  setBlocked(x0, z0, x1, z1, on, sight = true) {
+    const p = this.px;
+    const c0 = Math.floor(x0 / p + 1e-6), c1 = Math.ceil(x1 / p - 1e-6);
+    const r0 = Math.floor(z0 / p + 1e-6), r1 = Math.ceil(z1 / p - 1e-6);
+    const mv = this.moveR;
+    for (let cz = r0; cz < r1; cz++) {
+      for (let cx = c0; cx < c1; cx++) {
+        const i = this._idx(cx, cz);
+        if (i < 0) continue;
+        mv[i] = on ? mv[i] | SOLID : mv[i] & ~SOLID;
+        if (sight && this.sightR) this.sightR[i] = on ? 1 : 0;
+      }
+    }
+    for (let cz = r0 - 1; cz <= r1; cz++) {
+      for (let cx = c0 - 1; cx <= c1; cx++) {
+        const i = this._idx(cx, cz);
+        if (i < 0) continue;
+        this.solid[i] = mv[i] & (SOLID | PIT) ? 1 : 0;
+      }
+    }
+    for (let cz = r0 - 1; cz <= r1; cz++) {
+      for (let cx = c0 - 1; cx <= c1; cx++) {
+        const i = this._idx(cx, cz);
+        if (i < 0) continue;
+        let s = 0;
+        for (let dz = -1; dz <= 1 && !s; dz++)
+          for (let dx = -1; dx <= 1 && !s; dx++) {
+            const j = this._idx(cx + dx, cz + dz);
+            s = j < 0 ? 1 : mv[j] & (SOLID | NOENTITY | PIT);
+          }
+        this.solidBig[i] = s ? 1 : 0;
+      }
+    }
+  }
+
   _idx(cx, cz) {
     if (this.wrap) return mod(cz, this.nz) * this.nx + mod(cx, this.nx);
     if (cx < 0 || cz < 0 || cx >= this.nx || cz >= this.nz) return -1;

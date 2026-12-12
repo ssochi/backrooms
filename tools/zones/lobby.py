@@ -159,6 +159,10 @@ CORR_B = (84, 0, 3, 72)             # 100.8-104.4, z 0-86.4 (runs past the camp)
 CORR_C = (93, 24, 3, 48)            # 111.6-115.2
 KITCHEN = (39, 55, 9, 7)            # 46.8-57.6 x 66.0-74.4
 POCKET = (0, 62, 14, 2)             # 0-16.8 x 74.4-76.8 (sealed; its west wall backs onto corridor C)
+# the fire stair inside the pocket's west end: a cross wall with the fire door at
+# x = STAIR_X, then a 2.2 m wide concrete stair dropping 3 m west to a landing
+STAIR_X = 10.2
+STAIR_TOP, STAIR_BOT, STAIR_DROP = 8.6, 3.0, 3.0
 PILLAR_HALL = (24, 0, 48, 24)
 # the camp's guide line: out of the camp, south down corridor B, across a
 # room to corridor A, round a pillar, over a chair, to the cut
@@ -753,6 +757,111 @@ def emit_run(z, axis, line, s0, s1, v, m, post):
                sight=(v == FULL))
 
 
+def bar(z, a, b, s, mat, tier='detail'):
+    """a square bar (side s) between 3D points a and b, in a vertical plane:
+    four long faces and two end caps (a handrail, a bracket)"""
+    d = [b[i] - a[i] for i in range(3)]
+    L = math.sqrt(sum(c * c for c in d))
+    d = [c / L for c in d]
+    # u: horizontal, perpendicular to the bar; v: completes the frame
+    hx, hz = -d[2], d[0]
+    hl = math.hypot(hx, hz) or 1.0
+    u = (hx / hl, 0.0, hz / hl)
+    v = (u[1] * d[2] - u[2] * d[1], u[2] * d[0] - u[0] * d[2], u[0] * d[1] - u[1] * d[0])
+    h = s / 2
+
+    def pt(p, su, sv):
+        return tuple(p[i] + u[i] * su * h + v[i] * sv * h for i in range(3))
+    for (su0, sv0, su1, sv1, n) in ((1, -1, 1, 1, u), (-1, 1, -1, -1, tuple(-c for c in u)),
+                                   (1, 1, -1, 1, v), (-1, -1, 1, -1, tuple(-c for c in v))):
+        pts = [pt(a, su0, sv0), pt(b, su0, sv0), pt(b, su1, sv1), pt(a, su1, sv1)]
+        z._add_quad(mat, pts, n, tier, [(0, 0), (L, 0), (L, s), (0, s)])
+    for (p, sg) in ((a, -1), (b, 1)):
+        pts = [pt(p, -1, -1), pt(p, 1, -1), pt(p, 1, 1), pt(p, -1, 1)]
+        z._add_quad(mat, pts, tuple(sg * c for c in d), tier, [(0, 0), (s, 0), (s, s), (0, s)])
+
+
+def build_stair(z, feats):
+    """the fire stair in the pocket's west end (see STAIR_X): one 2.2 m wide
+    flight of 18 risers dropping 3 m west to a landing and a second fire door.
+    The door at the top is baked closed (an occluder) and opened by the game;
+    the one at the bottom stays shut in this zone (the next zone carries an
+    identical copy of the stair, where it opens)."""
+    pz0, pz1 = POCKET[1] * HC, (POCKET[1] + POCKET[3]) * HC
+    zi0, zi1 = pz0 + T / 2, pz1 - T / 2                 # stair-side faces of the side walls
+    zc = (pz0 + pz1) / 2
+    xw, xwt = STAIR_X, 0.15                              # cross wall: the door frame's 15 cm
+    xw0, xw1 = xw - xwt / 2, xw + xwt / 2
+    xi = T / 2                                           # west wall face (stair side)
+    yb = -STAIR_DROP
+    xt, xb = STAIR_TOP, STAIR_BOT
+    head = 0.10 + 2.043                                  # door opening height (door model)
+    half = 0.458
+    # side walls: the lattice walls stay (the dark rooms see them, and the bake
+    # hashes of the other chunks do not change); the stair gets one tall block
+    # face 1 cm in front of each, from the bottom landing up to the ceiling
+    ef = 0.01
+    z.vquad(xw0, zi0 + ef, xi + ef, zi0 + ef, yb, CEIL, 'cmu', (0, 1))
+    z.vquad(xi + ef, zi1 - ef, xw0, zi1 - ef, yb, CEIL, 'cmu', (0, -1))
+    # cross wall with the fire door (corridor side white, stair side block)
+    z.wall_with_openings(xw, zi0, xw, zi1, [(zc - half - zi0, 2 * half, head)], mat='wall_white', mat_b='cmu',
+                         thick=xwt, ends=False)
+    z.block(xw0, zc - half, xw1, zc + half, SOLID, sight=True)          # the door, shut
+    z.occluder(xw0, 0.0, zc - half, xw1, head, zc + half, color=(157, 150, 130), name='door_pocket')
+    # west wall below the corridor floor: block face around the bottom door
+    z.vquad(xi + ef, zi0, xi + ef, zc - half, yb, -0.25, 'cmu', (1, 0))
+    z.vquad(xi + ef, zc + half, xi + ef, zi1, yb, -0.25, 'cmu', (1, 0))
+    z.vquad(xi + ef, zc - half, xi + ef, zc + half, yb + head, -0.25, 'cmu', (1, 0))
+    z.occluder(xi - 0.15, yb, zc - half, xi, yb + head, zc + half, color=(157, 150, 130), name='door_bottom')
+    # floors: top landing, the flight, the bottom landing
+    z.floor(xt, zi0, xw, zi1, y=0.0, mat='stair_concrete')
+    z.stairs(xb, zi0, xt, zi1, yb, 0.0, 'e', 'stair_concrete', steps=18)
+    z.floor(xi, zi0, xb, zi1, y=yb, mat='stair_concrete')
+    # soffits: 2.75 m above every tread
+    z.hquad(xt, zi0, xw, zi1, CEIL - 0.01, 'concrete_soffit', up=False)
+    z.slope(xb, zi0, xt, zi1, yb + CEIL, CEIL, 'x', 'concrete_soffit', up=False)
+    z.hquad(xi, zi0, xb, zi1, yb + CEIL, 'concrete_soffit', up=False)
+    # handrail on the north wall: pipe on brackets, 0.9 m above the nosings
+    zr = zi0 + ef + 0.075
+    ry = 0.9
+    bar(z, (xw0 - 0.25, ry, zr), (xt, ry, zr), 0.042, 'rail')
+    bar(z, (xt, ry, zr), (xb, yb + ry, zr), 0.042, 'rail')
+    bar(z, (xb, yb + ry, zr), (xb - 0.6, yb + ry, zr), 0.042, 'rail')
+    for bx in (xw0 - 0.45, xt - 0.3, (xt + xb) / 2, xb + 0.4, xb - 0.45):
+        if bx >= xt:
+            by = ry
+        elif bx <= xb:
+            by = yb + ry
+        else:
+            by = yb + ry + (bx - xb) / (xt - xb) * STAIR_DROP
+        z.box(bx - 0.018, by - 0.06, zi0 + ef, bx + 0.018, by - 0.015, zr, 'rail', faces='sewtb', raster=False, tier='detail')
+    feats.extend([
+        ('fire_door', dict(id='pocket', pos=[xw1, zc], y=0.0, normal=[1, 0], width=2 * half,
+                           rect=[xw0, zc - half, xw1, zc + half])),
+        ('fire_door', dict(id='stair_bottom', pos=[xi, zc], y=yb, normal=[1, 0], width=2 * half,
+                           rect=[xi - 0.15, zc - half, xi, zc + half], locked=True, void=True)),
+        ('stair', dict(rect=[xi, zi0, xw0, zi1], top=[xt + 0.6, zc], bottom=[xb - 1.2, zc], y0=yb, y1=0.0)),
+        ('checkpoint', dict(id='stair', pos=[xt + 0.7, zc], yaw=math.pi / 2)),
+    ])
+
+
+def stair_lights(z):
+    """caged bulkheads on their own circuit (the stair keeps its light in the
+    blackout). Called last: light ids are list positions."""
+    pz0, pz1 = POCKET[1] * HC, (POCKET[1] + POCKET[3]) * HC
+    zi0, zc = pz0 + T / 2 + 0.01, (pz0 + pz1) / 2
+    xw0, xi = STAIR_X - 0.075, T / 2 + 0.01
+    xt, xb, yb = STAIR_TOP, STAIR_BOT, -STAIR_DROP
+    xm = (xt + xb) / 2
+    ym = yb + (xm - xb) / (xt - xb) * STAIR_DROP
+    z.light('bulkhead', (xw0 - 0.09, 2.40, zc), size=(0.28, 0.14), dir=(-1, 0, 0), circuit='stair', power=20,
+            mount=[xw0, 2.40, zc])
+    z.light('bulkhead', (xm, ym + 2.30, zi0 + 0.09), size=(0.28, 0.14), dir=(0, 0, 1), circuit='stair', power=18,
+            state='flicker', mount=[xm, ym + 2.30, zi0])
+    z.light('bulkhead', (xi + 0.09, yb + 2.45, zc), size=(0.28, 0.14), dir=(1, 0, 0), circuit='stair', power=18,
+            mount=[xi, yb + 2.45, zc])
+
+
 def cross_pillar(z, cx, cz, a=0.75, h=0.3, mat='wall_y'):
     q = z.vquad
     q(cx + a, cz - h, cx + a, cz + h, 0, CEIL, mat, (1, 0))
@@ -836,11 +945,17 @@ def main():
     z.surface('steel', bake=(150, 152, 150), tier='module', kit='paint')
     z.surface('appliance', bake=(222, 220, 212), tier='module', kit='paint')
     z.surface('fabric', bake=(112, 92, 70), tier='module', kit='paint')
+    z.surface('cmu', bake=(196, 194, 184), tier='wall', kit='cmu')
+    z.surface('stair_concrete', bake=(122, 120, 112), tier='floor', kit='stair_concrete')
+    z.surface('concrete_soffit', bake=(150, 150, 146), tier='ceiling', kit='concrete_soffit')
+    z.surface('rail', bake=(92, 46, 34), tier='detail', kit='paint')
 
     # floors: one quad per leaf
     for lf in leaves:
         x0, z0 = lf['x'] * HC, lf['z'] * HC
-        z.floor(x0, z0, x0 + lf['w'] * HC, z0 + lf['h'] * HC, mat=mat_of_leaf(lf['id'], 'floor'))
+        if lf['tag'] == 'pocket':
+            x0 = STAIR_X          # (the stair has its own floors)
+        z.floor(x0, z0, lf['x'] * HC + lf['w'] * HC, z0 + lf['h'] * HC, mat=mat_of_leaf(lf['id'], 'floor'))
 
     nwall = emit_walls(z)
 
@@ -883,21 +998,25 @@ def main():
     # ------------------------------------------------------------------ the exit pocket
     px0, pz0 = POCKET[0] * HC, POCKET[1] * HC
     px1, pz1 = px0 + POCKET[2] * HC, pz0 + POCKET[3] * HC
-    z.light('exit_sign', (px0 + T / 2 + 0.02, 2.34, (pz0 + pz1) / 2), size=(0.32, 0.14), dir=(1, 0, 0), circuit='emergency')
+    pzc = (pz0 + pz1) / 2
+    z.light('exit_sign', (STAIR_X + 0.075 + 0.16, 2.62 - 0.1, pzc), size=(0.30, 0.16), dir=(1, 0, 0), circuit='emergency',
+            fixture='exit_sign_pendant')
     z.light('bulkhead', (14.6, 2.35, pz1 - T / 2 - 0.05), size=(0.34, 0.16), dir=(0, 0, -1), circuit='emergency',
-            color=(1.0, 0.16, 0.08), power=26)
-    z.light('linear', (9.6, CEIL - 0.03, (pz0 + pz1) / 2), size=(1.5, 0.18), circuit='dark', power=26)
+            color=(1.0, 0.16, 0.08), power=26, mount=[14.6, 2.35, pz1 - T / 2])
+    z.light('linear', (13.4, CEIL - 0.03, pzc), size=(1.5, 0.18), circuit='dark', power=26)
+    build_stair(z, feats)
     z.block(px0 + T / 2, pz0 + T / 2, px1 - T / 2, pz1 - T / 2, NOENTITY | NOSPAWN, sight=False)
     for (axis, line, s0, s1) in cracks:
         a, b = s0 * STEP, s1 * STEP
         z.block(a - 0.15, line * HC - 0.45, b + 0.15, line * HC + 0.45, NOENTITY | NOSPAWN, sight=False)
         feats.append(('crack', dict(pos=[(a + b) / 2, line * HC], normal=[0, -1], width=b - a)))
     feats += [
-        ('exit_door', dict(pos=[px0 + T / 2, (pz0 + pz1) / 2], normal=[1, 0])),
-        ('phone', dict(pos=[8.4, pz1 - T / 2], y=1.42, normal=[0, -1])),
-        ('pocket', dict(rect=[px0, pz0, px1, pz1])),
+        ('phone', dict(pos=[12.2, pz1 - T / 2], y=1.42, normal=[0, -1])),
+        ('pocket', dict(rect=[STAIR_X, pz0, px1, pz1])),
+        # the stair carries on in the next zone (an identical copy there)
+        ('connector', dict(id='lobby_a2', to='a2', frame=[5.8, -1.5, pzc, 0.0], rect=[0.0, pz0, STAIR_X + 0.075, pz1])),
     ]
-    z.sound('phone', (8.4, 1.4, pz1 - 0.2), kind='beacon', clip='phone_ring', gain=1.0)
+    z.sound('phone', (12.2, 1.4, pz1 - 0.2), kind='beacon', clip='phone_ring', gain=1.0)
 
     # ------------------------------------------------------------------ the camp
     camp = (93.0, 13.8)
@@ -1102,10 +1221,12 @@ def main():
     for bz in range(4):
         for bx in range(4):
             districts.append({'name': PLAN[bz][bx], 'rect': [bx * B * HC, bz * B * HC, (bx + 1) * B * HC, (bz + 1) * B * HC]})
+    districts.append({'name': 'stair', 'rect': [0.0, POCKET[1] * HC, STAIR_X, (POCKET[1] + POCKET[3]) * HC]})
     for lf in leaves:
         if lf['tag'] in ('corr_a', 'corr_b', 'corr_c', 'kitchen', 'pocket', 'camp'):
             districts.append({'name': lf['tag'], 'rect': [lf['x'] * HC, lf['z'] * HC, (lf['x'] + lf['w']) * HC,
                                                           (lf['z'] + lf['h']) * HC]})
+    stair_lights(z)
     z.meta.update({'districts': districts, 'fixtureGrid': True, 'seed': SEED})
     report(z, nwall, nfix)
     z.export(extra={'districts': districts, 'fixtureGrid': True, 'rope': [list(p) for p in rope]})

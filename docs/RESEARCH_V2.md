@@ -6,6 +6,13 @@
 > Its sibling `RESEARCH_EXPANSION.md` covers the 10× expansion: Kane's area chains, long-form pacing, scaling tech.
 > v1 material is repeated only where a decision needs it.
 >
+> **Follow-up pass (later on 2026-12-12).** A critic asked eight questions about this document. The answers are in
+> §1.10 (which kitchen, and how Kane embeds domestic pieces), §2.9 (cadence), §2.10 (staging for a hand-held camera),
+> §3.10 (the TV beacon on laptop speakers), §3.11 (anomalies players notice), §4.5 (the denoiser, measured),
+> §4.6 (darkest frames and calibration) and §6.4 (questions for the user), plus corrections in place, marked **(F)**.
+> That pass had **no web search** (the shared budget was used up). It worked from direct page loads, DOI/PMID
+> lookups and local measurements only.
+>
 > **中文摘要。** 本文汇总五项研究，并在第 6 部分给出第一盘录像带 v2 的改进清单，按影响排序。
 > ① **窄门**来自生成器：每段墙两端各多画 0.15 m，所以 1.2 m 的门洞只剩 0.9 m 净宽，占全部开口的 42%，而 0.9 m 和 2.1 m 之间没有任何宽度。
 > 改法：宽度分级。主路 ≥ 1.8 m；窄缝只作为设计好的逃生点，并且要少。
@@ -53,9 +60,9 @@
 | # | The user said | What we found (key numbers) | What to do (rank in §6.1) | Parts |
 |---|---|---|---|---|
 | 1 | Many door-like passages are far too narrow. A few are fine, not all. | **Cause.** Each wall segment is rasterised 0.15 m past both ends (`gen_level0.py:384`), so a one-segment (1.2 m) gap is **0.9 m** clear.<br>**Share.** 213 of 503 passable openings (42%) are 0.9 m, and no width exists between 0.9 and 2.1 m.<br>**Seen in play.** 59% of the 139 door-like openings visible from the route are under 1 m, and 72% of random trips cross at least one 0.9 m opening.<br>**Kane.** Narrowness is an accent ("a hallway that's slightly too narrow") [K25]. | **#1** Opening hierarchy:<br>• main route ≥ 1.8 m;<br>• ordinary openings 2.1–3.6 m, or simply open wall ends;<br>• 1.05–1.2 m doors with lintels, only at named places;<br>• 0.45 m cracks, authored only;<br>• no accidental 0.5–1.0 m full-height slots. | §1.6, Part 5 |
-| 2 | In low light the picture is very bad, and light leaks are obvious. | **Leaks** come from the runtime light field:<br>• "No fixture in sight" texels defaulted to fully lit: 1,633 of 36,864.<br>• Bilinear sampling crossed 0.3 m walls.<br>**Murk:**<br>• a fake ambient term;<br>• fog coloured from the player's position;<br>• auto-exposure pinned at ×10.5 the lit-room value;<br>• noise added in linear light, then pow 0.45, giving grey sparkle.<br>**Spots in dim rooms:**<br>• the denoise mask forces 37% of texels below 0.01 to black;<br>• lossy 8-bit WebP. | **Done in 046e9b6 and 7288047.** The leak core: the blackout interior now has 0.0 m² of floor above 1% (was 79.8 m²; re-measured at both commits, §4.1).<br>**#4 (open):**<br>• lightmap holes and encoding;<br>• noise structure;<br>• lamp colour and bounce;<br>• exposure floor;<br>• rim bleed (134 m²).<br>**#13 and #14** cover the v2 pipeline and the bake. | Part 4 |
+| 2 | In low light the picture is very bad, and light leaks are obvious. | **Leaks** come from the runtime light field:<br>• "No fixture in sight" texels defaulted to fully lit: 1,633 of 36,864.<br>• Bilinear sampling crossed 0.3 m walls.<br>**Murk:**<br>• a fake ambient term;<br>• fog coloured from the player's position;<br>• auto-exposure pinned at ×10.5 the lit-room value;<br>• noise added in linear light, then pow 0.45, giving grey sparkle.<br>**Spots in dim rooms:**<br>• the denoise mask forces 37% of texels below 0.01 to black;<br>• lossy 8-bit WebP.<br>**(F)** The denoiser itself does not carry light across island padding (measured, §4.5). |  **Done in 046e9b6 and 7288047.** The leak core: the blackout interior now has 0.0 m² of floor above 1% (was 79.8 m²; re-measured at both commits, §4.1).<br>**#4 (open):**<br>• lightmap holes and encoding;<br>• noise structure;<br>• lamp colour and bounce;<br>• exposure floor;<br>• rim bleed (134 m²).<br>**#13 and #14** cover the v2 pipeline and the bake. | Part 4 |
 | 3 | The horror is stiff and forced. Study how other horror games do it. | **Triggers.** Every beat is a floor tile at a fixed fraction along one route.<br>**Over-announced:**<br>• stinger, fear=1 and camera shake on the first frame the entity is visible;<br>• 20 s of heartbeat;<br>• a flicker *at the player* for a howl 38 m away;<br>• a whisper, a bang and footsteps with no body behind them.<br>**No ambient threat.** The entity is despawned between beats.<br>**Chase:**<br>• forced 0.9 s after it starts;<br>• 5.0 m/s catch-up while the player sprints at 3.6 m/s;<br>• replayed identically after a capture.<br>**The note** explains every rule before the first sighting. | **#2** Diegetic-only cues.<br>**#6** Staging on conditions and gaze.<br>**#9** Director with real calm phases + systemic stalker + physical tells.<br>**#10** Fair chases; a capture changes the world.<br>**#11** Mimicry of lines the player has learned; a vague note. | Part 2 |
-| 4 | Kane's Level 0 has variants: a whole kitchen embedded in it, and other things. | Kane varies Level 0 with rare "builder mistakes", not a different geometry. Examples:<br>• the FF2 half-kitchen (hood, no stove) with stretched chairs and a lone couch, inside the yellow rooms;<br>• a car crashed into a wall;<br>• a cardboard greeter with a cassette player;<br>• sale signs sinking into the floor;<br>• a TV showing "no signal";<br>• an arrow trail to a writing room;<br>• a staircase room;<br>• a white hallway whose fire exit leads back in.<br>20 candidates are ranked. | **#3** The kitchen and TV pocket first.<br>**#7** Districts.<br>**#16** Further set pieces. | Part 1 |
+| 4 | Kane's Level 0 has variants: a whole kitchen embedded in it, and other things. | Kane varies Level 0 with rare "builder mistakes", not a different geometry. Examples:<br>• the FF2 half-kitchen (hood, no stove) with stretched chairs and a lone couch, inside the yellow rooms;<br>• a car crashed into a wall;<br>• a cardboard greeter with a cassette player;<br>• sale signs sinking into the floor;<br>• a TV showing "no signal";<br>• an arrow trail to a writing room;<br>• a staircase room;<br>• a white hallway whose fire exit leads back in.<br>20 candidates are ranked (23 after the follow-up).<br>**(F)** Which scene the user means is unconfirmed. FF2's half-kitchen is the only sourced kitchen standing in the yellow rooms. The film's dining room with a fridge is a captivity set (§1.10). Ask the user (§6.4). | **#3** The kitchen and TV pocket first.<br>**#7** Districts.<br>**#16** Further set pieces. | Part 1 |
 | 5 | It is monotonous. Players need memorable places and guidance that is not only arrows. The red line was good; a TV that keeps playing could guide. | **Districts.** Zones differ only in wall pattern.<br>**Props.** 14 props over 13,271 m².<br>**Arrows.** After the rope cut a tape arrow is in view on 98–100% of the path.<br>**Camp radio:**<br>• a one-shot every 7–11 s;<br>• nearly inaudible for the first ~30 m;<br>• direction taken through walls (median error 16°, max 45°). | **#3** A TV beacon whose sound travels along the halls.<br>**#5** The exit sealed behind a crack.<br>**#7** Districts.<br>**#8** Camp in the spawn view; a wall map; a red line with marker grammar.<br>**#12** Sparse in-world markers.<br>**#15** Coverage test. | Part 3, §5.4 |
 | 6 | First research Kane's Backrooms thoroughly. | Part 1, with v1 `RESEARCH.md`:<br>• 39 Kane sources;<br>• 7 rules of variation;<br>• a catalogue;<br>• route and sound analyses;<br>• the points still to check by watching (§1.9). | — | Part 1, §7.1 |
 | + | (Found) The exit door worked at any time. | **Distance.** The door is 55.6–61 m by path from spawn (depending on the path metric). The route is about 228–250 m.<br>**Accidental finds.** 5.9% of 4,000 simulated 10-minute wanders touched the door before reaching the camp. | **Partly fixed by 6b5d918.** The maglock now holds until the blackout.<br>**Still open.** After the blackout the climax can be skipped. **#5** seals the exit pocket behind the crack. | §3.1, §3.8 |
@@ -85,19 +92,19 @@ Scope: the default yellow zone ("Level 0", the "Lobby") as Kane Parsons shows it
 | 4 | **Darkness is a separate place with its own single light source, not a dimmed yellow zone.** | Examples:<br>• FF1's staircase room with one lit stair [K9];<br>• Room 14C, flashlights only [K2];<br>• the forest room [K1];<br>• the Christmas room "lit by a Christmas tree" [K33];<br>• the dark showroom with a TV [K1].<br>Kane: "the lights get too dark, it gets too green… If it's trying to be like a dark haunted house or a dungeon, it just falls apart"; "It can't be in the inherent visual. It's the context that does it." [K26] | Every dark space gets one motivated light: the TV, the EXIT glow, a work lamp (User #2, #3). |
 | 5 | **"Sterile, not abandoned, but definitely neglected"** (Kane) [K27] | — | No trash-strewn rooms. |
 | 6 | **Each tape is a vignette: a short chain of distinct set pieces separated by plain yellow.** | • "The shorts have their arcs. They're very vignette driven" [K26].<br>• Each chain ends in a forced vertical or narrow transition: a hole, stairs, rungs, a crawlspace or a chute.<br>• An early set piece is often reused on the way back. In FF2 she escapes through the hole she bypassed earlier; in *Pitfalls* Marvin runs back to the spot where he fell [K2][K4]. | Seed the escape early.<br>The chase returns through ground the player has already seen (matches §2.4 S7, "fairness"). |
-| 7 | **Arrows appear only in FF1.** | Every other lure is a sound, a voice, an object or a light (§1.5). | Our blanket blue-tape arrows are off-canon (§3.1, rank #12). |
+| 7 | **Painted arrow trails appear only in FF1.** | Every other lure is a sound, a voice, an object or a light (§1.5).<br>**(F) Signs that point do exist, and they mislead.** In FF3 a door with an EXIT sign above it opens into the Still Life Area, and the Speaker Room has "an EXIT sign pointing to the studio" (EXP §1.3, both [x]). | Our blanket blue-tape arrows are off-canon (§3.1, rank #12).<br>An EXIT sign that points somewhere wrong is canon, and cheap. |
 
 ## 1.2 Catalogue A: embedded in, or directly off, the yellow rooms
 
 | Set piece | Tape | What exactly | How it sits in Level 0 and its role | Tag · source |
 |---|---|---|---|---|
-| **Household fixtures: the "kitchen in Level 0"** | FF2, early | **[K2]:** "partial kitchen cabinets with an exhaust hood, but no stove; oddly-proportioned chairs set at an equally oddly-proportioned table; a random couch".<br>**Extracts [K17]:** "a room with a small kitchen set first", "three vertically-stretched chairs and a coffee table", "a large room containing a single couch".<br>**Wikipedia [K1]:** "elongated furniture, and vast, dilapidated open spaces". | She sees them "as she wanders the yellow rooms and corridors" [K2], so there is **no transition**: life-size domestic pieces, sometimes stretched, standing in ordinary yellow rooms.<br>[Inf] Probably one cluster per room, with no lighting change reported. | [K] / [x] |
+| **Household fixtures: the "kitchen in Level 0"** | FF2, early | **[K2]:** "partial kitchen cabinets with an exhaust hood, but no stove; oddly-proportioned chairs set at an equally oddly-proportioned table; a random couch".<br>**Extracts [K17]:** "a room with a small kitchen set first", "three vertically-stretched chairs and a coffee table", "a large room containing a single couch".<br>**Wikipedia [K1]:** "elongated furniture, and vast, dilapidated open spaces". | She sees them "as she wanders the yellow rooms and corridors" [K2], so there is **no transition**: life-size domestic pieces, sometimes stretched, standing in ordinary yellow rooms.<br>**(F) Re-checked:** K2's wording is confirmed verbatim. ScreenCrush: "rooms with furniture of abnormal dimensions, and increasingly bizarre architecture like cavernous atriums and inexplicable ramps" [K12]. ComicBook: "half-furnished and oddly elongated rooms" [K13]. No source gives a number for the stretch, the minute, the lighting, or a sound.<br>"One cluster per room, no lighting change" is **our inference**, not a finding (§1.10). | [K] / [x] |
 | **Locked brown door, keyhole view, jagged hole** | FF2 | An interior house door, brown and locked. Through the keyhole: "another corridor, with light-colored walls, doors going off it, and a small set of brown stairs leading up".<br>A "jagged hole directly in the floor leading to a lower level" sits right in front of the door. | A curiosity hook. She bypasses the hole at first, then drops into it during the chase. | [K] K2 |
 | **Black mould** | FF2; *Missing Persons* | **FF2:** black fungus "streaked across walls and ceilings", building up toward the car and the nest [K2].<br>**Missing Persons:** a corpse slumped against a wall, with dark mould-like growth spreading up the walls and across the floor [K1][K3]. | A gradient that works as a trail toward the threat. | [K] |
 | **Crashed car** | FF2 (the car from episode 13) | "an old car smashed headlong into the wall, covered with black mold"; an "open doorway immediately next to the car"; a smeared handprint nearby [K2].<br>It is the car that fell through a night highway in episode 13 [K7]; RES says a Chevrolet [x]. | A full-scale landmark that marks the gateway into the Household Area. | [K] |
 | **Arrow trail → writing room** | FF1 | Arrows "scratched into the walls" lead to "a wide, open room with frantic writing": "I'M STILL ME", "IT'S HERE IT HEARS", "God closed his eyes", "don't move stay still" [K5].<br>Also: "arrows begin to appear on the walls, pointing toward a path", "menacing eyes are drawn" [K10]; "a mustard-colored wall covered in black scrawls" [K9].<br>RES adds a face under a drawn window with a sun, handprints, and the red "don't move stay still" [x]. | The payoff room is **wider** than the corridors that lead to it. | [K] |
 | **Square hole, narrow gap, chute** | FF1 ending | He hides in "a narrow gap in a wall that opens onto a steep slope", is grabbed, and his camera is knocked down a chute [K1].<br>"While hiding, he finds a square hole in the ground"; around 8:29 the creature holds Kane aloft [K4]. | Narrowness used as the hide and escape moment. | [K] |
-| **Pillared hall** | FF1 landing; Main Chamber; *Motion Detected* | About 100 × 100 m with a grid of cross-shaped pillars; FF1's landing looks almost identical [RES §2.2, x].<br>*Motion Detected:* seven tripod cameras. At 03:53 "something peeks around the corner of the hallway on the left-hand side… Then it pulls back" [K4]. One noise is logged as "TBD" [K12]. | The start hub; log-style scares. | [x] / [K] |
+| **Pillared hall** | FF1 landing; Main Chamber; *Motion Detected* | About 100 × 100 m with a grid of cross-shaped pillars; FF1's landing looks almost identical [RES §2.2, x].<br>*Motion Detected:* seven tripod cameras. At 3:53 am (in-world clock, **(F)** not a video time) "something peeks around the corner of the hallway on the left-hand side… Then it pulls back" [K4]. One noise is logged as "TBD" [K12]. | The start hub; log-style scares. | [x] / [K] |
 | **Cardboard caveman greeter** | FF3; film | FF3's maze includes "a cardboard standee of a caveman" [K12].<br>**Film:** "Turning a corner, he sees a silhouette standing in a hallway". It is a cutout of a shirtless, scraggly-bearded caveman with a long walking stick, and "an audio player attached to it" plays greetings in many languages (the Voyager Golden Record). It recurs, and Mary knocks one over while fleeing [K29].<br>"a cardboard cutout with a cassette player saying hello in different languages" [K30]. Async placed cameras next to the cutouts [K31].<br>A shot down a long hallway "to the silhouette of a cardboard cutout" while "the carpet transitions from one tone to the next" [K21]. | A false person at the end of a hall, and a sound lure. | [K] / [P] |
 | **Sale signs sinking into the floor** | *Everything Must Go* (Kelowna Branch) | "a room covered in sale placards" reading "EVERYTHING MUST GO! ENTIRE STORE ON SALE". Several hang so low that their "bottom edges disappear into the carpet and concrete".<br>The crew measure the signs, infer a fourth sign behind a wall and cut the drywall. They find the sign and "a mannequin hand protruding out of a beam"; a second cut shows a ship's steering wheel, coat hooks and lawn furniture [K18].<br>Beyond the wall is a dark, empty, furniture-store-like space [K18][K19] with a TV showing no-signal text and playing a warped piano tune [K1].<br>Ceiling tiles here are 1 × 2 ft [RES, x]. | Repetition anxiety, then an investigation, then a dark space lit by one TV. | [K] |
 | **Film oddities inside the yellow zone** | Film | • Cold-open tape: "half-formed shop signs and furniture clipping through the walls"; a seagull the cameraman follows, "maybe hoping it's a way out" [K8].<br>• Two chairs melded into one; "a hole stuffed with discarded chairs"; a copy of Clark's shirt in a pile of clothes [K8].<br>• "piles of furniture, shrunken doors and… a stop sign" [K30].<br>• An Async duffel bag with VHS tapes behind a hole in a wall [K31].<br>• "doorways halfway up the wall, sometimes with raked floors", "furniture sinking into the carpet", "a tight crevasse or crawling through a tunnel" [K22].<br>• "bits of architecture sunken into the ground, rooms connected in abnormal ways" [K23].<br>• "misaligned floors, intersecting arches, and objects clipping through walls" [K20].<br>• "a variety of sizes, shapes, narrow spaces, and inclines"; "a tiny door at the end of a vanishing point"; "nautical steering wheels embedded in the walls and ceilings" [K32].<br>• Missing-person posters on spiralling electric posts [K31].<br>• A crude mural of the pirate lifting someone toward a window: "The floor plan changed again. Roof is wrong, roof is wrong." / "I don't know who signed the plans but the handwriting looks like mine." [K31][K8]<br>• A CCTV room, and a TV showing a CCTV feed of the Backrooms [K8].<br>• A steeply sloped corridor [K20]; "the Verticality", a 20-ft slide [K23].<br>• Kat sees Clark through a wall, but he sees only wall [K8]. | Cheap curiosities; "wrong" architecture. | [K] / [P] |
@@ -116,8 +123,9 @@ Scope: the default yellow zone ("Level 0", the "Lobby") as Kane Parsons shows it
 | **Red-lit street under 14D** | *Pitfalls*; reached by following cries for help | "a recreation of a suburban street, complete with a paved road and a starry night sky" [K12].<br>A house whose interior is "not what should be inside a house". The creature had been "imitating the sound of a human voice" [K4]. | Red | [K] |
 | **Room 14C** | *Reunion* | "vast, dark, and filled with thick column structures" [K13].<br>White drywall with black vinyl baseboards, smaller floor tiles, displaced ceiling tiles.<br>A **hand-drawn map on the wall** of the very area being mapped. Radios are out of range [K2]. | Flashlights only | [K] |
 | **Static Dead End room** | Behind 14D's far door, with "the green light behind it" | **[K6]:**<br>• "wallpaper that is stretched horizontally";<br>• "Ceilings that are too high";<br>• "a hill of carpet with a single plastic chair sitting on top of it";<br>• "An unknown screeching sound".<br>**[K12]:** furniture and sports equipment stuck into the walls and floor. | Green | [K] |
-| **FF3 chain** | A green-glowing hole in a basement cinder-block wall [K6] | • A fall through a cupboard into a classroom-like area [K17, x].<br>• "classic yellow office corridors, a classroom-style space", "a lived-in residence someone abandoned mid-life", "a skywalk bridging over an open space" [K6].<br>• A maintenance-like space; a conference office whose window looks out on the Red City [x].<br>• The Red City: "bathed entirely in red light", windows that "glow like pictures", trees, "a straight road with a turn sign"; nothing moves [K6].<br>• A house "in the middle of a large room" [K1], with "walls, furniture, a creaky staircase" [K6].<br>• A messy kitchen, a living room with a fish on the wall, footprints [K38, unverified].<br>• FF3's "Classic Backrooms": chevron wallpaper and wooden baseboards [RES, x]. | Red | [K] / [x] |
-| **Film zones** | Film | • Christmas room: "a series of Still Lifes in a dark room lit by a Christmas tree" [K33]; a half-formed woman zombie-walks toward Clark [K8].<br>• "the infamous pool rooms" [K8].<br>• A dining room or kitchen with simulacra seated "like a family", and a fridge [K8][K20].<br>• A "vertigo-inducing tower of wall-less rooms" [K8]; the Vertigo Room's "Escher-esque staircase to the ceiling" [K21].<br>• Sideways rooms: "The ceiling tile is on a wall, the carpet is on a wall, the wallpaper is on the floor and ceiling" [K23].<br>• A copy of Clark's store; a mural of a giant on a throne [K8].<br>• A final room with the tropical backdrop from Clark's commercial on all four walls [K32]. | Tree, TV | [K] / [P] |
+| **FF3 chain** | A green-glowing hole in a basement cinder-block wall [K6] | • A fall through a cupboard into a classroom-like area [K17, x].<br>• "classic yellow office corridors, a classroom-style space", "a lived-in residence someone abandoned mid-life", "a skywalk bridging over an open space" [K6].<br>• A maintenance-like space; a conference office whose window looks out on the Red City [x].<br>• The Red City: "bathed entirely in red light", windows that "glow like pictures", trees, "a straight road with a turn sign"; nothing moves [K6].<br>• A house "in the middle of a large room" [K1], with "walls, furniture, a creaky staircase" [K6]. **(F)** ScreenCrush: "a house that seems to exist inside a room whose walls are painted like the sky" [K12].<br>• A messy kitchen, a living room with a fish on the wall, footprints [K38, unverified].<br>• **(F)** A crawl-in nook with a desk lamp, a wall lamp, a microwave and a couch, off rooms with yellow floral wallpaper (EXP §1.3 row 11, [x]).<br>• FF3's "Classic Backrooms": chevron wallpaper and wooden baseboards [RES, x]. | Red | [K] / [x] |
+| **(F) FF3 office, classroom and playroom pockets** | FF3; a fall out of a cabinet, then closets and openings | • Classroom-like rooms entered by dropping out of a cabinet; school bells; a mezzanine whose cabinet hides a hallway.<br>• A conference office: tables, whiteboards, filing cabinets, papers, and a long window onto the red city.<br>• A playroom: a light switch that also starts loud music from a speaker; the creature flips it.<br>(EXP §1.3 rows 1–2, 6, 10; build specs in EXP §3.9–§3.11; all [x] except "a classroom-style space" [K6].) | Troffers; the red window; switch-driven | [K] / [x] |
+| **Film zones** | Film | • Christmas room: "a series of Still Lifes in a dark room lit by a Christmas tree" [K33]; a half-formed woman zombie-walks toward Clark [K8].<br>• "the infamous pool rooms" [K8].<br>• A dining room or kitchen with simulacra seated "like a family", and a fridge [K8][K20]. **(F)** It is a captivity set: "Mary awakens tied to a chair in a space resembling a dining room", and the fridge holds "Kat's severed head" [K20].<br>• **(F)** Pieces of the characters' own homes are "swallowed up and reconfigured", "many part-consumed by the carpet, the wall, or the ceiling" [K24].<br>• A "vertigo-inducing tower of wall-less rooms" [K8]; the Vertigo Room's "Escher-esque staircase to the ceiling" [K21].<br>• Sideways rooms: "The ceiling tile is on a wall, the carpet is on a wall, the wallpaper is on the floor and ceiling" [K23].<br>• A copy of Clark's store; a mural of a giant on a throne [K8].<br>• A final room with the tropical backdrop from Clark's commercial on all four walls [K32]. | Tree, TV | [K] / [P] |
 
 ## 1.4 Material and light variants: cheap ways to mark districts
 
@@ -205,7 +213,7 @@ Scope: the default yellow zone ("Level 0", the "Lobby") as Kane Parsons shows it
 - The blog that first posted it says the floor was "a former furniture store with plenty of partitions and fake inner walls", "old display walls".
 - **DSC00161** (the famous photo):
   - a full-height gap between two partition ends, with no lintel;
-  - [Est] about 2–3 m wide from the perspective, if the camera was held 1.2–1.7 m high; partitions about 10 cm thick;
+  - [Est] ~~about 2–3 m wide~~ **(F) about 1.5–1.7 m clear (range 1.45–1.8 m)**, measured with the troffers as rulers (§5.2); partitions about 10 cm thick;
   - two wallpapers: chevron on the right, small dots on the left;
   - [Est] a wooden rail about 0.4–0.5 m above the floor on the left partition;
   - a free-standing partition beyond, with a sightline through two rooms;
@@ -219,7 +227,8 @@ Scope: the default yellow zone ("Level 0", the "Lobby") as Kane Parsons shows it
 - At most 5–10% "slightly too narrow" (0.6–0.9 m), used as named features and escape gaps.
 - Real doors only at landmarks.
 - Part 5 turns this into generator rules.
-- No source gives real widths. Check by hand in frames, using the 1.27 × 1.14 m ceiling tiles of *Lighting and Tile Survey* (RES §2.1) as a ruler. Do not scrape video.
+- No Kane source gives real widths. Check by hand in frames, using the 1.27 × 1.14 m ceiling tiles of *Lighting and Tile Survey* (RES §2.1) as a ruler. Do not scrape video.
+- **(F) Real-world anchors now exist** (§5.2): 1991 US accessibility rules, standard kitchen cabinets, and the measured photo. The photo's famous opening (≈1.5–1.7 m) falls in our "side opening" class (§5.3), not the "wide opening" class.
 
 ## 1.7 Sound landmarks in canon
 
@@ -242,7 +251,7 @@ Scope: the default yellow zone ("Level 0", the "Lobby") as Kane Parsons shows it
 | Screech | *Static Dead End* | Unexplained | K6 |
 | Radio noise muffled under hazmat hoods | *Everything Must Go* | Texture | K18 |
 | A noise logged as "TBD"; a microphone failing into "fuzzy feedback" | *Motion Detected* | Log-style scares | K12, K4 |
-| Threshold ringing whose loudness gives distance | *Informational Video* [x, unverified] | Navigation | RES §5. Kane's Vol. 1 track title "Auditory Guidepost" hints at it [K34]. |
+| Threshold ringing whose loudness gives distance | *Informational Video* [x, unverified] | Navigation | RES §5. Kane's Vol. 1 track title "Auditory Guidepost" hints at it [K34].<br>**(F)** Still a fan-wiki claim (RES §2.10 tags it [x]); no loadable source confirms it. The beacon design no longer leans on it: Walker & Lindsay's study and Gears 5's ping are the precedents now (§3.10). |
 | Telephone | Async-side calls (*Report*, *_recording014*) and the film's answering machine [K7][K8]. *Damage Control* "ends with brief flashing images and a phone ringing in an empty room" [K1]. Wikipedia does not say whether that room is inside the Complex; checked 2026-12-12. **No verified ringing phone inside Level 0.** | Coda | K7, K8, K1 |
 
 ## 1.8 Ranked candidate set pieces for our Level 0
@@ -251,7 +260,7 @@ All of these can be built as Blender props with baked light. Text, art and music
 
 | # | Set piece (canon) | In/Off | Why | Build spec |
 |---|---|---|---|---|
-| 1 | **Half-kitchen nook** (FF2) | In | The exact "kitchen inside Level 0" the user remembers. Reads well in full light. | • An ordinary yellow room of about 4.8 m.<br>• A 2.4–3.6 m run of upper and lower cabinets with a counter, and a range hood over an empty stove gap.<br>• A table with 2–3 vertically stretched chairs (1.4–1.8× height).<br>• A lone couch in the next large room.<br>• All baked into the chunk; can be named in notes as a waypoint. |
+| 1 | **Half-kitchen nook** (FF2) | In | Probably the "kitchen inside Level 0" the user remembers (**(F)** unconfirmed, §1.10). Reads well in full light. | • An ordinary yellow room of about 4.8 m.<br>• A 2.4–3.6 m run of upper and lower cabinets with a counter, and a range hood over an empty stove gap.<br>• **(F) Real sizes before any distortion:** counter 0.91 m high; base cabinets 0.61 m deep; wall cabinets 0.30 m deep, starting 0.46 m above the counter [W63].<br>• A table with 2–3 vertically stretched chairs (1.4–1.8× height; **(F)** our number, no source gives one).<br>• A lone couch in the next large room.<br>• **(F) Option, the film's logic [K24]:** the pieces come from the operator's own world, i.e. a showroom kitchen from our furniture store (price tags, a "SOLD" sticker), partly swallowed by the carpet or a wall.<br>• All baked into the chunk; can be named in notes as a waypoint. |
 | 2 | **TV beacon** (*Everything Must Go*; FF2 coda) | In/Off | The user asked for it, and it is canon. | • A CRT on a small table with a VCR, two plants and a small red lamp.<br>• An emissive blue "NO SIGNAL" or snow screen.<br>• Looping warped piano and static, audible 30–40 m away along paths, muffled by walls.<br>• Placed where paths branch, with a tape or clue as the reward.<br>• Spec in §3.6. |
 | 3 | **FF1 arrow trail → writing room** | In | The one canonical arrow device, with a payoff. A second "voice" (a previous victim) beside the Async tape. | • Scratched or marker arrows on 10–15 walls.<br>• A wide room of at least 7 × 7 m with scrawls and drawn eyes.<br>• A long sightline beyond it, set up for a sighting. |
 | 4 | **Brown door, keyhole and jagged hole** (FF2) | In | A curiosity hook, plus an escape seeded early. | • A domestic door that stays locked.<br>• A keyhole close-up showing a tiny pale corridor with small brown stairs.<br>• A 1.2–1.8 m floor hole into a lower module, used in the chase. |
@@ -271,6 +280,9 @@ All of these can be built as Blender props with baked light. Text, art and music
 | 18 | **Intercom or radio song room** (FF3) | In/Off | A sound lure with a cost: leave it on and it draws the entity; turn it off and there is silence. | A ceiling speaker or desk radio; a dim room of books and junk; an original song; a rule that the sound attracts the entity. |
 | 19 | **Forest-wallpaper room** (*Informational Video*) | Off | A canon variant that changes colour and material. | Original leaf-print paper; a wood floor; wheelbarrows (one stretched); a sledgehammer; a life-size house-front picture. |
 | 20 | **"Wrong" architecture** (film) | In | Cheap curiosities that make doors meaningful again. | A doorway 1.5 m up a wall; a child-size door; a stair that ends at the ceiling; one "slightly too narrow" hallway (the authored narrow feature of User #1). |
+| 21 | **(F) Office pocket with a window** (FF3 conference office) | Off (or In as a small pocket) | Grey-blue carpet tiles and cool troffers make a district edge; a window onto a red glow is a vista; a ringing desk phone is a safe beacon. | EXP §3.9: a 7.2 × 12 m room, a 4.8 × 1.2 m table, a 1.2 m-high window band; filing cabinets, whiteboards, CRT desks. |
+| 22 | **(F) Classroom behind a cabinet** (FF3) | Off | An arrival "out of a cabinet"; a school bell as a sound landmark. | EXP §3.10: 8.4 × 9.6 m, ceiling 3.0 m; 20–24 chair-desks; a PA speaker; one cubby cabinet is the way out. |
+| 23 | **(F) Playroom with the light-and-music switch** (FF3) | Off | One switch trades light for noise; the entity can flip it. | EXP §3.11: 7.2 × 9.6 m; a 0.6 m platform; a wall speaker; the switch. |
 
 ## 1.9 Still to check by watching (do not scrape)
 
@@ -279,8 +291,8 @@ All of these can be built as Blender props with baked light. Text, art and music
   - Know Your Meme has him "thrown down a flight of stairs"; Wikipedia has a gap, a slope and a chute.
   - Were the arrows scratched or drawn?
 - **FF2**
-  - The stretched chairs and the couch room come only from a Fandom extract.
-  - Is there a night-vision mode? Wikipedia's synopsis does not mention one.
+  - The stretched chairs and the couch room come only from a Fandom extract. **(F)** K2 confirms "oddly-proportioned chairs" and "a random couch"; only the word "stretched" (and "vertically") rests on the extract.
+  - Is there a night-vision mode? Wikipedia's synopsis does not mention one. **(F)** Only a Fandom extract says so (EXP §1.2 row 3). RES §4 tags it [K] but names no source. Wikipedia, K2, K12 and K13 do not mention it. Treat it as unverified, and do not base the dark look on it.
 - **FF3**
   - The intercom-song room, the cupboard entry and the couch-and-shelf block are Fandom extracts.
   - The house interior (kitchen, fish on the wall) is an IMDb extract.
@@ -291,10 +303,48 @@ All of these can be built as Blender props with baked light. Text, art and music
   - A ringing phone or wet carpet inside Kane's episodes. "Moist carpet" comes from the original 4chan post.
   - Published corridor widths or ceiling heights. All widths here are estimates.
 - **Timestamps** are known only for FF1 (~8:29) and the in-world times in *Motion Detected*.
+  - **(F)** K4 writes "around the 8:29 mark" but links t=506, i.e. 8:26.
+  - **(F)** *Motion Detected*'s "3:53" is the in-world clock ("at 3:53 am, Camera 5 begins recording" [K4]), not a video time. EXP §1.8's `@03:53` misreads it. Wikipedia only says "the final clip" [K1].
+  - Fan-wiki video times (EXP, [x]): FF1 @1:12 and @2:42–2:55; *Static Dead End* @3:58. §2.9 builds the beat sheets from these and from event order.
 - **For Part 4**
   - Black level and noise in Room 14C and the FF3 dark room.
   - Beam shape (hotspot size, rings, colour).
   - Whether gain pumping is visible when the lights go out.
+
+## 1.10 (F) Which "whole kitchen"? Candidates, and how Kane embeds domestic pieces
+
+The user remembers "a whole kitchen" (整个厨房) appearing inside Level 0. Every candidate the sources describe is below. Minutes are not sourced for any of them; positions come from the order of events.
+
+| Candidate | Tape · position | Present / missing | Surroundings | Scale | Sound, and what happens | Sources |
+|---|---|---|---|---|---|---|
+| **FF2 kitchen set** | FF2 (13:23). Before the locked door and the car, i.e. early [Est: first third]. | **Present:** "partial kitchen cabinets with an exhaust hood"; "oddly-proportioned chairs set at an equally oddly-proportioned table"; "a random couch" [K2]. A "small kitchen set" and "Virco chairs" in gallery file names [x, EXP §1.2].<br>**Missing:** the stove ("but no stove" [K2]). No fridge, sink or lighting change is reported. | "as she wanders the yellow rooms and corridors" [K2]: the yellow rooms continue around it. Ceiling and lights are not described anywhere. | "oddly-proportioned" [K2]; "furniture of abnormal dimensions" [K12]; "half-furnished and oddly elongated rooms" [K13]; "elongated furniture" [K1]. No numbers. | None reported. Nothing happens there. Next come "cavernous atriums and inexplicable ramps" [K12], then the door and the car. | K2, K12, K13, K1 |
+| **FF2 "abandoned home"** | FF2, after the car | "hardwood floors stained with blood" [K12]; bookshelves; a split-level living area with a white banister [K2] | A separate zone through the doorway beside the car [K2] | — | The blood trail leads to the nest. The vines "come to life and begin chasing her back through the way she came" [K12]. | K2, K12 |
+| **FF3 crawl-in nook** | FF3 (45:01), after the second skywalk [Est: second half] | A desk lamp, a wall lamp, a microwave, a couch | Off rooms with yellow floral wallpaper; reached by crawling through a tunnel | — | A rest | EXP §1.3 row 11 [x] |
+| **FF3 house in a room** | FF3, "hours later" (near the end) | "walls, furniture, a creaky staircase" [K6]; "a messy kitchen" [K38, unverified] | "a room whose walls are painted like the sky" [K12]: not yellow | — | A man behind a wall says Ravi is trespassing; a rushing noise; silence [K1][K12] | K1, K6, K12, K38 |
+| **FF3 Creaky Residence** | FF3, middle | A small ceilingless room, a creaky floor, a bathroom; an attic with a Guanyin statue | Inside the maze of rooms | — | Creaking floor | EXP §1.3 row 3 [x] |
+| **FF1 staircase room** | FF1, after the first drop (middle) | "a kitchen to the right and closet door with a dark hallway to the left" [K16, x] | Dark; one lit stair. Wikipedia: "a house basement" (EXP §1.1) | — | The light switch toggling [K9] | K16, K9 |
+| **Film dining room / kitchen** | Film (110 min), Mary's captivity, late | A dining room, three seated Still Lifes, a fridge (EXP §1.7, [P]) | Not described. K21, K22, K23 and K24 were checked, and none covers this set. | — | "Mary awakens tied to a chair in a space resembling a dining room"; the fridge holds "Kat's severed head" [K20] | K20, EXP |
+| **Film: the characters' own furniture** | Film, throughout | "the architecture of Clark and Mary's lives", reconfigured into "abstract, distorted versions of the characters' environments" [K24]. (The article also names Mary's couch as a key piece, without saying where it appears.) | "many part-consumed by the carpet, the wall, or the ceiling" [K24]; "furniture sinking into the carpet" [K22] | "shrunken doors" [K30] | — | K24, K22, K30 |
+
+**The 煤气灶 ("gas stove") lead.**
+- Track 11 of Kane's *Backrooms (Original Score) Vol. 3* is 煤气灶 (7:42). The album came out on 17 Sep 2024 [K34], four days after FF3 (13 Sep 2024 [K1]).
+- Bandcamp names no scene for any track, and no supporter comment mentions this one [K34].
+- The album also holds "Still Life", "Still Life, Pt. 2" and "Do You Like Air Conditioning", which FF3 uses (§1.5, EXP §1.3). So it is FF3's score.
+- [Inf] A Chinese title fits FF3's "Foreign Music Area", named after the music its speakers play, and the Guanyin statue next door (EXP §1.3, [x]). So the track is more likely in-world speaker music than a kitchen scene. **Unconfirmed.**
+- [Inf] Vol. 2 (26 Jan 2023, after FF2) has "Old Objects in Quiet Rooms" (6:58) and "Hanging Frame" (6:14). The titles fit FF2's household objects and the nest's portrait. **Unconfirmed** [K42].
+
+**Verdict**
+- The only sourced kitchen *standing in the yellow rooms* is FF2's half-kitchen. Plan #1 and #3 (§1.8, §6.1) stay right for it.
+- A "whole" kitchen with a fridge and a table is the film's dining room. No source places it among yellow rooms, and it is a captivity set with a reveal, not a curiosity.
+- **Cheapest fix:** ask the user (§6.4).
+
+**How Kane embeds domestic pieces** (each rule cites its evidence)
+1. **No transition.** The pieces stand in ordinary yellow rooms and corridors [K2].
+2. **Incomplete sets.** A hood without a stove [K2]; "half-furnished" rooms [K13].
+3. **Wrong proportions, never quantified.** "oddly-proportioned", "abnormal dimensions", "elongated" [K2][K12][K13][K1]. Our 1.4–1.8× chair stretch is a design choice.
+4. **Escalation.** Fixtures come first; a whole house comes later in the same tape (FF2 [K2]), or near the end (FF3 [K1]).
+5. **The film's version is personal.** The pieces are copies from the protagonists' own lives, "part-consumed by the carpet, the wall, or the ceiling" [K24]. For us, the pieces should come from the operator's world: the furniture store's showroom (DV2 P).
+6. **Unknown:** whether the troffers continue over the pieces, and whether any sound is attached. Check by watching (§1.9).
 
 ---
 
@@ -321,6 +371,7 @@ All of these can be built as Blender props with baked light. Text, art and music
 - Failing changes the world instead of replaying it [H8][H11].
 
 **Target shape for Level 0:** 15–25 min, 5–7 encounters with the entity, 1–2 optional chases plus the finale chase. If DV2's A1 runs longer, scale the CALM phases, not the number of scare types.
+**(F) Cadence caps (§2.9):** most of those encounters must be minor (sounds, sags, glimpses). Allow at most one hard scare per ~7 min, none in the first quarter of the runtime, and at most one optional chase. Staging patterns and motion rules are in §2.10.
 
 ## 2.2 Research digest (what makes fear feel natural)
 
@@ -371,7 +422,7 @@ All of these can be built as Blender props with baked light. Text, art and music
      - **Tracker.** The motion tracker cannot see still targets, and its beeping attracts the alien.
      - Gary Napper: "if the Alien was scripted, you'd see the same behaviour."
      - **Audio (ext) [H6]:** the alien is physically simulated in the vents, so you can trust what you hear; audio gives distance and whether it is in the vents or on your level; because it isn't scripted, you never feel fully safe.
-   - **RE2 remake's Mr. X** [H16]: footsteps and music grow with proximity; there is only one of him; reportedly about 4× walking speed out of view (?).
+   - **RE2 remake's Mr. X** [H16]: footsteps and music grow with proximity; there is only one of him. **(F) Checked:** "moving at about four times his standard walk speed when he was not visible to the player", from an independent level designer's noclip investigation cited by Wikipedia, which also found that he "did not 'cheat' by using teleportation" [H16].
    - **Amnesia: The Bunker** [H13]: one ever-present Beast and few scripted moments. When the generator's fuel runs out the base goes dark and the Beast "will actively hunt". Light scares it; the dynamo flashlight is noisy.
    - **Lethal Company's Bracken** [H27] "stalks its prey before snapping its neck, but runs away when spotted."
    - **SOMA** [H10][H11]:
@@ -436,7 +487,7 @@ All of these can be built as Blender props with baked light. Text, art and music
     - Amnesia's water chase has two converging choice points: "uninformed and ultimately meaningless choices under pressure."
     - Barricades and doors trade time for space.
     - Grip: chases should feel like nightmares, "running and not going anywhere."
-    - Kane: it runs at about its victim's speed [RES §3].
+    - Kane: it runs at about its victim's speed [RES §3]. **(F)** RES gives no source for this, and none was found. Treat it as our design choice, not canon.
 14. **Failure without repetition.**
     - Grip: trial and error ruins horror; replay drains impact and "threatens to expose the machinery behind the game" [H8]. Amnesia replaced death with waking up into different events.
     - SOMA: you black out and wake at the same spot with the monster nearby; only the final death sends you to a checkpoint (ext) [H11].
@@ -461,7 +512,7 @@ All of these can be built as Blender props with baked light. Text, art and music
 | 6 | The sighting is a pose:<br>• the entity spawns already visible at the end of the hall, facing you;<br>• it walks off 1.7 s after being seen;<br>• it is despawned 0.8 s after leaving view;<br>• it ignores zoom and approach. | `chapter1.js:178`, `:299`, `:306–311` | A statue on rails. Compare:<br>• Pyramid Head's stand [H15];<br>• the Bracken, which flees when spotted [H27];<br>• Platform 8's anomaly, which moves when found [H26]. | open |
 | 7 | `lights.blackout(p.x, p.z, 36, 8)` starts the wave *at the player*, so the panel above you dies first. Then a UI hint, "F camera light". | `chapter1.js:197`, `:204–205` | No anticipation [H2]; the UI breaks the moment. | open |
 | 8 | The camp note front-loads every rule:<br>• callers aren't us;<br>• it copies voices;<br>• it can't fit through cracks;<br>• turn corners;<br>• it sees the light. | `strings.js:53` (`camp_note`) | The monster is explained before you meet it, and the climax mechanic is spoiled. "Keep it vague" [H7]; negative space [H20]; "what, not when" [H21]. | open (6b5d918 only adds the door line) |
-| 9 | The chase always happens:<br>• the entity spawns ~13 m behind you, out of sight;<br>• it is forced to start after 0.9 s, even unseen;<br>• speed bands: > 10 m away **5.0 m/s**, 6–10 m 3.75, closer 3.15–3.45, against the player's 3.6 m/s sprint;<br>• it hears a running player within 24 m without line of sight. | `chapter1.js:319–331`, `:375`; `tallone.js:204, 217–223`; `player.js:10` | A scream from nowhere, and catch-up that feels like cheating (cf. [H47]). Kane says it runs at its victim's speed. | open |
+| 9 | The chase always happens:<br>• the entity spawns ~13 m behind you, out of sight;<br>• it is forced to start after 0.9 s, even unseen;<br>• speed bands: > 10 m away **5.0 m/s**, 6–10 m 3.75, closer 3.15–3.45, against the player's 3.6 m/s sprint;<br>• it hears a running player within 24 m without line of sight. | `chapter1.js:319–331`, `:375`; `tallone.js:204, 217–223`; `player.js:10` | A scream from nowhere, and catch-up that feels like cheating (cf. [H47]). RES says it runs at its victim's speed (**(F)** unsourced). | open |
 | 10 | Capture → rewind → the *identical* chase restarts 2.2 s after respawn. After two captures:<br>• UI hint "SHIFT RUN. FOLLOW THE BLUE TAPE TO THE CRACK";<br>• speed ×0.88 (×0.8 after three). | `chapter1.js:478–486`, `:349` | Trial and error [H8]. The visible hint breaks the fiction. The speed assist is good, but it should be invisible. | open |
 | 11 | Script-set `fear` drives camera sway, breathing and heartbeat even when the player saw nothing. | `game.js:574`; `player.js:236, 257` | Forced panic: the body reacts to the script, not the screen. | open |
 | 12 | The exit door worked at any time. | `chapter1.js:520–533` | The whole arc was optional. | **fixed before the blackout** (6b5d918); see §3.8 for after it |
@@ -536,7 +587,7 @@ All of these can be built as Blender props with baked light. Text, art and music
 ### S2. Tall One brain
 - **Backstage mode** (not rendered; simulated on the nav graph).
   - Always ≥ 25 m by path from the player and never in line of sight.
-  - Off-screen catch-up up to 3.0 m/s, only when > 25 m away and occluded (Mr. X precedent [H16]).
+  - Off-screen catch-up up to 3.0 m/s, only when > 25 m away and occluded (Mr. X precedent [H16]; **(F)** verified: about 4× walk speed while unseen, never a teleport).
   - Every 10–20 s the director sends it the player's position plus a random error: **18 m** in UNEASE, **8 m** in CONTACT, **3 m** in the finale ("general area" [H3]).
 - **Frontstage mode.**
   - Physical movement only; no teleport while it could be seen ([H3]: two teleports in a whole campaign).
@@ -572,7 +623,7 @@ All of these can be built as Blender props with baked light. Text, art and music
   - **Stage 1** (after the sighting): watch, cross, leave. It freezes 0.5–1.5 s when the lamp hits it, then retreats (Bracken [H27]).
   - **Stage 2** (after the blackout): stalk, mimic, investigate, ambush, chase.
   - **Stage 3** (finale): hunt; the lamp no longer freezes it ("turn mechanics against the player" [H21]).
-- **Body language** as in DES §5: jerky motion, freezes, finger drag.
+- **Body language** as in DES §5: jerky motion, freezes, finger drag. **(F)** Motion rules (stillness ratio, speed changes, gait, screen time) are in §2.10.
 
 ### S3. Physical tells (always true during CONTACT; innocent look-alikes in calm phases)
 1. **Light sag.** Fixtures within 4.8 m (about two panels) drop to 0.5–0.75 of baked brightness with 8–15 Hz flutter, and recover 1.5–3 s after it passes.
@@ -675,7 +726,7 @@ Times are targets. Every beat fires on conditions, never on a tile.
 | | B1 Baseline (CALM) | • Hum and rope teach what is normal; the radio leads to the camp.<br>• One innocent anomaly around 1:30 (a panel humming at a different pitch).<br>• No entity. |
 | II The line 4:00–10:00 | B2 Camp | Rewritten note. Checkpoint. |
 | | B3 Unease on the rope | Starts after ≥ 45 s of following the rope:<br>• a distant howl from the entity's real direction;<br>• **rope tug**: a segment 5–8 m ahead jerks 4–8 cm toward the far end with a scrape, in view (something is on the other end);<br>• one look-away change. |
-| | B4 First sighting (7–10 min; stage 0→1) | **Needs:** a straight hall ≥ 18 m with a side opening at the far end, and the player looking down it (≤ 12° off centre) for 0.5 s.<br>**Staging:**<br>• it steps out of the side opening at 16–24 m and stands still;<br>• if zoom > 0.6 for 1 s, it tilts toward the camera;<br>• the lights around it sag (the first tell);<br>• the operator inhales sharply; no stinger.<br>**Exit:** it steps back out sideways when the player looks away ≥ 0.6 s, comes within 12 m, or after 5–8 s. It walks away; it never vanishes.<br>**Fallbacks:** if unnoticed within 6 s it leaves and one retry is allowed; with no valid hall within 90 s, use a junction crossing. |
+| | B4 First sighting (7–10 min; stage 0→1; **(F)** in general ≥ 25–35% of the planned runtime, §2.9) | **Needs:** a straight hall ≥ 18 m with a side opening at the far end, and the player looking down it (≤ 12° off centre) for 0.5 s.<br>**Staging:**<br>• it steps out of the side opening at 16–24 m and stands still;<br>• if zoom > 0.6 for 1 s, it tilts toward the camera;<br>• the lights around it sag (the first tell);<br>• the operator inhales sharply; no stinger.<br>**Exit:** it steps back out sideways when the player looks away ≥ 0.6 s, comes within 12 m, or after 5–8 s. It walks away; it never vanishes.<br>**Fallbacks:** if unnoticed within 6 s it leaves and one retry is allowed; with no valid hall within 90 s, use a junction crossing. |
 | III Cut 10:00–14:00 | B5 The cut | • The rope end is cut, with drag marks into the first crack.<br>• Squeezing through, in calm, teaches the crack before any chase [H22].<br>• Behind it: Dan's camcorder and a spare battery.<br>• Dan's tape: his voice lines, the mimic's vocabulary; his last footage shows the Tall One taking him (where it plays: §6.2).<br>• AFTERMATH. Checkpoint. |
 | | B6 Tells start (UNEASE, stage 1→2) | • A light-sag trail in the distance.<br>• Parallel footsteps behind a wall.<br>• A first mimic call with Dan's *exact* line from a dead-end room; random outcome on approach.<br>• The "LIGHTS GO DIM" scrawl. |
 | IV Lights out 14:00–20:00 | B7 Blackout wave | The player is inside the looped dark sector (≥ 2 cracks). The wave travels toward the player. Stage → 2. |
@@ -734,6 +785,94 @@ Log every event signature (action + position bucket + timing bucket). Assert tha
   - "Did anything feel scripted?" (1–5)
   - "When were you most scared?" Expected answers: the near miss, the mimic or the sighting, rather than the chase.
 
+## 2.9 (F) Cadence: Kane's tapes and found-footage films as timed scripts
+
+**Why this matters.** Three cadences disagreed:
+- this document: 5–7 encounters in 15–25 min, first sighting at 7–10 min (§2.1, §2.5);
+- EXP: one threat sequence per 10–15 min, at least half the runtime threat-free, first sighting at 20–25 min (EXP §2.2, §4.2.8);
+- DV2: this document's beats spread over A1 = 4–36 min.
+
+Beats that are too dense would earn the "stiff" verdict again. Few Kane timestamps are sourced, so the sheets below combine sourced order with estimated positions.
+
+**Kane, tape by tape** (sourced order; times [x] = fan wiki via EXP; [Est] = position estimated from the order)
+
+| Tape (runtime) | New spaces | Lures | Creature beats | Squeeze / forced transition | Backtrack | First contact |
+|---|---|---|---|---|---|---|
+| FF1 (9:14) | ~10 | Arrow trail; the single lit stair; a "fire exit" sign that lies | Glimpse @1:12 [x]; peek @2:42–2:55 [x]; a roar and charge after the writing room [K1]; chair throw, then the grab @8:26–8:29 [K4]. **4 beats, one per ~2.3 min.** | A hole (middle); the narrow gap and square hole at the end (~85–92%) | The fire exit returns him to the yellow rooms [K3] | 1:12 = 13% [x] |
+| FF2 (13:23) | ~10 | Household objects (curiosity); the keyhole; mould and blood (trail) | One: the nest wakes and the vines chase her "back through the way she came" [K12] [Est: last third] | The hole she bypassed earlier [K2]; "an extremely narrow passage" [K2] | **Yes**: the chase runs back over walked ground to the seeded hole | [Est] ~65% |
+| FF3 (45:01) | ~20 | Speaker music, a radio, a voice through a wall, views of the red city | 2–3, plus the house shaking (EXP §2.2). **One per 15–22 min.** | Crawl tunnels and hatches [K6] | — | [Est] after the first third |
+| *Pitfalls* (14:04) | ~6 | Cries for help (a voice) | A lure, then a chase [K1] [Est: second half] | The pit chute; a gap under a wall [x] | **Yes**: back to the pit, where the rope waits [K4] | [Est] second half |
+| *Everything Must Go* (16:04) | ~6 | The TV (no-signal text, piano); banging that grows louder | One: a tall figure in shadow, at the very end (EXP §1.6) | A cut through drywall | — | Final minute |
+| *Motion Detected* (4:07) | 1 | — | "the final clip shows a dark mass peering from behind a distant wall" [K1] | — | — | Final clip |
+| *Static Dead End* (4:02) | 1 | — | A screech @3:58 [x] | — | — | 98% |
+
+- **Encounters per minute.** The 9-minute FF1 shows the creature early and often (0.43 beats/min). Every tape of 13 min or longer holds contact back: about one creature sequence per 13–22 min, usually in the last third.
+- **Squeezes** come at the climax (FF1, FF2, FF3). **Backtracks** turn the early part of the route into the escape (FF2, *Pitfalls*).
+
+**Found-footage features** (wheresthejump.com counts "jump scares"; **major** = the site's bold entries)
+
+| Film | Runtime | Jumps (major) | First jump | Majors at | Site's note |
+|---|---|---|---|---|---|
+| *The Blair Witch Project* (1999) [H48] | 81 min | 0 | — | — | "quite tense towards the end however there are no jump scares" |
+| *Lake Mungo* (2008) [H52] | 87 min | 1 (1) | 70:49 (81%) | 70:49 | "One jump scare near the end that is quite effective due to some excellent build up" |
+| *Paranormal Activity* (2007) [H49] | 86 min | 10 (2) | 26:56 (31%) | 84:00, 84:33 (98%) | "quite light on jumps" until the final night |
+| *[REC]* (2007) [H50] | 79 min | 11 (1) | 18:00 (23%) | 65:51 (83%) | "The final 10 minutes are very intense and scary." |
+| *Grave Encounters* (2011) [H51] | 92 min | 12 (4) | 29:12 (32%) | 61:55–89:39 (67–97%) | — |
+
+- No film has a jump in its first 18 min (23%). In the three with several jumps, the first comes at 23–32% of the runtime.
+- Major scares sit in the last third (67–98%).
+- Averages are at most one jump per 7.2–8.6 min; two of the five films manage with 0–1.
+- Short-form games fit the same shape: *P.T.* is a 13-min clear, *The Exit 8* 15–30 min, *Iron Lung* about 1 h with one climax (EXP §4.1).
+
+**Reconciliation: express caps as fractions of the planned runtime**
+
+| Item | Cap | Basis |
+|---|---|---|
+| First sign of the threat (sound, sag, trace) | By 5–7 min | EXP §4.5.3 E1 (Outlast's testers "weren't scared early enough") |
+| First clear sighting | ≥ 25–35% of the planned runtime, and not before ~8 min | The films (23–32%); EXP E1 |
+| Hard scares (a scream, lunge or slam within 10 m) | On average ≤ 1 per 7 min; none in the first 25% of the runtime; ≥ 5 min apart except inside one sequence | The films; EXP §4.2.8 |
+| Chases | One optional chase per ~15 min, plus the finale; the main chase in the last third | Kane: one chase per 13–16-min tape; the films' majors at 67–98% |
+| Minor tells | The director's UNEASE budget (2–4 per phase, §2.4 S1) | — |
+| Threat-free share | ≥ 50% of the runtime | EXP §2.2 |
+| New space or landmark | Every 1–2.5 min of play; ≈ 40–100 m at an exploring pace of 0.6–0.7 m/s [Est] | EXP §2.2. The ~60 m of §5.5 sits inside this range. |
+
+- **Level 0 as a 15–25-min chapter.** The sighting at 7–10 min (30–40%) passes. Of the 5–7 encounters, at most 2–3 may be hard scares.
+- **DV2's 107-min tape.** The caps apply to the whole tape: no clear sighting before ~20 min (EXP E1). If DV2's long-halls sighting lands earlier, keep it as a *sign* (sagging lights, a shape at 40 m or more that is gone on a second look), and move the first clear sighting later.
+- **The user's own run.** Before 6b5d918 the exit opened at any time (§3.1), so the "stiff" verdict may rest on only a few beats. Ask which beats they saw (§6.4).
+
+## 2.10 (F) Staging the Tall One for a hand-held camera
+
+**Rationale.** In found footage "the limits of the frame leave viewers watching for threats that may remain unseen" (Sayad, quoted in https://en.wikipedia.org/wiki/Found_footage_(film_technique)). Kane's work "is built to be paused and analyzed" [K26]. *[REC]*'s cinematographer: "at no stage could the camera be one second ahead of events" [H54].
+
+**Sizes on our camera.** vFOV is 52° on a 480-line frame (`game.js:39`), and the entity is 2.9 m tall. Its apparent height is about 1,430 / d px: 32 px at 45 m (7% of the frame height), 57 px at 25 m, 95 px at 15 m, 180 px at 8 m, and the whole frame at 3 m.
+
+| # | Pattern | Precedent | Distance · size | On screen | Rule |
+|---|---|---|---|---|---|
+| 1 | **Background figure**, never centred | *Lake Mungo*: the scares lurk "in the background for only the most observant to notice" [H53]; *It Follows*: wide lenses [H56] | 25–45 m · 32–57 px, 12–30° off centre | 2–6 s | Still. It leaves while unobserved. |
+| 2 | **The peek** | *Motion Detected*: "something peeks around the corner… Then it pulls back" [K4]; FF1's peek [x] | 15–30 m · only the head and shoulders (15–30 px) | 1–3 s | It pulls back once the player has looked at it for 0.5 s. |
+| 3 | **Sound first, then the pan** | *Blair Witch*: night sounds, cairns by the tent, the witch never shown [H58]; FF1's roar behind him (EXP §1.1) | The sound comes from 60–150° off axis | Visible only if the player turns within ~3 s | It stays where the sound was. It is never moved into the new view. |
+| 4 | **The camera is never ahead of events** | *[REC]* [H54] | — | — | It enters the frame from an edge or from behind cover. It never appears at a spot the player is already looking at. |
+| 5 | **The camera finds it** (autofocus, exposure) | Our tell S3.5; *[REC]*'s night-vision finale was shot with an amateur MiniDV camera [H54] | 12–25 m in the dark · 57–120 px | 1–3 s | The autofocus racks to its distance before it can be recognised, or the auto-exposure dips as its silhouette crosses a lit doorway. |
+| 6 | **Static frame, moving world** | *Paranormal Activity*: a tripod camera records "minor noises, flickering lights, and door movements"; Katie "stands beside the bed staring at Micah for two hours" [H55] | A wide frame | ≥ 10 s | After the knock-down (S8) and on the tripod cameras (EXP §3.1): a door swings, a tube dies, a figure stands. |
+| 7 | **Backlit silhouette** in a lit doorway at the end of a dark hall | Kane's single-light rooms (§1.1 rule 4) | 15–30 m · 48–95 px | 2–5 s | It walks across the doorway, not toward the camera. |
+| 8 | **Crossing at a walking pace** | *It Follows*: "It moves at a walking pace, but it always knows where she is" [H56]; S1's junction crossing | 14–28 m · 51–100 px | 0.6–1.2 s | 1.2–1.5 m/s. It never looks at the camera. |
+| 9 | **A part at the frame edge** in a near miss | — | 3–6 m · only a leg or a hand inside the frame (the whole body would be 240–475 px) | ≤ 1 s | Dark, lamp off. |
+| 10 | **Facing the wall** | *Blair Witch*'s last shot: Mike "stands facing a corner" [H58] | 6–10 m, in a dead-end room | Until the player looks away | It never turns while watched, and is gone after a look-away. |
+| 11 | **Through a wall** | The film: Kat sees Clark through a wall [K8]; FF3's man behind a wall [K1] | — | Sound only | Voice or knocks; nothing to see. |
+| 12 | **Seen only on replay** | *Lake Mungo*'s end-credit footage "depicts her elsewhere in the background" [H53]; "built to be paused and analyzed" [K26] | ≤ 40 px | 1–2 replay clips on the end card | Built only from the entity's real logged positions (S8c, S10), so a viewer stepping frame by frame finds a consistent world. |
+
+**Motion rules**
+1. **In view it stands still or walks** (≤ 1.5 m/s). It runs only after the chase scream (S7). Precedents: Pyramid Head stands first [H15]; SOMA's monster that will "just stand and stare at you for a while" [H10]; *It Follows* [H56].
+2. **Speed changes happen out of view.** It never teleports in view; unseen it moves at up to ~4× walking speed (Mr. X [H16]; our cap is 3.0 m/s, S2).
+3. **Stillness ratio** (share of on-screen time spent still; our numbers, tune in playtest): stage 0–1 ≥ 70%, stage 2 ≥ 40%, finale ≤ 20%.
+4. **Small motions first.** A head tilt toward the zoom (B4), or a hand on a door frame; whole-body motion later.
+5. **A body, not a model on rails.**
+   - Creature performer Javier Botet (2.01 m and 56 kg, with Marfan syndrome) played *[REC]*'s Medeiros, *Mama* and *It*'s Leper [H57]. Directors cast a real thin body.
+   - For us: motion-capture a person moving slowly, as Kane's later characters were captured with a Rokoko suit (RES Part 2). Keep weight shifts, pauses mid-step, and a head that leads or lags the body.
+   - How Kane animated the first Lifeform is still undocumented (K14 only guesses "Blender and Adobe After Effects").
+6. **Screen-time budget.** EXP E2 for the full tape. For Level 0 as a chapter, ≤ 20 s of clear view outside the finale chase (ours).
+7. **The operator reacts after, never before.** The inhale fires on `noticed` (S4), never on spawn ([REC]'s rule).
+
 ---
 
 # Part 3 — Wayfinding: principles and the guidance chain  (User #5; the exit finding; part of #1)
@@ -784,8 +923,13 @@ All of them read `public/levels/level0`.
 - **Lynch (1960):** the image of a city is made of paths, edges, districts, nodes and landmarks. "The most successful node" is unique while intensifying "some surrounding characteristic" [W1].
 - **Wayfinding stages:** orientation, route decision, route monitoring, destination recognition. Colour coding is a standard aid [W2].
 - **Light biases route choice.** At an unannounced left/right split, 111 people chose right about two-thirds of the time, unless the left was lit more brightly (Taylor & Sucov 1974) [W3].
-- **Wider and brighter corridors are preferred in emergencies** (Vilar et al. 2013; title confirmed, finding from memory, UNVERIFIED) [W4].
-- **Objects at decision points are encoded preferentially** (Janzen & van Turennout 2004; title confirmed, finding from memory, UNVERIFIED) [W5].
+- **Brighter beats wider** (Vilar et al. 2013; **(F)** verified from the PubMed abstract) [W4].
+  - In VR, 30 volunteers walked 57 corridors during a simulated emergency.
+  - People preferred "brighter pathways in 'T-type' and 'F-type' intersections, and wider corridors in 'T-type' intersections".
+  - "where these variables are in conflict, there is a preference for brighter paths".
+- **Objects at decision points are stored automatically** (Janzen & van Turennout 2004; **(F)** verified from the PubMed abstract) [W5].
+  - People viewed a route through a virtual museum with objects at intersections or at simple turns.
+  - Responses in the parahippocampal gyrus "were selectively increased for objects that occurred at decision points, independent of attentional demands", "for forgotten as well as remembered objects".
 
 **Lines and trails people trust with their lives**
 - **Ariadne's thread** let Theseus "retrace his way out of the labyrinth" [W6].
@@ -808,6 +952,7 @@ All of them read `public/levels/level0`.
 - **Retroreflectors** return light to its source and look "brightest to the observer when it is directly in line with the light source" [W12]. A lamp beside the lens therefore makes retroreflective tape blaze while everything else stays dim.
 
 **Sound beacons people can home in on**
+- **(F) Navigation by virtual sound was measured** (Walker & Lindsay 2006, n = 108) [W48]. Results, and what they change, are in §3.10.
 - **Accessible pedestrian signals (MUTCD)** [W13]:
   - a locator tone of 0.15 s or less, repeating at 1 s intervals, with "intensity responsive to ambient sound", at most 5 dBA above ambient;
   - the walk indication is a percussive tone of 8–10 ticks/s with an 880 Hz dominant;
@@ -903,10 +1048,10 @@ All of them read `public/levels/level0`.
   - The entity's lure is human and intermittent, comes from a dead end, and stops when you approach (canon mimicry [RES §3]; Tench lured by noises [K1]).
   - Teach the safe kind first, then subvert it with a voice the player has learned.
 - **P4. Districts with visible edges.** One palette change, one sound signature and one landmark per district. The edge is a visible seam: a carpet-tone line or a baseboard change [W1][RES]. Table in §5.4.
-- **P5. Landmarks sit at decision points.** Each is visible from ≥ 2 approaches and is "relevant and useful": it tells you where you are on the route [W5][W25].
+- **P5. Landmarks sit at decision points.** Each is visible from ≥ 2 approaches and is "relevant and useful": it tells you where you are on the route [W5][W25]. **(F)** W5 is now verified: objects at intersections are stored even when not attended to. Salience rules are in §3.11.
 - **P6. Width and light hierarchy.**
   - Critical-path openings 2.1–2.7 m; side rooms 1.2–1.5 m; 0.9 m only inside the claustrophobic pocket; cracks 0.45 m (Part 5 has the final numbers).
-  - Side branches start with a dead or flickering fixture, so the critical branch is the brighter one [W3].
+  - Side branches start with a dead or flickering fixture, so the critical branch is the brighter one [W3]. **(F)** When width and brightness disagree, brightness wins [W4], so light is the stronger of the two cues.
   - After the blackout, invert it: the only lights are the beacons.
 - **P7. Gate by topology and story state, never by distance.** On this torus everything is within 90 m of everything else.
 - **P8. The player chooses to follow.**
@@ -952,7 +1097,7 @@ The merged district table (wayfinding identity + geometry spec) is in **§5.4**.
 | Beacon | Content | Audible range (by path) |
 |---|---|---|
 | Radio (camp) | Broadband carrier hiss (easy to localise [W14]), a squelch tail every 3–5 s, voice fragments. **A loop, not one-shots.** | ~30 m |
-| TV (kitchen) | Programme audio: speech and music (~0.3–5 kHz, syllable transients), a ≥ 3 min loop with static gaps. **No test tone**: pure tones localise poorly [W14]. | ~35 m |
+| TV (kitchen) | Programme audio: speech and music (~0.3–5 kHz, syllable transients), a ≥ 3 min loop with static gaps. **No test tone**: pure tones localise poorly [W14]. **(F)** In the only navigation study, a 1 kHz tone guided nearly as well as noise [W48]. Keep the rule for diegetic reasons only. Add ~250 ms static bursts with short silences between them (§3.10). | ~35 m |
 | Drips | 0.8–1.5 s jittered intervals, < 0.15 s long, broadband [W13] | ~10 m |
 | Fridge | Low compressor hum, with on/off clicks every 20–40 s | ~8 m |
 | Phone | Bell, 2 s ring / 4 s silence [W15] | ~25 m, after the blackout |
@@ -967,9 +1112,12 @@ The merged district table (wayfinding identity + geometry spec) is in **§5.4**.
    - Add a quiet **transmission copy** at the true position: 500–800 Hz low-pass, −8 to −10 dB per wall. Through walls you hear the body; around the corner, the intelligible part [W19][W20][W21].
 2. **Level.** At the edge of its range, a beacon is **3–5 dB above the local hum bed** [W13]. Ride its gain against the hum: −2 dB under many lit fixtures, +2 dB in dead-light patches.
 3. **Spectrum.** Keep each beacon's identity in 0.5–4 kHz, clear of the 120 Hz hum and its strong low harmonics (upward masking [W17][W18]).
+   - **(F) On laptop speakers** the 120 Hz fundamental largely disappears ("Many computer sound systems are not capable of low bass" [W51]). The hum is then heard through its harmonics, which sit closer to the beacons. Check rules 2–3 through a laptop-like filter (§3.10).
 4. **Distance cues.** Raise the reverb send and lower the treble with path distance [W16].
 5. **Light at the source.**
    - Give the TV a CRT flicker: blue-white, with random 4–12 Hz luminance steps. (That a CRT reads bluish at night is an observation, not a sourced fact.)
+   - **(F) Partly sourced.** TV norms call for a 6500 K white, but "On many consumer-grade televisions, there is a very noticeable deviation from this requirement"; NTSC-J recommends 9300 K, and TVs sold in Japan and much of East Asia "usually adopt 9300 K" [W64].
+   - [Inf] The camcorder is white-balanced to the room's warm fluorescents, so any 6500–9300 K screen records blue. Keep blue-white.
    - Light only the surfaces visible from the TV (a 2D visibility test on the collision raster), so there are no leaks.
    - Seeing the light resolves front/back for the generic browser HRTF; head turns help too [W16].
 6. **Camera AGC in silence.** After the blackout, raise mic gain and hiss so distant sounds come up. This is authentic found footage [K41]; the current chain only compresses.
@@ -1029,7 +1177,119 @@ The merged district table (wayfinding identity + geometry spec) is in **§5.4**.
 - Over-guidance kills dread: enforce the ≤ 20% triple-cue cap.
 - The TV preview must be rendered from the actual generated geometry.
 - Keep the TV content original.
-- Vilar 2013 and Janzen 2004 are cited by title only, and the 30 CFR date is unverified.
+- ~~Vilar 2013 and Janzen 2004 are cited by title only~~ **(F)** Both are now verified from their PubMed abstracts (§3.2). The 30 CFR date is still unverified.
+
+## 3.10 (F) Will players find "the TV that keeps playing" on laptop speakers?
+
+**The one navigation study: Walker & Lindsay 2006** [W48] (full paper read from the lab's PDF)
+- **Setup.**
+  - 108 participants navigated 3 virtual maps by sound alone.
+  - Audio used a non-individualised HRTF (OpenAL on a Creative Extigy), played on Sony MDR-7506 closed headphones with a head tracker. Participants could turn their heads, "which for some helped localize the sound".
+  - Movement was 1.2 m/s.
+  - The experimenters warned participants about "front-back confusions" with non-individualised HRTFs.
+- **Beacons.**
+  - Each was about 250 ms long, and all were "equated for loudness": a sonar ping, a 1000 Hz sine, or a pink-noise burst.
+  - Each played "followed by 1 s of silence, then repeated". Closer to the waypoint "the silence was shortened", so proximity was mapped to tempo.
+- **Beacon sound** (marginal effect):
+  - path efficiency: noise 94%, tone 90%, sonar 83%;
+  - time efficiency: 98 / 91 / 83%, not significant;
+  - noise improved most with practice;
+  - "performance with this system cannot be predicted solely on the basis of the spectrum of the beacons".
+- **Capture radius** (0.5 / 1.5 / 15 m):
+  - path efficiency 73 / **106** / 88%; time efficiency 90 / 63 / 120%;
+  - small radii caused overshooting and "hunting"; the large one caused corner cutting;
+  - verdict: "a capture radius of approximately 1.5 m should be optimal". At that radius the sonar ping is "likely preferred, being a more complex tone and less subject to masking from environmental noises".
+- **Practice.** Time efficiency over maps 1–3 was 63 → 103 → 108%, and path efficiency 75 → 93 → 99%. The first route is the slow one.
+- **Follow-ups** by the same lab (Georgia Tech Sonification Lab, unread): bone-conduction "bonephones" (ICAD 2005), a speech task during navigation (HFES 2006), and the wearable SWAN system (ISWC 2007) [W49].
+
+**A shipped game does the same.** Gears 5's "Fabricator Ping" "emits a ping that increases in volume and frequency the closer the player gets to the fabricator" [W56].
+
+**Laptop speakers**
+- "Binaural recording is intended for replay using headphones and will not translate properly over stereo speakers": "the spatial cues that should only be heard by the left ear are heard by both ears" [W50].
+- Our panner is Web Audio's 'HRTF' (`audio.js:209`), a convolution "with measured impulse responses from human subjects" [W52].
+- [Inf] On laptop speakers the front/back and elevation cues mostly disappear, and only the left/right level difference survives.
+- "Many computer sound systems are not capable of low bass"; "Most common telephones cannot reproduce sounds lower than 300 Hz" [W51].
+- [Inf] Our 120 Hz hum bed is heard through its harmonics on such speakers, so the masking rules of §3.6 shift.
+- Audio-navigation games demand headphones: Papa Sangre ("Headphones are required to play") [W53]; A Blind Legend "requires headphones to play and navigate" [W54].
+
+**Never sound alone**
+- Guideline: "Ensure no essential information is conveyed by sounds alone". The situational cases it lists include noisy rooms, poor speakers and muted sound. The test is a first play with the sound muted [W55].
+- XAG 103 asks that critical audio also be "expressed by using at least one other sensory method" [W56].
+- Outer Wilds' signalscope "can be used to scan for the source of audio transmissions" [W57]. It turns the view direction into a listening direction.
+
+**Canon.** Kane's explorers come across TVs; they do not home in on them (*Everything Must Go* [K1]). Homing is our mechanic, so make it reliable.
+
+**Spec changes** (replace or extend §3.6)
+1. **Burst structure.** The TV programme loop carries a localisable element: ~250 ms bursts of static or snow between programme fragments, every 1–2 s at the edge of range. Speech and music keep the TV's identity, and loudness rises along the path field as specced.
+2. **Teach it first.** The first beacon leg (camp radio, 18–28 m, in the spawn vista with line of sight, §3.4 node 0) is where players learn to home in on sound. The TV leg, out of sight, comes second. This matches the practice effect above.
+3. **Arrival.** For audio-only nodes use a capture zone of ~1.5 m (one stride). The TV's arrival cue is visual: its CRT spill is visible from the doorway, and arrival counts at ≤ 6 m with line of sight.
+4. **Headphones, and a speaker mode.**
+   - The tape leader or start card says "best with headphones" (a 1990s home-video card is diegetic).
+   - A "speakers" option switches the panners to 'equalpower', widens left/right level differences, and turns on the visual backups below.
+5. **Visual backups.** Three, in order of strength:
+   - the CRT's blue spill, visible down halls and on the ceilings of doorways 10–15 m away (light as a beacon; it also resolves front/back);
+   - the orange cord from the cut;
+   - **zoom to listen**: holding the zoom narrows the camcorder mic toward the frame and drives an on-camera audio-level LED. This is a diegetic signalscope. (That 1990s camcorders had zoom microphones is unverified here.)
+6. **Captions option.** "[TV, faint, ahead-left]" for beacon sounds, following the guidelines above.
+7. **Test on laptop-like output.**
+   - Render the beacon mix through a ~250 Hz high-pass with crosstalk between channels, then re-check the 3–5 dB-over-hum rule of §3.3 P8.
+   - Playtest one group on built-in speakers and one on headphones. Pass if ≥ 80% of each group reaches the TV within 3 min of the cut.
+
+## 3.11 (F) Anomalies and landmarks players will actually notice
+
+**Findings**
+- **Change blindness (Rensink, O'Regan & Clark 1997)** [W58]:
+  - with brief blanks between views, "Identification of changes becomes extremely difficult, even when changes are large and made repeatedly";
+  - identification "is also faster for objects considered to be important in the scene";
+  - "in the absence of localized motion signals attention is guided on the basis of high-level interest".
+- **Simons & Levin 1997** [W59]: "unless a change to a visual scene produces a localizable change or transient at a specific position on the retina, generally, people will not detect it".
+- **Out-of-place objects draw the eye (Loftus & Mackworth 1978)** [W60]: observers fixate "earlier, more often, and with longer durations" on objects "that have a low probability of appearing in a scene (e.g., an octopus in a farm scene)".
+- **Decision points (Janzen & van Turennout 2004)** [W5] and **brightness (Vilar et al. 2013)** [W4]: see §3.2.
+- ***The Exit 8*** [W41]:
+  - anomalies "range from subtle differences such as different messages on signs, repeating poster designs";
+  - in the VR version, anomalies "above and below the player were easier to spot compared to the ones on the player's sides", and "increased lighting helped make anomalies easier to notice";
+  - the developers could not tell bug reports from players who had missed a subtle anomaly.
+- **Outer Wilds:** "the art design is not uniformly detailed, with less detail present where there is nothing to find" [W57].
+- **Sorrows & Hirtle 1999** [W61]: landmarks are visual, cognitive (semantic) or structural. Title only; the three categories are given from memory.
+- **Kane's register:** "an object or a light switch or a pillar or something moves over a few feet", "because the building shifted" [K26].
+
+**Salience rules**
+1. **A look-away change is seen only on something the player attends to:** the rope, the cord, the TV, the camp, a landmark, or the path just ahead. Elsewhere, expect most players to miss it [Inf from W58, W59].
+2. **A change meant to be seen needs a transient in view:** a door swinging, a tube dying with a clunk, the rope jerking [W59].
+3. **Semantic misfit is the cheapest salience:** a kitchen hood in an office, a stop sign in a corridor [W60].
+4. **Landmarks go at decision points** [W5] **and are the brightest thing there** [W4][W41].
+5. **Screen position.** Floor or eye level straight ahead is best: players look where they move [W23]. The sides are worst. The ceiling works only when light or sound draws the eye [W23][W41].
+6. **Size.** At first sight it fills ≥ 5% of the frame height (≥ 24 px of 480) [ours].
+7. **Make the change legible.** Leave a trace of the old state, such as a tape outline where the pillar stood or a dust-free square where the chair was. Kane's moved pillar then reads as "the building shifted" rather than a bug.
+
+**Catalogue, ranked by predicted notice rate** (H = most players; M = about half; L = few. Predictions are ours; check them with §3.7's sketch-map test and the §2.8 logs.)
+
+| # | Anomaly or change | When / where | Why it gets noticed (or not) | Predicted |
+|---|---|---|---|---|
+| 1 | The rope jerks toward its far end | In view, 5–8 m ahead (S1 rope tug) | Attended object, motion, sound | H |
+| 2 | A tube dies with a clunk over the path ahead | In view | Transient, light, centre of the frame | H |
+| 3 | The TV changes picture as you approach | In view of the TV | Attended landmark, motion | H |
+| 4 | A door on the route, open before, is now shut | On a revisit or backtrack | On the path; attended | H |
+| 5 | The camp's work lamp is off when you come back | Revisit | Landmark, light | H |
+| 6 | The rope has been re-tied, or dragged into a side room | Look-away, on the line | Attended object; Kane's register | H |
+| 7 | A chair stands in the middle of the corridor ahead | On the path | Misfit, on the path, eye level | H |
+| 8 | Wet prints that are not yours cross your path | Floor, on the path | On the path; the floor near the feet is watched | M–H |
+| 9 | A pillar "moved a few feet", with a tape outline where it stood | Revisit of a landmark | Kane's register; the outline makes it legible | M |
+| 10 | A ceiling tile on the floor | On the path | Floor, misfit | M |
+| 11 | A light switch at 1.8 m, or upside down | Eye level, beside a door | Misfit, but small | M |
+| 12 | A sign or the wall map says something different | Revisit; lit | *Exit 8*'s "different messages on signs" | M (only if read the first time) |
+| 13 | The same sale poster twice in a row | Two rooms | *Exit 8*'s repeating posters | M |
+| 14 | The rope's numbered clip is missing, or out of order (D-3 after D-4) | On the line | Attended; counting is taught (§3.4) | M |
+| 15 | A doorway that was there is now wall | Look-away, on the path behind | Kane's "room that was absent" [K1]; only if the player turns back | M |
+| 16 | The carpet changes tone at a doorway | A district edge | Noticed only when it lines up with a threshold [K21] | M |
+| 17 | The chevron wallpaper runs upside down on one wall | Lit, close | Needs a close look | L |
+| 18 | A light behind you has died | Look-away | Off screen unless the player turns | L |
+| 19 | Furniture moved in a side room | Look-away, off the path | Not attended | L |
+| 20 | An extra outlet or vent | Anywhere | Small, low misfit | L |
+
+- **Use H items as beats** (each at most twice, §2.4 rule 5).
+- **Use M items** at landmarks, where the trace makes them legible.
+- **Use L items** only as texture for players who are looking. Never put a beat or a clue on an L item.
 
 ---
 
@@ -1193,6 +1453,7 @@ Scripts are in `/tmp/claude-0/s/966232576945/scratchpad/research_v2/synthesis/`:
 - **Colour** desaturates as gain rises, and auto white balance gives up (inf).
 - **Black level.**
   - NTSC black sits ~54 mV above blanking; a mismatched black reads as grey [VF]. That fits the lifted blacks in Kane's lit rooms (p1 Y′ 0.13–0.31, RES Part 2).
+  - **(F) Measured against EMG stills, that explanation does not hold** (§4.6). Frames with dark objects in them reach Y′ ≈ 0.01. The high p1 of lit rooms comes from evenly lit yellow rooms with nothing dark in view, not from a raised black level.
   - The camera's black clip keeps true black near the pedestal while noise shows in the dark greys (inf).
 - **Smear.** "a bright column of pixels extending above and below", much worse above 700 nm, so reddish [VB]. Blooming also streaks vertically [VA].
 - **No lag or comet tails.** That was a tube-camera trait which CCDs removed [VA], so do not add trails. DNR ghost trails: UNVERIFIED.
@@ -1207,7 +1468,7 @@ Scripts are in `/tmp/claude-0/s/966232576945/scratchpad/research_v2/synthesis/`:
 - **14C:** "far larger and mostly unlit" [K1]; flashlights only (RES §2.5, fan wiki).
 - **FF3:** "a dark, disheveled room"; Ravi "talks to the dying camera" [K1].
 - ***Everything Must Go*:** "a dark, mostly empty area resembling a furniture store" [K1].
-- **FF2 night vision:** UNVERIFIED.
+- **FF2 night vision:** UNVERIFIED. **(F)** Only a Fandom extract says so (§1.9). Do not base the dark look on it.
 - **Principles:**
   - Kane: avoid "too dark, too green"; "If it's trying to be like a dark haunted house or a dungeon, it just falls apart"; "the context that does it".
   - James Wan: "The key here is to not make it look like a horror movie" [K26].
@@ -1235,7 +1496,7 @@ Scripts are in `/tmp/claude-0/s/966232576945/scratchpad/research_v2/synthesis/`:
 | **P0-2 Exposure, gain, noise** | **Metering.** Meter the clipped video level v = Σw·min(Y·e_prev, 1)^0.45 / Σw (same 32×24 pass). Servo e ← e·(T/v)^1.6, smoothed in log space: closes in ~0.2 s, opens in 0.6–1.2 s (pumping for free). T = 0.54.<br>**Range.** Exposure 0.02–~0.9 is clean "iris"; above that is gain (prototype cap 3.2 ≈ +11 dB).<br>**Brightness setting.** Delete `uExtraLight`; the setting scales T or the gain cap, and never adds light.<br>**Noise:**<br>• remove the linear-light noise;<br>• a Rec.709-style curve with a linear toe;<br>• luma noise σ = 0.006 + 0.03·gainDb/18 as 2-px horizontal grains, new each field;<br>• chroma noise as 15–25 px horizontal streaks, σIQ = 0.003 + 0.05·gainDb/18, gated off below Y′ ≈ 0.03;<br>• clip at 0 after the noise;<br>• saturation × (1 − 0.3·gainDb/18).<br>**Fog.** Colour × the field at the fogged point, or replace fog with veiling glare (2–4% of a wide blur). | ~1 day | **Lit spawn:** p50 0.517, 8.0% clipped (was 0.549, 8.6%).<br>**Blackout, lamp off:** p50 0.206 → **0.048**, p95 0.281 → **0.054**.<br>**Near wall with lamp:** 37.6% clipped (e 1.68) → **0.5%** (e 0.18); chevron wallpaper visible in the beam.<br>**Lit → dark doorway:** Y′ 0.277 → **0.10–0.11**. | **Partly done:** metering mix, +18 dB cap, noise after gamma, local fog, local fill.<br>**Open:** iris/gain split and the exposure floor; noise structure; linear toe; desaturation by gain; the fill still *adds* light. |
 | **P0-3 Lamp** | **Beam:** I = I0·(0.10 + 0.90·exp(−θ²/(2·0.15²))) with a smoothstep edge between cos 0.55 and cos 0.25; optionally a ±10% low-frequency "dirty reflector" texture instead of rings.<br>**Colour:** ≈ (1.0, 0.80, 0.55) before WB (halogen under fluorescent balance).<br>**Battery:** intensity ∝ V², redder as it drains.<br>**One-bounce fill:**<br>• each frame, raycast the lamp axis against the grid plus the floor and ceiling planes;<br>• place a point light 0.3 m off the hit, with flux I0·0.9 sr·0.55/π·0.45;<br>• it emits only into the hit surface's hemisphere (so nothing leaks behind it), falloff 1/(d² + 0.8). | ~0.5 day; ~15 shader operations per pixel + 3 uniforms | `$D/figs/before_after_v2.png`, `proto_v3_grid.png`. The prototype kept the old colour, and its lamp frames came out grey (saturation ≈ 0.10), so the colour change is needed. | Rings softened; the rest is open. |
 | **P0-4 Denoise mask** | Build the mask from the UV rectangles in `level0_geometry.json` (and the free raster cells for floors and ceilings), not from `raw > 0`. Re-run the denoise on the existing raw `.npy` files and re-encode. | Minutes; no re-bake | Removes the 152k holes. | **Open, in both pipelines.** The cheapest high-value item left. |
-| **P1-5 Encoding and bake quality** | **Encoding.** Log luminance L8 = 255·(log2 Y + 10)/13 as lossy WebP q92, plus chroma ratios at 256².<br>**Mipmaps.** Enable them; atlas padding 3 → ≥ 4.<br>**Bake.** Adaptive sampling (64–1024 samples) plus albedo and normal guides for the denoiser.<br>**Seams.** Bake one texel of overlap and average the shared border. | **Size per chunk:** 16–46 KB + 3–6 KB, against 21–53 KB now. Lossless sqrt would be ~250–280 KB per chunk (~9–10 MB total, p95 0.07–0.10 stops).<br>**Bake time:** 36 chunks at 77–383 s each = 1.7 h CPU; 4× the samples ≈ 7 h. | **Dim-band p95:** 0.26–1.16 → **0.10–0.20 stops** (chunks 2_2, 4_2, 0_3).<br>**Lit band:** ≈ 0.07 stops. | v1 open. The v2 encoder already log-encodes; sampling, guides and seams are open in v2 too (64 spp default). |
+| **P1-5 Encoding and bake quality** | **Encoding.** Log luminance L8 = 255·(log2 Y + 10)/13 as lossy WebP q92, plus chroma ratios at 256².<br>**Mipmaps.** Enable them; atlas padding 3 → ≥ 4. **(F) Caution:** mipmaps can "cause leaks across UV charts as atlases get smaller" [L4]. Cap the mip level, or split floor and ceiling islands at walls (§4.5).<br>**Bake.** Adaptive sampling (64–1024 samples) plus albedo and normal guides for the denoiser. **(F) Drop the guides:** OIDN's lightmap filter takes colour only, and an irradiance bake has no albedo (§4.5). Spend the budget on samples in dim chunks.<br>**Seams.** Bake one texel of overlap and average the shared border. | **Size per chunk:** 16–46 KB + 3–6 KB, against 21–53 KB now. Lossless sqrt would be ~250–280 KB per chunk (~9–10 MB total, p95 0.07–0.10 stops).<br>**Bake time:** 36 chunks at 77–383 s each = 1.7 h CPU; 4× the samples ≈ 7 h. | **Dim-band p95:** 0.26–1.16 → **0.10–0.20 stops** (chunks 2_2, 4_2, 0_3).<br>**Lit band:** ≈ 0.07 stops. | v1 open. The v2 encoder already log-encodes; sampling, guides and seams are open in v2 too (64 spp default). |
 | **P1-6 Bake the blackout state** | Re-bake the 9–16 chunks the 36 m disk touches with those fixtures off. At runtime, L = L_off + (L_on − L_off)·M_blackout. | 0.5–1.5 h CPU | Correct spill through doorways at the rim, and true black inside. | Open. It fixes the rim bleed in §4.1. |
 | **P2 Camcorder behaviours** | • Autofocus hunting above +6 dB: a slower spring (ω 8.5 → 3) plus search sweeps (also a horror tell, §2.4 S3).<br>• Red-tinted CCD smear proportional to over-exposure, so an EXIT sign or lit doorway in a dark frame shows a column [VB]. | Small | — | Open |
 
@@ -1247,7 +1508,138 @@ Scripts are in `/tmp/claude-0/s/966232576945/scratchpad/research_v2/synthesis/`:
 **A follow-up search is still needed** for:
 - camcorder gain ceilings in dB;
 - chroma signal-to-noise specs;
-- frame-level descriptions of Kane's dark scenes.
+- frame-level descriptions of Kane's dark scenes. **(F)** Partly done: four EMG stills were measured (§4.6). No dark-scene still was found without web search. Gain ceilings and S/N are still open.
+
+## 4.5 (F) Does the denoiser leak? Lightmap-side mechanisms, measured
+
+**The question.** The denoiser runs over each whole atlas, colour only. In v2, islands sit 2 + 2 texels apart, and a 0.15 m wall is 3 texels at 20 texels/m. Can a lit island bleed into its dark neighbour inside the denoiser's reach? EXP §3.0 asks for walls ≥ 0.2 m against leaks, and P1-5 asked for denoiser guides.
+
+**What the tools are**
+- **OIDN** [L1]:
+  - It has a separate `RTLightmap` filter, "optimized for denoising HDR and normalized directional (e.g. spherical harmonics) lightmaps". It "does not support LDR images", and its only image parameters are `color` and `output`: no albedo or normal.
+  - The filters are convolutional neural networks.
+  - With HDR input, `inputScale` is computed implicitly unless set. For tiled denoising, "`inputScale` *must* be set by the user to avoid seam artifacts".
+- **Blender 4.5.17's compositor Denoise node** (checked locally in its Python API):
+  - properties `use_hdr`, `prefilter`, `quality`; inputs Image, Normal, Albedo, HDR;
+  - no lightmap mode and no `inputScale`;
+  - [Inf] so it runs OIDN's generic RT filter.
+- **Our pipeline.**
+  - `denoise_bakes.py` runs it with prefilter ACCURATE and HDR, colour only, over each whole atlas. It masks with raw > 0 (`:58–59`).
+  - v2's `build_zone.py` pads each island by 2 texels (`:63`, `:217`), so islands sit 4 texels apart. It bakes with `margin=PAD+2`, EXTEND (`:475`), which fills the gap with each island's edge colour.
+
+**Test 1: a synthetic atlas through the repo's own denoiser settings**
+- Scripts: `followup/denoise_test/gen.py`, `dn.py`, `analyze.py`.
+- **Setup.**
+  - A lit island (1.0 ± 15%) sits beside a dark island at gaps of 0–32 texels. Both islands are 48 × 48 texels.
+  - The dark island's true mean is 0.30% of the lit level. It is simulated as 64 samples per texel with rare hits, so 27% of its texels are exactly zero.
+  - The gap is filled with zeros (like v1) or with the islands' edge colours (like v2's EXTEND).
+  - The control is the same dark island alone.
+
+| Gap (texels) | Excess in the dark island's first texel, % of the lit level: zero fill | EXTEND fill | How far it reaches |
+|---|---|---|---|
+| 0 (one continuous image) | +0.70% (≈ 2× the dark level) | +0.59% | The first texel only |
+| 2, 3, 4, 8, 16, 32 | ≤ +0.02% | ≤ +0.03% | None |
+
+- **Island edges** that face an empty, zero-filled gap come out darker than the island's interior: by 15–30% on the dark island, and by 2–8% on the lit one (1–5% with EXTEND fill). Both pipelines bake with an EXTEND margin that fills the padding (v1: 6 texels, `build_level0.py:256`; v2: 4 texels), so this applies only where an island borders unfilled atlas space.
+- **The raw > 0 mask** then darkens the dark island by ~30%, because its zero-sample texels are forced to 0 (the known P0-4 problem).
+
+**Test 2: the real bakes** (`real.py`)
+- All 36 v1 chunks.
+- **Dark texels** have a 9 × 9 local mean below 1% of the chunk's lit median. Distance is measured to the nearest bright texel (above 30%).
+
+| Distance from a bright texel | Dark texels | Denoised / raw |
+|---|---|---|
+| 3–4 texels | 1,538 | 0.76 |
+| 5–8 | 17,005 | 0.75 |
+| 9–16 | 53,123 | 0.79 |
+| 17–32 | 91,652 | 0.83 |
+| > 32 | 100,321 | 0.90 |
+
+- **Near bright texels nothing is brightened**, so there is no bleed.
+- **Instead the denoiser removes 10–25% of the energy in dim areas**, more near bright regions. [Inf] It suppresses the rare bright samples that carry much of a dim texel's mean.
+- **v2.** The `z_test` chunk agrees (0.73–0.81 within 16 texels). The `lobby` zone was still baking and had almost no dark texels.
+
+**Test 3: atlas-wide brightness** (`gen2.py`)
+- The same islands were placed in a dim atlas and in a bright one.
+- The denoised dark island differs by −3.7% in mean (texel-wise median 8%). Mid and lit islands differ by ≤ 0.5% (texel-wise 2%).
+- [Inf] Each chunk's implicit `inputScale` is therefore a small contributor to chunk seams (§4.2 4d: median 0.045 stops).
+
+**Conclusions**
+1. **The denoiser is not a leak path.**
+   - Light does not cross v2's 4-texel padding, nor a 3-texel unlit strip under a 0.15 m wall.
+   - The inferred mechanism does not occur with OIDN in Blender 4.5.17 at the repo's settings (synthetic data plus the real v1 bakes).
+2. **Lightmaps do not need EXP's "walls ≥ 0.2 m"**, provided mipmaps stay off (point 4). The runtime field already copes with any wall thickness (7288047).
+3. **What the denoiser does do.**
+   - It darkens dim areas by 10–25%.
+   - It darkens island edges that face unfilled atlas space, which shows as seams.
+   - The mask punches holes (P0-4).
+   - **Fixes:**
+     - more samples in dim chunks;
+     - an EXTEND margin at least as wide as the padding (both pipelines have one now);
+     - P0-4.
+   - **Drop the guides from P1-5.** OIDN's lightmap filter takes none. Our bakes are irradiance only (`pass_filter={'DIRECT','INDIRECT'}`, no colour, `build_zone.py`), so an albedo guide is meaningless. The islands are planar, so a normal guide adds nothing [Inf].
+4. **Mipmaps would add a real leak path.**
+   - Bakery's manual: mipmapping can "cause leaks across UV charts as atlases get smaller" [L4].
+   - With 4 texels between islands, mip level 2 and up mixes neighbouring islands.
+   - Floors and ceilings that run under a 0.15 m wall span it with only 1.2–3 texels at 8–20 texels/m, so mip level 1–2 mixes the two rooms.
+   - **Rule.** Either leave lightmaps without mipmaps, or cap `TEXTURE_MAX_LEVEL` so that a mip texel never spans a wall, or split islands at walls with ≥ 2^level texels of padding.
+5. **Texel validity is the bake-side leak to watch** (not measured yet).
+   - Sample points inside geometry see backfaces.
+   - *The Witness* tagged backfaces in each hemicube, discarded samples that saw too many, and rebuilt them "from the nearest valid samples" [L5]. Bakery's "Adjust sample positions" exists to "prevent lighting leaks" [L4].
+   - **For zonekit:** count texels with raw = 0 that are not under a wall (wall stubs, diagonal walls, props against walls).
+6. **Other engines.**
+   - Godot: for "purely indoor scenes", disable the environment "to avoid light leaks". OIDN "better preserves detail and reduces seams across different objects" than its default JNLM denoiser [L2].
+   - Unity's default chart padding is 2 texels. Its manual does not say whether its filters respect chart borders [L3].
+
+**Not done.** These need the browser harness and a finished `lobby` bake:
+- walls, end caps and pillar arms at HEAD;
+- exposure, noise, the lamp, dim-room spots and white balance;
+- any v2 zone in the dark;
+- spill and seams where separately baked zones join (7288047).
+
+Rerun `harness.mjs` on `lobby` once its bake has finished.
+
+## 4.6 (F) What the darkest frames should measure, and a calibration step
+
+**EMG stills**
+- Four images from K18's article, JPEG 1280 × 960. They are re-encoded YouTube frames, so treat them as indicative.
+- Rec. 601 luma; files in `followup/stills/`.
+
+| Still | p1 Y′ | p5 | p50 | p99 | Hue / saturation |
+|---|---|---|---|---|---|
+| The sign room, wide and evenly lit | 0.21 | 0.32 | 0.59 | 0.88 | 56° / 0.54 |
+| The hazmat crew at the cut wall | 0.024 | 0.23 | 0.82 | 0.87 | 48° / 0.35 |
+| – the cavity behind the drywall: a dark void seen from a lit room | 0.001 | 0.005 | **0.047** | — | 27°, warm brown |
+| The outpost desk, with a CRT and radio gear | 0.012 | 0.026 | 0.29 | 0.93 | 55° / 0.44 |
+
+- A fifth image is an analysis graphic on a yellow card, so it is excluded.
+- EMG is a film-era release (2026); the 2022 tapes may be graded differently.
+
+**What this sets**
+1. **Black is black in Kane's frames** whenever something dark is in view: p1 ≈ 0.01.
+   - The lit-room p1 of 0.13–0.31 (RES) means nothing dark was in view; it is not a raised black level.
+   - So the lamp-off target (0.045–0.06 plus grain, §4.3) is right for **voids**.
+2. **Dark openings seen from a lit room:** median Y′ ≈ 0.04–0.06, warm, not grey. The prototype's 0.10–0.11 (§4.4 P0-2) is about twice too bright.
+3. **Kane's "too dark… falls apart" is about spaces, not voids** [K26].
+   - Keep the playable space readable: lamp scene p50 0.10–0.15 (§4.3), and keep dark stretches short.
+   - Let openings and far rooms go black.
+
+**Display variance: an in-world calibration step**
+- **PLUGE.**
+  - The PLUGE section of the SMPTE bars has three bars: 3.5 IRE (4% below black), 7.5 IRE (black) and 11.5 IRE (4% above black).
+  - "When a monitor is properly adjusted, the rightmost pluge bar should be just barely visible", while "the left two should appear indistinguishable from each other and completely black" [VK].
+  - PLUGE was "designed to ensure that the camera and monitors would not be calibrated too dark" [VJ].
+- **Proposal.**
+  - The tape opens on a leader: colour bars with PLUGE, then a slate. Both are objects a 1990s camcorder or VCR would show.
+  - The player turns a **display** black-level control until the right bar just shows and the left two merge. It acts after the VHS chain, with noise off on this screen.
+  - Store the setting. Offer the screen again from the pause menu ("picture / tracking").
+- **What changes in P0-2.** Its brightness setting becomes this display-side calibration. Exposure targets stay fixed, and the scene is never brightened to compensate.
+- **Other guidance.** XAG 102 links an external guideline, "Provide an option to adjust contrast" (unchecked). The Level Design Book gives no calibration guidance [W26].
+
+**Still open:**
+- camcorder gain-up ceilings in dB;
+- chroma and VHS signal-to-noise specs;
+- any measured dark scene from Kane (14C, the FF3 dark room).
 
 ---
 
@@ -1365,7 +1757,26 @@ Scripts are in `/tmp/claude-0/s/966232576945/scratchpad/research_v2/synthesis/`:
 
 - **Kane's spaces.** See §1.6: doorless openings, vast rooms, half walls, narrowness only as a hide, escape or climax moment, doors as events.
   - Film crew: "Our first AD got lost" [K23]; areas got names such as the "Vertigo Room"; crew needed maps [K21].
-  - **No source gives real widths.**
+  - **No Kane source gives real widths.**
+- **(F) Real-world anchors** (use these, then apply "slightly wrong" offsets)
+  - **1991 US accessibility rules (ADAAG)** [W62]:
+    - an accessible route is at least "36 in (915 mm)" clear, or "32 in (815 mm) at a point" for at most 24 in of depth (4.3.3, 4.2.1);
+    - doorways have "a minimum clear opening of 32 in (815 mm) with the door open 90 degrees", "measured between the face of the door and the opposite stop" (4.13.5);
+    - where a route is under 60 in wide, 60 × 60 in passing spaces are needed at most every 200 ft (4.3.4);
+    - tables and counters stand 28–34 in high (4.32.4).
+    - [Inf] So a 1990s door is ≈ 0.82–0.86 m clear: the 32 in minimum, or a 36 in leaf less its stops. Our 0.9 m slots are door-sized; they read wrong because they are full-height holes with no leaf or lintel.
+  - **Kitchen cabinets** [W63]: base cabinets 24 in (610 mm) deep and 34½ in high; countertop 36 in (910 mm); wall cabinets 12 in (300 mm) deep, 30 or 42 in high, 18 in (460 mm) above the counter.
+  - **The original photo, measured** (`followup/photo_measure/dsc00161.py`).
+    - **Method.**
+      - DSC00161's EXIF: a Sony Cyber-shot, 6.1 mm, 12 Jun 2002.
+      - The four visible 4-ft linear troffers (96, 66, 50 and 42 px wide, seen broadside) fit one horizon at row ≈ 142 px and a ceiling 1.34 m above the lens; residuals ≤ 1.2 px. The focal length cancels out.
+      - The partition ends meet the floor at rows ≈ 394 (left) and ≈ 424 (right).
+    - **Result.**
+      - The gap is 1.07 × the camera height across, and ~0.3 × the camera height deeper on the left side.
+      - With the camera at 1.3–1.6 m (ceiling 2.6–2.9 m), the opening is **1.45–1.8 m**, most likely ≈ 1.5–1.7 m.
+    - **Assumptions:** 4-ft fixtures, principal point at the image centre, no roll.
+  - **Kane's offsets.** His ceiling tiles are 1.27 × 1.14 m (RES §2.1), against a standard 4 × 2 ft (1.22 × 0.61 m) tile: about 4% longer, and nearly square. [Inf] Keep ordinary items at real sizes ±5–10%, and keep the big distortions for authored set pieces.
+  - **Not anchored:** the UBC corridor minimum (no source loaded), and 1990s CRT and VCR sizes.
 - **Metrics (The Level Design Book)** [G1]:
 
   | | Door (W × H) | Minimum hallway | Player collision width |
@@ -1513,6 +1924,7 @@ Shares are of the 13,271 m² torus. Names follow DV2's A1 list.
 - **Exit:** reachable only through its crack.
 - **Dead ends:** only where authored.
 - **Uncertain:** the set-piece sizes, the ~60 m landmark spacing and the 6–8% pocket cap are estimates. The prototype used the old 1.2 m lattice with 2-px walls; with 0.15 m walls, author widths as clear widths.
+- **(F)** Door, route and kitchen sizes are now anchored (§5.2). The ~60 m spacing matches Kane's "a new space every 1–2.5 min" at an exploring pace (§2.9). The pocket cap is still an estimate.
 
 ---
 
@@ -1526,20 +1938,20 @@ Ranking weighs how strongly each item answers the user's complaints, and how muc
 |---|---|---|---|---|---|
 | **1** | **Opening-width hierarchy and slot cleanup in the generator.**<br>• Main route ≥ 1.8 m; ordinary openings 2.1–3.6 m or open wall ends.<br>• 1.05–1.2 m doors with lintels only at named places; 0.9 m only as framed doors or inside the tight pocket.<br>• 3–4 authored 0.45 m cracks; no 0.9 m hallways; a slot filler.<br>• Drop the vertex square at free wall ends; fix the nav bits; validate on the entity graph.<br>**Interim:** the small patch (−69% narrow doorways) and a re-bake. | 1 (also 5: width marks the main way) | §5.1: 42% of openings are 0.9 m; 59% of those visible are < 1 m; 72% of trips cross one. §5.3, §5.8; §1.1 rule 1; §1.6 | Patch S + re-bake ~1.7 h CPU; district generator M (prototype: 0.3 s per map) | open |
 | **2** | **Diegetic cues only.**<br>**Delete:**<br>• the sighting stinger, fear=1 and shake (`chapter1.js:294–296`);<br>• the heartbeat (`soundscape.js:37, 109–111`);<br>• the flicker at the player for the howl (`:170`);<br>• the chase-start glitch and duck (`:359–361`);<br>• the sourceless whisper and bang (`:224–225`);<br>• the body-less footsteps (`:229–243`), replaced by real steps from the entity;<br>• UI hints during scares (`:204–205`, `:486`).<br>**Change:** breathing follows real threat and exertion; one inhale when the entity is first noticed. | 3 | §2.3 rows 3–5, 7, 10–11; §2.2 items 1–3, 16 | S | open |
-| **3** | **The TV that keeps playing.**<br>• A household / kitchen pocket: the FF2 half-kitchen (hood, no stove), stretched chairs, a couch.<br>• A CRT and VCR playing **Dan's tape**: a route preview rendered in-engine, ending on the tall figure and NO SIGNAL.<br>• A ≥ 3 min programme loop, audible ~35 m **along paths**: Dijkstra propagation plus a transmission copy, 3–5 dB over the hum at the edge of range.<br>• CRT light with a visibility mask; an orange cord from the cut.<br>• The blackout leaves it on, as the only light ahead. | 4, 5 | §1.2; §1.7; §1.8 #1–2; §3.4 nodes 3–5; §3.6; §3.1 (straight-line audio misdirects by 59–68° at the cut) | L (props, template, bake); audio M; tape render M | open |
-| **4** | **Finish the low-light picture.**<br>• P0-4: the denoise mask (removes 152k black texels).<br>• P0-3: lamp colour ≈ (1.0, 0.80, 0.55), beam profile, one-bounce fill.<br>• The rest of P0-2:<br>&nbsp;&nbsp;– an iris/gain split with a lower exposure floor;<br>&nbsp;&nbsp;– 2-px luma grain, chroma streaks, desaturation by gain, a linear toe;<br>&nbsp;&nbsp;– the brightness setting scales the target instead of adding light.<br>• P1-5: log-luminance encoding for the v1 lightmaps.<br>• Then re-run the harness against the §4.3 targets. | 2 | §4.1–§4.4 | S–M; no re-bake | **partly done** (046e9b6 + 7288047: blackout-interior floor leak 41.5 → 0 m²; +18 dB cap; noise after gamma; fog to black) |
+| **3** | **The TV that keeps playing.**<br>• A household / kitchen pocket: the FF2 half-kitchen (hood, no stove), stretched chairs, a couch.<br>• A CRT and VCR playing **Dan's tape**: a route preview rendered in-engine, ending on the tall figure and NO SIGNAL.<br>• A ≥ 3 min programme loop, audible ~35 m **along paths**: Dijkstra propagation plus a transmission copy, 3–5 dB over the hum at the edge of range.<br>• CRT light with a visibility mask; an orange cord from the cut.<br>• The blackout leaves it on, as the only light ahead.<br>• **(F) Make the sound leg reliable (§3.10):**<br>&nbsp;&nbsp;– ~250 ms static bursts between programme fragments;<br>&nbsp;&nbsp;– homing taught first on the visible camp leg;<br>&nbsp;&nbsp;– a "best with headphones" card, and a speakers mode (equal-power panning, wider left/right);<br>&nbsp;&nbsp;– visual backups: CRT spill, the cord, zoom to listen; captions;<br>&nbsp;&nbsp;– a test on laptop-like output.<br>• **(F)** Which kitchen the user means is unconfirmed; ask (§1.10, §6.4). | 4, 5 | §1.2; §1.7; §1.8 #1–2; §3.4 nodes 3–5; §3.6; §3.1 (straight-line audio misdirects by 59–68° at the cut); **(F)** §3.10 (Walker & Lindsay; headphones vs speakers) | L (props, template, bake); audio M; tape render M | open |
+| **4** | **Finish the low-light picture.**<br>• P0-4: the denoise mask (removes 152k black texels).<br>• P0-3: lamp colour ≈ (1.0, 0.80, 0.55), beam profile, one-bounce fill.<br>• The rest of P0-2:<br>&nbsp;&nbsp;– an iris/gain split with a lower exposure floor;<br>&nbsp;&nbsp;– 2-px luma grain, chroma streaks, desaturation by gain, a linear toe;<br>&nbsp;&nbsp;– the brightness setting scales the target instead of adding light.<br>• P1-5: log-luminance encoding for the v1 lightmaps.<br>• Then re-run the harness against the §4.3 targets.<br>• **(F)** A PLUGE calibration leader at the start of the tape. It drives a display-side black level, not exposure (§4.6).<br>• **(F)** Dark openings seen from lit rooms at median Y′ ≈ 0.04–0.06, warm (Kane's EMG stills, §4.6). | 2 | §4.1–§4.4; **(F)** §4.6 | S–M; no re-bake | **partly done** (046e9b6 + 7288047: blackout-interior floor leak 41.5 → 0 m²; +18 dB cap; noise after gamma; fog to black) |
 | **5** | **Make the story the only way out.**<br>• A sealed exit pocket, entered only through the crack (assert this on both nav graphs).<br>• The crack is closed (collision and nav) until the blackout.<br>• The door needs the finale flag.<br>• The finale chase starts on line of sight to the crack.<br>• The camp map and the TV tape show the lock before the key.<br>• Optional: FF1's false fire exit, which loops back. | extra; 5 ("play it through and escape") | §3.1: 55.6–61 m from spawn; 5.9% of wanders reach the door before the camp. §3.8; §5.8: the prototype entity reaches 0 of 576 exit cells. §1.3 | S–M (generator + flags; re-bake if geometry changes) | **partly done** (maglock until the blackout, 6b5d918) |
-| **6** | **Stage the beats on conditions and gaze, not tiles.**<br>• The sighting is an end-of-hall watch when the player looks down an ≥ 18 m hall; the entity walks off and never vanishes in view.<br>• The blackout wave comes from 30–40 m toward the player at 6–8 m/s.<br>• The scream comes only when it is visible, after ≥ 0.6 s of silence.<br>• The rope tug happens in view; look-away changes.<br>• One-time beats are consumed, and replaced by echoes after a rewind. | 3 | §2.3 rows 1, 4, 6, 7, 9; §2.4 S4, S6; §2.5 B3–B4, B7; §2.6 | M | open |
+| **6** | **Stage the beats on conditions and gaze, not tiles.**<br>• The sighting is an end-of-hall watch when the player looks down an ≥ 18 m hall; the entity walks off and never vanishes in view.<br>• The blackout wave comes from 30–40 m toward the player at 6–8 m/s.<br>• The scream comes only when it is visible, after ≥ 0.6 s of silence.<br>• The rope tug happens in view; look-away changes.<br>• One-time beats are consumed, and replaced by echoes after a rewind.<br>• **(F)** Use the 12 staging patterns and 7 motion rules of §2.10: background figures, peeks, sound before the pan, the camera never ahead of events, the end-card replay. | 3 | §2.3 rows 1, 4, 6, 7, 9; §2.4 S4, S6; §2.5 B3–B4, B7; §2.6; **(F)** §2.10 | M | open |
 | **7** | **Districts with visible edges, including the Long Halls.**<br>• Pillar-Hall hub; rooms with camp and wet variants; Long Halls (chevron paper, wood base, half walls, ≥ 40 m straights); household pocket; 14C-white dark rooms; tight pocket; exit pocket.<br>• A district-id texture switches wallpaper and carpet with no re-bake.<br>• Carpet seams; a hum pitch per district; the white-balance shift at light-colour edges. | 4, 5 | §1.4; §3.3 P4; §3.5; §5.4; §3.1 (zones differ only in wall pattern) | M; L with new geometry (half walls need a sight raster) | open |
 | **8** | **Camp in the spawn view; a wall map; marker grammar on the rope.**<br>• Spawn faces the camp, 18–28 m away by path with ≥ 15 m line of sight. On the shipped seed: (61.8, 103.2) or (52.9, 101.2).<br>• The radio becomes a continuous loop carrying Dan's voice.<br>• A marker map drawn on the wallpaper.<br>• On the rope: a reflective band every 7.6 m; numbered clips every ~30 m; a double clip marks the branch to a cache room.<br>• The cut moves to 55–80 m along the rope. | 5 (the red line "was very interesting") | §3.1: the radio is nearly inaudible for the first ~30 m, with 16–45° bearing error. §3.2: cave lines, line markers, 30 CFR. §3.4 nodes 0–2 | S–M | open |
-| **9** | **A systemic stalker, a pacing director and physical tells.**<br>• **Director:** CALM / UNEASE / CONTACT / AFTERMATH phases, an intensity value, and the lost-player rule.<br>• **Tall One:**<br>&nbsp;&nbsp;– backstage and frontstage modes, with a position-hint error of 18 / 8 / 3 m;<br>&nbsp;&nbsp;– awareness that builds up over time;<br>&nbsp;&nbsp;– a menace gauge (thresholds 10 / 16);<br>&nbsp;&nbsp;– behaviour stages 0–3.<br>• **Tells:**<br>&nbsp;&nbsp;– light sag (`lightfield.sag`);<br>&nbsp;&nbsp;– hum and HVAC duck (−6 / −12 dB);<br>&nbsp;&nbsp;– real footsteps;<br>&nbsp;&nbsp;– camera interference;<br>&nbsp;&nbsp;– autofocus hunting.<br>• A table of scare actions with cooldowns and use limits. | 3 | §2.2 items 5–8; §2.4 S1–S3; §2.3 row 2 | L | open (the `'stalk'` state exists but is never entered) |
+| **9** | **A systemic stalker, a pacing director and physical tells.**<br>• **Director:** CALM / UNEASE / CONTACT / AFTERMATH phases, an intensity value, and the lost-player rule.<br>• **Tall One:**<br>&nbsp;&nbsp;– backstage and frontstage modes, with a position-hint error of 18 / 8 / 3 m;<br>&nbsp;&nbsp;– awareness that builds up over time;<br>&nbsp;&nbsp;– a menace gauge (thresholds 10 / 16);<br>&nbsp;&nbsp;– behaviour stages 0–3.<br>• **Tells:**<br>&nbsp;&nbsp;– light sag (`lightfield.sag`);<br>&nbsp;&nbsp;– hum and HVAC duck (−6 / −12 dB);<br>&nbsp;&nbsp;– real footsteps;<br>&nbsp;&nbsp;– camera interference;<br>&nbsp;&nbsp;– autofocus hunting.<br>• A table of scare actions with cooldowns and use limits.<br>• **(F) Cadence caps** as fractions of the planned runtime (§2.9):<br>&nbsp;&nbsp;– the first clear sighting at ≥ 25–35%;<br>&nbsp;&nbsp;– hard scares ≤ 1 per ~7 min, none in the first 25%;<br>&nbsp;&nbsp;– one optional chase per ~15 min; ≥ 50% of the runtime threat-free. | 3 | §2.2 items 5–8; §2.4 S1–S3; §2.3 row 2; **(F)** §2.9 (Kane's tapes; five found-footage films) | L | open (the `'stalk'` state exists but is never entered) |
 | **10** | **Fair chases, and a capture that changes the world.**<br>**Chases:**<br>• On screen 3.3–3.45 m/s; ≤ 4.2 m/s only beyond 12 m and occluded; remove the 5.0 m/s band (`tallone.js:219`).<br>• A fairness gate: the escape has been previewed.<br>• It loses you after 4 s out of sight at ≥ 10 m, and gives up at 40 s.<br>• It searches with a near miss. Hold Q to glance back.<br>• Sprint 9–10 s, with a gasp below 25%.<br>**Captures:**<br>• The first is a knock-down: the camera falls on its side and films the legs walking away; tracking damage stays.<br>• Later ones rewind, with a re-roll and echoes.<br>• An invisible assist replaces the UI hint. | 3 | §2.2 items 13–14; §2.3 rows 9–10; §2.4 S7–S8 | M | open (a hidden ×0.88 / ×0.8 speed assist exists, `chapter1.js:349`) |
 | **11** | **Mimicry of learned lines; a vaguer note; rules as scrawls.**<br>• Record 3–5 lines from Dan and M. The player hears them first as real, on the radio and the tape.<br>• The entity replays the exact clips from dead ends 6–14 m away while the player faces away; approach outcomes 60 / 20 / 20; a fake source in the finale.<br>• The note keeps only "follow the line", "Dan went ahead", "if someone calls, don't answer".<br>• The scrawls "IT CAN'T FIT" and "LIGHTS GO DIM" appear after the player has experienced each rule. | 3 (and 5: safe vs unsafe sounds) | §1.7; §2.2 item 10; §2.3 row 8; §2.4 S5, S10; §3.3 P3 | M (voice recording, `strings.js`) | open |
-| **12** | **Sparse in-world markers instead of blanket tape arrows.**<br>• Remove the arrow trail on legs C–D (an arrow is in view on 98–100% of them).<br>• Dan's retroreflective floor arrows only in the dark: lamp-lit only, 10–15 m apart, at decision points.<br>• Optional: the FF1 arrow trail to a writing room as a set piece.<br>• Wet footprints as a trail the player leaves. | 5 ("not only arrows") | §1.1 rule 7; §3.1 item 3; §3.2 (retroreflectors, aircraft floor markings); §3.4 node 6 | S | open |
-| **13** | **Finish the light field and fix the lightmap pipeline for the v2 zones.**<br>• P0-1 steps 1–2: geodesic weights, and a visibility test for the neighbourhood term, which bleeds 134 m² at blackout rims.<br>• Optionally, a 0.15 m display field.<br>• Fix the shared denoise mask (`tools/blender/denoise_bakes.py`).<br>• Adaptive sampling and denoiser guides in `build_zone.py` (64 spp by default); seam overlap. | 2 (keeps the leak from returning in v2) | §4.1; §4.2 1c, 4a–4d; §5.7 item 7 | M | **partly done:** 7288047's connectivity-aware field works for any geometry. The rest is open. |
+| **12** | **Sparse in-world markers instead of blanket tape arrows.**<br>• Remove the arrow trail on legs C–D (an arrow is in view on 98–100% of them).<br>• Dan's retroreflective floor arrows only in the dark: lamp-lit only, 10–15 m apart, at decision points.<br>• Optional: the FF1 arrow trail to a writing room as a set piece.<br>• Wet footprints as a trail the player leaves.<br>• **(F)** A misleading EXIT sign is canon too (FF3, §1.1 rule 7). | 5 ("not only arrows") | §1.1 rule 7; §3.1 item 3; §3.2 (retroreflectors, aircraft floor markings); §3.4 node 6 | S | open |
+| **13** | **Finish the light field and fix the lightmap pipeline for the v2 zones.**<br>• P0-1 steps 1–2: geodesic weights, and a visibility test for the neighbourhood term, which bleeds 134 m² at blackout rims.<br>• Optionally, a 0.15 m display field.<br>• Fix the shared denoise mask (`tools/blender/denoise_bakes.py`).<br>• Adaptive sampling in `build_zone.py` (64 spp by default); seam overlap.<br>• **(F)** Drop the denoiser guides: OIDN's lightmap filter takes none, and the bake is irradiance only.<br>• **(F)** No lightmap mipmaps beyond a level that stays inside a wall.<br>• **(F)** Measured: the denoiser does not leak across padding or under 0.15 m walls, but it removes 10–25% of the energy in dim areas.<br>• **(F)** Check texel validity: zero texels that are not under a wall (§4.5). | 2 (keeps the leak from returning in v2) | §4.1; §4.2 1c, 4a–4d; §5.7 item 7; **(F)** §4.5 | M | **partly done:** 7288047's connectivity-aware field works for any geometry. The rest is open. |
 | **14** | **Bake quality, and the blackout state.**<br>• P1-6: bake the chunks inside the blackout disk with their lights off (0.5–1.5 h CPU), or rely on #13's geodesic weights for the rims.<br>• Seams and mipmaps for v1. | 2 | §4.1: 134 m² of rim lit only through the visibility-free term. §4.2 1c, 4c–4d | M (CPU hours) | open |
-| **15** | **Coverage test, lost-player nudges, sketch-map playtest.**<br>• Coverage report: ≥ 1 guide channel everywhere, ≥ 2 at decision points, ≤ 20% with all three.<br>• A beacon audible from anywhere within 20 m of the path.<br>• Nudges at 90 / 180 / 300 s.<br>• Lynch sketch-map test: ≥ 4 landmarks recalled in order. | 5 | §3.7; §2.4 S1 | S–M | open |
-| **16** | **More Kane set pieces, in this order** (§1.8).<br>**Inside the yellow rooms:**<br>• brown door, keyhole and hole (an escape seeded early);<br>• crashed car;<br>• cardboard greeter;<br>• FF1 arrow trail and writing room;<br>• sale-sign room;<br>• mould and hazmat body;<br>• sunk furniture and a carpet hill;<br>• "wrong" architecture.<br>**Off-zones** for later areas (DV2 A2–A5): staircase room, white fire-exit loop, pool, pit room, Christmas room, forest room, household nest. | 4, 5 | §1.1–§1.3, §1.8 | L each (S for decal-only items) | open |
+| **15** | **Coverage test, lost-player nudges, sketch-map playtest.**<br>• Coverage report: ≥ 1 guide channel everywhere, ≥ 2 at decision points, ≤ 20% with all three.<br>• A beacon audible from anywhere within 20 m of the path.<br>• Nudges at 90 / 180 / 300 s.<br>• Lynch sketch-map test: ≥ 4 landmarks recalled in order.<br>• **(F)** Anomalies and look-away changes follow the salience rules of §3.11. Beats go only on items players attend to: the rope, the TV, landmarks, the path ahead. | 5 | §3.7; §2.4 S1; **(F)** §3.11 (change blindness; Exit 8) | S–M | open |
+| **16** | **More Kane set pieces, in this order** (§1.8).<br>**Inside the yellow rooms:**<br>• brown door, keyhole and hole (an escape seeded early);<br>• crashed car;<br>• cardboard greeter;<br>• FF1 arrow trail and writing room;<br>• sale-sign room;<br>• mould and hazmat body;<br>• sunk furniture and a carpet hill;<br>• "wrong" architecture.<br>**Off-zones** for later areas (DV2 A2–A5): staircase room, white fire-exit loop, pool, pit room, Christmas room, forest room, household nest; **(F)** FF3's office, classroom and playroom pockets (§1.8 #21–23). | 4, 5 | §1.1–§1.3, §1.8 | L each (S for decal-only items) | open |
 | **17** | **Instrumentation and acceptance tests.**<br>• The §2.8 logs and targets: ≥ 80% notice the sighting; median gap ≥ 120 s; zero UI hints in encounters; zero repeated scares.<br>• The §5.9 geometry checks (move `metrics.py` from scratch into `tools/`).<br>• The §4.3 picture targets via the harness (also move `harness.mjs`; `tools/test/probe.mjs` exists since 046e9b6). | all | §2.8, §4.3, §5.9 | S–M | open |
 
 ## 6.2 One flow for Level 0 (synthesis of §2.5 and §3.4)
@@ -1586,6 +1998,25 @@ Times assume a 15–25 min chapter. If DV2's A1 runs longer, stretch the CALM an
 9. **The phone.** The canon is ambiguous (*Damage Control*'s room is not located, and no ringing phone is verified inside Level 0). Keep it as our own optional device in the exit pocket.
 10. **Sprint length.** The code says 12 s, DES says ~7 s, and the horror pass proposes 9–10 s. Use 9–10 s with the gasp cue, and tune it together with the chase speeds (#10).
 11. **The light-leak fix.** HEAD's neighbourhood term and connectivity-aware lookups (046e9b6 + 7288047) fix the blackout interior for any geometry. For the rims, finish P0-1 (steps 1–2) or bake the blackout state, P1-6 (#13, #14).
+12. **(F) Cadence.** This document (5–7 encounters in 15–25 min, a sighting at 7–10 min), EXP (one threat sequence per 10–15 min, a sighting at 20–25 min) and DV2 (beats over 4–36 min) disagreed.
+    - **Resolution:** caps as fractions of the planned runtime (§2.9), taken from Kane's tapes and five found-footage films.
+    - For DV2's full tape, no clear sighting before ~20 min; an earlier long-halls sighting becomes a sign.
+13. **(F) Wall thickness.** EXP asks for walls ≥ 0.2 m against leaks; zonekit builds 0.15 m walls.
+    - **Resolution:** 0.15 m is fine for both the denoiser (measured, §4.5) and the runtime field (7288047), as long as lightmap mipmaps never span a wall.
+14. **(F) Denoiser guides.** P1-5 asked for albedo and normal guides; OIDN's lightmap filter has none.
+    - **Resolution:** drop the guides, and spend the budget on samples in dim chunks.
+
+## 6.4 (F) Two questions for the user (they settle open points cheaply)
+
+1. **Which "whole kitchen"?** (§1.10)
+   - 你说的"整个厨房出现在 Level 0 里"，是哪一集、哪个画面？
+     - (a) **Found Footage #2**：黄色房间里的半套厨房：吊柜和抽油烟机，但没有灶台；比例怪异的桌椅；一张孤零零的沙发。
+     - (b) **电影**：Mary 醒来被绑在椅子上的餐厅/厨房，有冰箱，坐着几个"静物人"。
+     - (c) 其他（如果方便，发一张截图最好）。
+   - (a) confirms the current plan (§1.8 #1, rank #3). (b) means a domestic island with a reveal, not a curiosity. (c) needs a screenshot.
+2. **Which beats did you see in your run?** (§2.9)
+   - 你那次通关时，下面哪些事件你确实遇到了？收音机把你引到营地；营地的纸条；远处的嚎叫；走廊尽头站着的高个子；红绳被割断；停电、开摄像机灯；有人喊"hello?"或"help"；越来越近的脚步声；尖叫和追逐；从墙缝挤出去；带 EXIT 标志的出口门。
+   - Before 6b5d918 the door opened at any time (§3.1). If the user skipped most of these beats, the "stiff" verdict rests on a few of them, and the cadence caps (§2.9) matter more than any single beat.
 
 ---
 
@@ -1595,6 +2026,7 @@ Notes on keys:
 - **K** numbers match the Kane-pass notes (S1–S39) for traceability; K36 and K37 are unused.
 - **H** and **W** numbers match the horror and wayfinding passes. Where both cite the same page, the line shows both keys.
 - **(ext)** = only a search extract was available. **[x]** = fan-wiki, TV Tropes or Know Your Meme extract.
+- **(F)** = added by the follow-up pass. It also added the **L** keys (lightmap baking and denoising, §7.7).
 
 ## 7.1 Kane canon and Backrooms coverage (K)
 - **K1** (= W46) https://en.wikipedia.org/wiki/Backrooms_(web_series). *Damage Control* and *Everything Must Go* lines re-checked 2026-12-12.
@@ -1624,7 +2056,7 @@ Notes on keys:
 - **K21** https://galeriemagazine.com/how-horror-hit-backrooms-terrorizes-viewers-with-design/
 - **K22** https://www.dezeen.com/2026/05/29/backrooms-production-design-danny-vermette-interview/
 - **K23** https://www.thewrap.com/industry-news/awards/backrooms-production-designer-danny-vermette-interview/
-- **K24** https://www.wmagazine.com/culture/backrooms-a24-movie-set-design-details-interview (read; not cited inline)
+- **K24** https://www.wmagazine.com/culture/backrooms-a24-movie-set-design-details-interview (**(F)** now cited: pieces of the characters' lives "part-consumed by the carpet, the wall, or the ceiling")
 - **K25** https://www.buzzfeed.com/danielwelsh/backrooms-behind-the-scenes-making-of (quotes Kane from a Dead Meat interview)
 - **K26** https://a24films.com/notes/2026/05/thirty-thousand-square-feet-with-kane-parsons-james-wan
 - **K27** https://backroomsmovie.com/2026/04/kane-pixels-qa-summary-and-thoughts/ (fan site)
@@ -1634,12 +2066,14 @@ Notes on keys:
 - **K31** https://www.denofgeek.com/movies/backrooms-easter-eggs-important-details-set-up-more-stories/
 - **K32** https://uk.complex.com/pop-culture/a/kevin-wong/backrooms-film-easter-eggs
 - **K33** https://www.thewrap.com/creative-content/movies/backrooms-ending-lore-explained/
-- **K34** https://kanepixels.bandcamp.com/album/backrooms-original-score-vol-1 ; https://kanepixels.bandcamp.com/album/backrooms-original-score-vol-3
+- **K34** https://kanepixels.bandcamp.com/album/backrooms-original-score-vol-1 ; https://kanepixels.bandcamp.com/album/backrooms-original-score-vol-3. **(F)** Vol. 3 was released on 17 Sep 2024 with 13 tracks, including track 11 煤气灶 (7:42). There are no liner notes, and no scene is named.
 - **K35** https://archive.org/details/backrooms-photos (files 807OREGON/DSC00161.jpg, DSC00159.jpg, DSC00164.jpg; public domain) ; https://nimaid.github.io/backrooms/
 - **K38** IMDb, search extract only, unverified: https://m.imdb.com/title/tt32151211/plotsummary
 - **K39** https://www.shortoftheweek.com/2022/03/29/the-backrooms/
 - **K40** https://en.wikipedia.org/wiki/The_Backrooms (general canon; list of Backrooms games)
 - **K41** https://borisfx.com/blog/aotc/art-of-the-cut-backrooms/ (the film's editors on the camera's built-in compressor)
+- **K42 (F)** https://kanepixels.bandcamp.com/album/backrooms-original-score-vol-2 (26 Jan 2023: "Old Objects in Quiet Rooms", "Hanging Frame"; no scene named)
+- **(F) Re-checked 2026-12-12:** K1 (episode list, runtimes, dates); K2 (FF2 kitchen wording, verbatim); K4 (8:29 vs t=506; "3:53 am" is in-world); K12; K13; K14; K20; K22; K23; K26.
 
 ## 7.2 Horror design and games (H)
 - **H1** https://cdn.fastly.steamstatic.com/apps/valve/2009/ai_systems_of_l4d_mike_booth.pdf
@@ -1657,7 +2091,7 @@ Notes on keys:
 - **H13** https://en.wikipedia.org/wiki/Amnesia:_The_Bunker ; (ext) https://pcgamer.com/amnesia-the-bunker-review
 - **H14** https://en.wikipedia.org/wiki/P.T._(video_game)
 - **H15** (= W36) https://en.wikipedia.org/wiki/Silent_Hill_(video_game) ; https://en.wikipedia.org/wiki/Silent_Hill_2 ; https://www.denofgeek.com/?p=791904
-- **H16** https://en.wikipedia.org/wiki/Mr._X_(Resident_Evil) ; (ext) https://www.pcgamer.com/resident-evil-2s-director-talks-mr-xs-ai-scary-footsteps-and-the-dmx-mod
+- **H16** https://en.wikipedia.org/wiki/Mr._X_(Resident_Evil) ; (ext) https://www.pcgamer.com/resident-evil-2s-director-talks-mr-xs-ai-scary-footsteps-and-the-dmx-mod. **(F)** Re-checked: "about four times his standard walk speed when he was not visible", and no teleport (from an independent noclip investigation).
 - **H17** https://gameinformer.com/b/features/archive/2009/12/11/feature-noises-in-the-dark-exploring-the-sounds-of-dead-space
 - **H18** https://gamedeveloper.com/design/how-i-darkwood-i-s-visibility-mechanics-create-a-new-kind-of-horror ; (ext) https://store.epicgames.com/news/darkwood-is-a-horror-masterpiece-viewed-from-an-atypical-perspective
 - **H19** https://gamedeveloper.com/audio/terrifying-players-with-unstable-level-design-in-i-layers-of-fear-i-
@@ -1689,13 +2123,25 @@ Notes on keys:
 - **H45** https://www.bps.org.uk/research-digest/how-do-horror-video-games-work-and-why-do-people-play-them
 - **H46** https://www.gamegrin.com/reviews/the-backrooms-1998-found-footage-backroom-survival-horror-game-review ; (ext) https://www.psu.com/reviews/the-backrooms-1998-ps5-review
 - **H47** (ext) https://www.thexboxhub.com/escape-the-backrooms-review/ ; https://vaporlens.app/app/1943950/escape_the_backrooms
+- **H48 (F)** https://wheresthejump.com/jump-scares-in-the-blair-witch-project-1999/
+- **H49 (F)** https://wheresthejump.com/jump-scares-in-paranormal-activity-2007/
+- **H50 (F)** https://wheresthejump.com/jump-scares-in-rec-2007/
+- **H51 (F)** https://wheresthejump.com/jump-scares-in-grave-encounters-2011/
+- **H52 (F)** https://wheresthejump.com/jump-scares-in-lake-mungo-2008/
+- **H53 (F)** https://en.wikipedia.org/wiki/Lake_Mungo_(film)
+- **H54 (F)** https://en.wikipedia.org/wiki/REC_(film) (Pablo Rosso: "at no stage could the camera be one second ahead of events"; the night-vision finale)
+- **H55 (F)** https://en.wikipedia.org/wiki/Paranormal_Activity
+- **H56 (F)** https://en.wikipedia.org/wiki/It_Follows
+- **H57 (F)** https://en.wikipedia.org/wiki/Javier_Botet
+- **H58 (F)** https://en.wikipedia.org/wiki/The_Blair_Witch_Project
+- Also cited in §2.10: https://en.wikipedia.org/wiki/Found_footage_(film_technique) (Sayad on the limits of the frame), and H39 (Marble Hornets: one Handycam throughout).
 
 ## 7.3 Wayfinding, perception and standards (W)
 - **W1** https://en.wikipedia.org/wiki/The_Image_of_the_City
 - **W2** https://en.wikipedia.org/wiki/Wayfinding
 - **W3** Taylor & Sucov 1974: https://doi.org/10.1080/00994480.1974.10732257 ; https://api.semanticscholar.org/graph/v1/paper/DOI:10.1080/00994480.1974.10732257?fields=title,year,abstract,authors
-- **W4** Vilar et al. 2013 (title only): https://doi.org/10.1016/j.apergo.2012.12.002 ; https://api.crossref.org/works/10.1016/j.apergo.2012.12.002
-- **W5** Janzen & van Turennout 2004 (title only): https://doi.org/10.1038/nn1257
+- **W4** Vilar et al. 2013: https://doi.org/10.1016/j.apergo.2012.12.002 ; https://api.crossref.org/works/10.1016/j.apergo.2012.12.002 ; **(F)** abstract: https://pubmed.ncbi.nlm.nih.gov/23351607/
+- **W5** Janzen & van Turennout 2004: https://doi.org/10.1038/nn1257 ; **(F)** abstract: https://pubmed.ncbi.nlm.nih.gov/15146191/
 - **W6** https://en.wikipedia.org/wiki/Ariadne
 - **W7** https://en.wikipedia.org/wiki/Cave_diving
 - **W8** https://en.wikipedia.org/wiki/Line_marker
@@ -1734,6 +2180,23 @@ Notes on keys:
 - **W44** https://store.steampowered.com/api/appdetails?appids=1943950
 - **W45** https://store.steampowered.com/api/appdetails?appids=1987080
 - **W46** → K1 (and K40). **W47** → RES.
+- **W48 (F)** Walker & Lindsay 2006, *Human Factors* 48(2):265–278: https://doi.org/10.1518/001872006777724507 ; full text: http://sonify.psych.gatech.edu/publications/pdfs/2006HF-WalkerLindsay.pdf
+- **W49 (F)** Georgia Tech Sonification Lab publications: http://sonify.psych.gatech.edu/publications/ (follow-ups listed; not read)
+- **W50 (F)** https://en.wikipedia.org/wiki/Binaural_recording
+- **W51 (F)** https://en.wikipedia.org/wiki/Missing_fundamental
+- **W52 (F)** https://developer.mozilla.org/en-US/docs/Web/API/PannerNode/panningModel (fetched by the critic)
+- **W53 (F)** https://en.wikipedia.org/wiki/Papa_Sangre
+- **W54 (F)** https://en.wikipedia.org/wiki/A_Blind_Legend
+- **W55 (F)** https://gameaccessibilityguidelines.com/ensure-no-essential-information-is-conveyed-by-sounds-alone/
+- **W56 (F)** Xbox Accessibility Guideline 103: https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/103 (Gears 5's Fabricator Ping). XAG 102 (contrast): https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/102
+- **W57 (F)** https://en.wikipedia.org/wiki/Outer_Wilds
+- **W58 (F)** Rensink, O'Regan & Clark 1997: https://doi.org/10.1111/j.1467-9280.1997.tb00427.x ; abstract via https://api.openalex.org/works/doi:10.1111/j.1467-9280.1997.tb00427.x
+- **W59 (F)** Simons & Levin 1997: https://doi.org/10.1016/S1364-6613(97)01080-2 ; abstract: https://pubmed.ncbi.nlm.nih.gov/21223921/
+- **W60 (F)** Loftus & Mackworth 1978: https://doi.org/10.1037/0096-1523.4.4.565 ; abstract via https://api.openalex.org/works/doi:10.1037/0096-1523.4.4.565
+- **W61 (F)** Sorrows & Hirtle 1999 (title only): https://doi.org/10.1007/3-540-48384-5_3
+- **W62 (F)** ADAAG 1991–2002: https://www.access-board.gov/adaag-1991-2002.html (4.2.1, 4.3.3, 4.3.4, 4.13.5, 4.32.4)
+- **W63 (F)** https://en.wikipedia.org/wiki/Kitchen_cabinet
+- **W64 (F)** https://en.wikipedia.org/wiki/Color_temperature (TV white points)
 
 ## 7.4 Camcorders and video (V)
 - **VA** https://en.wikipedia.org/wiki/Charge-coupled_device
@@ -1745,6 +2208,13 @@ Notes on keys:
 - **VG** https://en.wikipedia.org/wiki/VHS
 - **VH** https://en.wikipedia.org/wiki/Flashlight
 - **VI** https://en.wikipedia.org/wiki/Handycam (NightShot)
+- **VJ (F)** https://en.wikipedia.org/wiki/Picture_line-up_generation_equipment
+- **VK (F)** https://en.wikipedia.org/wiki/SMPTE_color_bars
+- **VL (F)** EMG stills from K18's article, measured in §4.6:
+  - https://images.techeblog.com/wp-content/uploads/2026/08/20103651/kane-parksons-backrooms-everything-must-go-footage.jpg
+  - https://images.techeblog.com/wp-content/uploads/2026/08/20104028/kane-parksons-backrooms-everything-must-go-footage-1.jpg
+  - https://images.techeblog.com/wp-content/uploads/2026/08/20104034/kane-parksons-backrooms-everything-must-go-footage-2.jpg (an analysis graphic; excluded)
+  - https://images.techeblog.com/wp-content/uploads/2026/08/20104039/kane-parksons-backrooms-everything-must-go-footage-3.jpg
 - Also consulted, nothing on dark scenes: https://community.shotdeck.com/?p=43806
 
 ## 7.5 Level-design metrics and generation (G)
@@ -1785,3 +2255,18 @@ Notes on keys:
   - `scripts/metrics.py`: the proposed build check;
   - `gen_patched.py`, `proto/gen_v2c_proto.py`, `openings_map.png`, `metrics_final.txt`, `metrics_v2c.txt`.
 - `synthesis/`: the HEAD leak re-measurement in §4.1 (`leak_compare.py`, `head/dump_head.mjs`, `head/dump_num.mjs`, `out/`).
+- **(F)** `followup/`:
+  - `denoise_test/`: `gen.py`, `gen2.py`, `dn.py` (the repo's denoiser settings, unmasked output too), `analyze.py`, `real.py` (§4.5);
+  - `photo_measure/dsc00161.py` (§5.2);
+  - `stills/` (EMG stills and measurements, §4.6);
+  - `walker2006.txt` (the text of W48);
+  - `openalex/` (abstracts by DOI and PMID);
+  - `sec_*.md` (the inserted sections, as written).
+
+## 7.7 (F) Lightmap baking and denoising (L)
+- **L1** https://www.openimagedenoise.org/documentation.html (the RT and RTLightmap filters; `inputScale`; "based on a convolutional neural network")
+- **L2** https://docs.godotengine.org/en/stable/tutorials/3d/global_illumination/using_lightmap_gi.html
+- **L3** https://docs.unity3d.com/2019.4/Documentation/Manual/progressive-lightmapper.html
+- **L4** https://geom.io/bakery/wiki/index.php?title=Manual (mipmaps leak across charts; "Adjust sample positions")
+- **L5** http://the-witness.net/news/2010/09/hemicube-rendering-and-integration/ (tagged backfaces; invalid samples filled from valid ones)
+- Local check: Blender 4.5.17's `CompositorNodeDenoise` exposes `use_hdr`, `prefilter`, `quality` and the inputs Image, Normal, Albedo, HDR.

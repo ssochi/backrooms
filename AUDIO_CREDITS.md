@@ -543,3 +543,142 @@ noise reduction or other effects were added. Each output is shipped as `<file>.m
 - License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
 - Used for:
   - `voice/voice_whisper_1` (sound id `voice_whisper`): trimmed to 2-6 s; 150 ms fade-in / 250 ms fade-out; mono; peak normalized to -6 dBFS (gain +2.1 dB)
+
+## Beacon sounds (Tape 1 v2: the radio, the TV, the fridge, the phone)
+
+Every file below is an edited excerpt of a real recording downloaded from [Freesound](https://freesound.org)
+(the HQ MP3 preview of each sound). Nothing was synthesized or generated. The license of each recording was
+checked on its own Freesound page. Editing used ffmpeg only, following the conventions in AUDIO_CREDITS.md:
+trim, resample to 44.1 kHz, mono, fades (one-shots), seamless loops made by crossfading the excerpt's tail into
+its head, linear gain to a peak or integrated-loudness target, MP3 encode (LAME VBR `-q:a 3`). No EQ, reverb,
+pitch shift, time stretch, noise reduction, compression/limiting or other effects were added.
+
+### Public domain (CC0 1.0)
+
+#### "static obscured voices 570 kHz.wav" by cognito perceptu
+
+- Source: https://freesound.org/people/cognito%20perceptu/sounds/117140/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: AM band around 570 kHz between stations: static with talk-radio voices too faint and broken up to follow.
+- Used for:
+  - `beacon/camp_radio_1` (sound id `camp_radio`): excerpt 0.2-24.463 s made into a seamless 22.26 s loop by crossfading the excerpt's 2 s tail into its head (equal-power (qsin) crossfade); resampled to 44.1 kHz; downmixed to mono; loudness normalized to -20.0 LUFS integrated (gain -2.3 dB)
+
+#### "Muffled News Program" by milcahrawr
+
+- Source: https://freesound.org/people/milcahrawr/sounds/735844/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: The author made this from public-domain news footage (not named on the page) and muffled it themselves (low-pass, nothing above about 1 kHz), so it sounds like a TV heard through a wall.
+- Used for:
+  - `beacon/tv_programme_1` (sound id `tv_programme`): excerpt 66.75-95.5 s made into a seamless 27.85 s loop by crossfading the excerpt's 0.9 s tail into its head (equal-power (qsin) crossfade); both ends of the excerpt lie in pauses between sentences, so the crossfade joins two pauses; resampled to 44.1 kHz; downmixed to mono; loudness normalized to -20.0 LUFS integrated (gain +2.0 dB)
+
+#### "Muffled Game Show #1" by milcahrawr
+
+- Source: https://freesound.org/people/milcahrawr/sounds/875352/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: The author's own recording of a game show they took part in on a cruise ship, muffled by the author in Audacity (low-pass, nothing above about 1 kHz).
+- Used for:
+  - `beacon/tv_programme_2` (sound id `tv_programme`): excerpt 213.6-247 s made into a seamless 32.70 s loop by crossfading the excerpt's 0.7 s tail into its head (equal-power (qsin) crossfade); both ends of the excerpt lie in pauses between sentences, so the crossfade joins two pauses; resampled to 44.1 kHz; mono source; loudness normalized to -20.0 LUFS integrated (gain -2.2 dB)
+
+#### "ussr_fridge_zil_compressor_01a_full.wav" by Ambiabstract
+
+- Source: https://freesound.org/people/Ambiabstract/sounds/703671/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Used for:
+  - `beacon/fridge_hum_1` (sound id `fridge_hum`): excerpt 120-149.813 s made into a seamless 27.81 s loop by crossfading the excerpt's 2 s tail into its head (linear (tri, used because the hum is strongly correlated across the seam) crossfade); end point fine-tuned (moved 0.187 s earlier) for the best waveform match with the head; resampled to 44.1 kHz; mono source; loudness normalized to -20.0 LUFS integrated (gain +3.1 dB)
+
+#### "Old Fridge" by karlis.stigis
+
+- Source: https://freesound.org/people/karlis.stigis/sounds/168641/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Used for:
+  - `beacon/fridge_hum_2` (sound id `fridge_hum`): excerpt 86.5-118.464 s made into a seamless 29.96 s loop by crossfading the excerpt's 2 s tail into its head (linear (tri, used because the hum is strongly correlated across the seam) crossfade); end point fine-tuned (moved 0.036 s earlier) for the best waveform match with the head; resampled to 44.1 kHz; mono source; loudness normalized to -20.0 LUFS integrated (gain -3.6 dB)
+
+#### "Old Rotary Phone Ringing - Western Electric Bell 500 phone" by mycompasstv
+
+- Source: https://freesound.org/people/mycompasstv/sounds/456433/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: The original upload is a 128 kbps MP3.
+- Used for:
+  - `beacon/phone_ring_1` (sound id `phone_ring`): trimmed to 7.1-16.6 s; 10 ms fade-in / 800 ms fade-out; resampled to 44.1 kHz; downmixed to mono; peak normalized to -1 dBFS (gain +0.1 dB)
+
+#### "Ringtone: Kitchen phone (take 1)" by knufds
+
+- Source: https://freesound.org/people/knufds/sounds/345812/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Wall-mounted 1960s Western Electric phone recorded in place; the author spaced the two rings to match a landline ring cadence.
+- Used for:
+  - `beacon/phone_ring_2` (sound id `phone_ring`): trimmed to 0-10.2 s; 5 ms fade-in / 500 ms fade-out; resampled to 44.1 kHz; mono source; peak normalized to -1 dBFS (gain +5.5 dB)
+
+#### "Foley_Phone_Old_PickUp_HangUp_Mono.wav" by Nox_Sound
+
+- Source: https://freesound.org/people/Nox_Sound/sounds/559475/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Used for:
+  - `beacon/phone_pickup_1` (sound id `phone_pickup`): trimmed to 0.9-1.5 s; 5 ms fade-in / 60 ms fade-out; resampled to 44.1 kHz; mono source; peak normalized to -1 dBFS (gain +4.8 dB)
+  - `beacon/phone_pickup_2` (sound id `phone_pickup`): trimmed to 1.92-2.5 s; 5 ms fade-in / 60 ms fade-out; resampled to 44.1 kHz; mono source; peak normalized to -1 dBFS (gain +8.2 dB)
+
+#### "VCR Stop and Eject" by matrixx2k
+
+- Source: https://freesound.org/people/matrixx2k/sounds/745242/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Used for:
+  - `beacon/vcr_play_1` (sound id `vcr_play`): trimmed to 0-7.12 s; 5 ms fade-in / 80 ms fade-out; resampled to 44.1 kHz; mono source; peak normalized to -1 dBFS (gain -0.6 dB)
+
+#### "Panasonic PV-V4020 Eject" by spottieleonard
+
+- Source: https://freesound.org/people/spottieleonard/sounds/698644/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Same VCR model as `cam/vcr_insert_1`.
+- Used for:
+  - `beacon/vcr_play_2` (sound id `vcr_play`): trimmed to 0.25-3.8 s; 30 ms fade-in / 300 ms fade-out; resampled to 44.1 kHz; mono source; peak normalized to -1 dBFS (gain +0.2 dB)
+
+#### "CRT TV turn on and off" by Sanderboah
+
+- Source: https://freesound.org/people/Sanderboah/sounds/838726/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Panasonic PV-M2047 set.
+- Used for:
+  - `beacon/crt_on_1` (sound id `crt_on`): trimmed to 1.15-6.6 s; 10 ms fade-in / 1500 ms fade-out; resampled to 44.1 kHz; mono source; peak normalized to -1 dBFS (gain +5.6 dB)
+
+#### "CRT TV Switches On" by Fission9
+
+- Source: https://freesound.org/people/Fission9/sounds/693860/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Edited in Audacity by the author (two takes; the first was used).
+- Used for:
+  - `beacon/crt_on_2` (sound id `crt_on`): trimmed to 0.1-6.3 s; 10 ms fade-in / 800 ms fade-out; resampled to 44.1 kHz; downmixed to mono; peak normalized to -1 dBFS (gain +1.5 dB)
+
+#### "CRT TV Whine" by Fission9
+
+- Source: https://freesound.org/people/Fission9/sounds/693863/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Boosted by the author. The whine is the 15.6 kHz line frequency of a 14-inch PAL set and is inaudible to many adults. Only the left channel was used because the two channels are partly out of phase.
+- Used for:
+  - `beacon/crt_whine_1` (sound id `crt_whine`): excerpt 0.3-16.59 s made into a seamless 15.29 s loop by crossfading the excerpt's 1 s tail into its head (equal-power (qsin) crossfade); end point fine-tuned (moved 0.010 s earlier) for the best waveform match with the head; resampled to 44.1 kHz; left channel only (the source's channels are partly out of phase); loudness normalized to -20.0 LUFS integrated (gain -6.0 dB)
+
+#### "Water dripping in a bucket_CsG.wav" by csaszi
+
+- Source: https://freesound.org/people/csaszi/sounds/350277/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Used for:
+  - `beacon/drip_single_1` (sound id `drip_single`): trimmed to 9.7-10.48 s; 5 ms fade-in / 200 ms fade-out; resampled to 44.1 kHz; mono source; peak normalized to -1 dBFS (gain +5.7 dB)
+  - `beacon/drip_single_2` (sound id `drip_single`): trimmed to 24.25-25.03 s; 5 ms fade-in / 200 ms fade-out; resampled to 44.1 kHz; mono source; peak normalized to -1 dBFS (gain +20.3 dB)
+  - `beacon/drip_single_3` (sound id `drip_single`): trimmed to 33.92-34.7 s; 5 ms fade-in / 200 ms fade-out; resampled to 44.1 kHz; mono source; peak normalized to -1 dBFS (gain +16.4 dB)
+  - `beacon/drip_single_4` (sound id `drip_single`): trimmed to 62.975-63.755 s; 5 ms fade-in / 200 ms fade-out; resampled to 44.1 kHz; mono source; peak normalized to -1 dBFS (gain +7.5 dB)
+  - `beacon/drip_single_5` (sound id `drip_single`): trimmed to 82.355-83.135 s; 5 ms fade-in / 200 ms fade-out; resampled to 44.1 kHz; mono source; peak normalized to -1 dBFS (gain +18.6 dB)
+
+#### "Kicking_a_paint_bucket_1" by TheGreenEyedGhost
+
+- Source: https://freesound.org/people/TheGreenEyedGhost/sounds/707785/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Note: Handling noise and gaps between takes removed by the author.
+- Used for:
+  - `beacon/bucket_kick_1` (sound id `bucket_kick`): trimmed to 7.62-9.7 s; 5 ms fade-in / 200 ms fade-out; resampled to 44.1 kHz; downmixed to mono; peak normalized to -1 dBFS (gain +9.6 dB)
+  - `beacon/bucket_kick_2` (sound id `bucket_kick`): trimmed to 0.12-2.9 s; 5 ms fade-in / 300 ms fade-out; resampled to 44.1 kHz; downmixed to mono; peak normalized to -1 dBFS (gain +19.7 dB)
+
+#### "plastic bucket drop.wav" by N.A.N.I.
+
+- Source: https://freesound.org/people/N.A.N.I./sounds/128618/
+- License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Used for:
+  - `beacon/bucket_kick_3` (sound id `bucket_kick`): trimmed to 4.45-5.7 s; 5 ms fade-in / 200 ms fade-out; resampled to 44.1 kHz; downmixed to mono; peak normalized to -1 dBFS (gain +3.2 dB)

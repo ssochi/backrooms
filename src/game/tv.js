@@ -121,6 +121,13 @@ export class TV {
     this.show(this.rt.texture);
   }
 
+  dispose() {
+    if (this.rt) this.rt.dispose();
+    this.rt = null;
+    this.prog.tex.dispose();
+    this.mode = 'off';
+  }
+
   get playing() {
     return this.mode === 'tape';
   }

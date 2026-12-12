@@ -50,10 +50,18 @@ Dimensions are W x D x H in metres (X, front-back, up) from the exported bounds;
 | `breaker_panel.glb` | 0.60 x 0.21 x 1.55 | wall surface, bottom centre of the box | 2248 (breaker_panel 1596 + breaker_lever 652) | Box 0.50 x 0.10 x 0.75 + conduits rising to +1.55 (mount the bottom at 1.20 m for a 2.75 m ceiling). Node `breaker_lever` pivots at (0.262, 0.52, 0.045), modelled OFF (down); `rotation.x = -PI/2` = ON (up). |
 | `portal_frame.glb` | 3.56 x 0.79 x 2.69 | floor, centre of the opening | 7092 | Empty 1.20 x 2.40 opening, frame top 2.686 m (fits under a 2.75 m ceiling); junction boxes reach x = +-1.78. `indicator` = 5 lamp lenses (drive their emission). |
 | `desk_crt.glb` | 1.40 x 0.76 x 1.13 | floor, centre under the desk | 3372 | Desk top at 0.74 m. `screen` = CRT glass with UV 0..1 across the visible screen (no AO; can show an image); `paper` sheets carry their own UVs/texture. |
+| `bulkhead.glb` | 0.30 x 0.10 x 0.35 | wall surface, fixture centre | 2916 | Caged oval stair bulkhead, light out of the front (+Z): painted cast base 0.30 x 0.16 x 0.045, frosted dome `lens` 0.24 x 0.10 from z 0.044 to 0.090 (UV 0..1 across the dome, no AO; drive `lens` emissive), wire guard to z 0.100 held by two hex screws. 20 mm conduit rises from the top boss and turns into the wall at y = +0.255 (bounds top +0.27). |
+| `ceiling_dish.glb` | 0.37 x 0.37 x 0.13 | ceiling plane, centre | 1640 | Domestic flush dome ("boob light"), hangs down (-Y): frosted glass `lens` 0.354 dia from -0.013 to -0.103 (UV 0..1 across the dome seen from below, no AO; drive `lens` emissive), white steel canopy lip 0.37 dia, brass finial nut down to -0.127. |
+| `linear_strip.glb` | 1.50 x 0.18 x 0.08 | ceiling plane, centre | 902 | 1.5 m surface fluorescent wrap, long axis X, hangs down (-Y): white steel body 2.5 cm deep, opal wrap diffuser `lens` down to -0.078 (U 0..1 along X, V 0..1 around the wrap from side to side, no AO; drive `lens` emissive), end caps with a screw. |
+| `work_lamp.glb` | 0.85 x 1.29 x 1.90 | floor, centre of the stand | 2882 | Yellow 500 W halogen head (0.25 x 0.20 x 0.12, wire guard, handle) in a U-yoke on a black telescoping tripod (feet on a 0.47 m radius, one leg under the beam). Head centre / tilt pivot (0, 1.75, 0); beam axis (0, -0.292, 0.956) = +Z tilted 17 deg down. `lens` = front glass 0.22 x 0.17, centre (0, 1.737, 0.043) (UV 0..1, no AO; drive `lens` emissive). Orange cable runs down the back of the mast and ends on the floor at (0.13, 0.0045, -0.80) heading -Z. |
 
-Wall-mounted items: `wall_outlet` and `breaker_panel` have their origin on the wall surface (y = 0 in
-Blender = glTF z = 0), so placing the origin on the wall plane with the prop's +Z along the wall normal
-mounts them flush; mounting heights above are suggestions.
+Wall-mounted items: `wall_outlet`, `breaker_panel` and `bulkhead` have their origin on the wall surface
+(y = 0 in Blender = glTF z = 0), so placing the origin on the wall plane with the prop's +Z along the wall
+normal mounts them flush; mounting heights above are suggestions.
+
+Light fixtures (`troffer_1200`, `bulkhead`, `ceiling_dish`, `linear_strip`, `work_lamp`): the emitting
+surface is always the material `lens` (flat factors, no AO, UV 0..1 across it); the game sets its emissive
+colour / strength at runtime.
 
 ## Notes
 

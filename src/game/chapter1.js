@@ -393,7 +393,6 @@ export class Chapter1 {
     g.player.frozen = true;
     g.player.lookLocked = true;
     g.audio.play('entity_scream_near', { gain: 1.2 });
-    g.audio.play('stinger', { gain: 0.8, variant: 1 });
     g.audio.duck(0.4, 1.2);
     g.cam.glitchTarget = 0.8;
     g.rig.shake = 1;

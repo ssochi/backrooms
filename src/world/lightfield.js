@@ -33,7 +33,7 @@ const REF_POWER = 55;
 
 export class LightField {
   /** zone: {W, D, wrap, kind, lights} ; grid: the zone's Grid */
-  constructor(zone, grid) {
+  constructor(zone, grid, opts = {}) {
     this.W = zone.W;
     this.D = zone.D;
     this.wrap = zone.wrap;
@@ -115,16 +115,45 @@ export class LightField {
     this.fxTex.generateMipmaps = false;
     this.fxTex.flipY = false;
 
-    const t0 = performance.now();
-    this._buildPoints();
-    this._buildKernel();
-    this._buildOpen();
-    this.buildMs = performance.now() - t0;
     this.dirtyTexels = new Set();
     this.dirtyCells = new Set();
+    this.events = []; // {type:'sputter'|'start'|'die', f} consumed by audio
+    this.built = false;
+    if (!opts.defer) this.build();
+  }
+
+  /** build everything now (a loading screen) */
+  build() {
+    const t0 = performance.now();
+    for (const _ of this._steps());
+    this._finish(t0);
+  }
+
+  /** build in slices of ~budget ms, awaiting pause() between them (a zone
+   *  loading in the background while you play) */
+  async buildAsync(pause, budget = 6) {
+    const t0 = performance.now();
+    let ts = performance.now();
+    for (const _ of this._steps()) {
+      if (performance.now() - ts > budget) {
+        await pause();
+        ts = performance.now();
+      }
+    }
+    this._finish(t0);
+  }
+
+  *_steps() {
+    yield* this._buildPoints();
+    yield* this._buildKernel();
+    yield* this._buildOpen();
+  }
+
+  _finish(t0) {
+    this.buildMs = performance.now() - t0;
     this.recomputeAll();
     this.writeFixtures();
-    this.events = []; // {type:'sputter'|'start'|'die', f} consumed by audio
+    this.built = true;
   }
 
   // ------------------------------------------------------------------ helpers
@@ -172,12 +201,13 @@ export class LightField {
   }
 
   /** where each texel is evaluated: its centre, or a free point inside it */
-  _buildPoints() {
+  *_buildPoints() {
     const nx = this.resX, nz = this.resZ, g = this.grid;
     this.px = new Float32Array(nx * nz);
     this.pz = new Float32Array(nx * nz);
     const offs = [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2], [0.2, 0.2], [-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2]];
     for (let tz = 0; tz < nz; tz++) {
+      if (tz % 16 === 0) yield;
       for (let tx = 0; tx < nx; tx++) {
         const t = tz * nx + tx;
         const cx = (tx + 0.5) * FIELD_M, cz = (tz + 0.5) * FIELD_M;
@@ -196,12 +226,13 @@ export class LightField {
     }
   }
 
-  _buildKernel() {
+  *_buildKernel() {
     const nx = this.resX, nz = this.resZ, g = this.grid;
     const off = new Uint32Array(nx * nz + 1);
     const idx = [], wts = [];
     for (const f of this.fixtures) f.texels = [];
     for (let t = 0; t < nx * nz; t++) {
+      if ((t & 511) === 0) yield;
       off[t] = idx.length;
       const x = this.px[t], z = this.pz[t];
       this.nearby(x, z, RADIUS, (f, ddx, ddz, d2) => {
@@ -229,6 +260,7 @@ export class LightField {
     this.regList = new Array(B);
     for (const f of this.fixtures) f.cells = [];
     for (let bz = 0; bz < this.bz; bz++) {
+      yield;
       for (let bx = 0; bx < this.bx; bx++) {
         const bi = bz * this.bx + bx;
         const list = [];
@@ -275,9 +307,10 @@ export class LightField {
   }
 
   /** can each texel's point see its +x and +z neighbours' points? */
-  _buildOpen() {
+  *_buildOpen() {
     const nx = this.resX, nz = this.resZ, g = this.grid, d = this.fieldData;
     for (let tz = 0; tz < nz; tz++) {
+      if (tz % 16 === 0) yield;
       for (let tx = 0; tx < nx; tx++) {
         const t = tz * nx + tx;
         const x = this.px[t], z = this.pz[t];

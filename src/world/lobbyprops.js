@@ -387,6 +387,11 @@ export async function buildLobbyProps(P) {
     m.rotation.y = R() * 6.28;
     it.yawFixed = true;
   }
-  for (const f of lv.features('bucket')) P.add(P.make('bucket', [0.3, 0.3, 0.3, 0x5f7584]), f.pos[0], f.pos[1], 0, f.yaw);
+  // buckets (you can knock one over)
+  P.buckets = [];
+  for (const f of lv.features('bucket')) {
+    const it = P.add(P.make('bucket', [0.3, 0.3, 0.3, 0x5f7584]), f.pos[0], f.pos[1], 0, f.yaw);
+    P.buckets.push({ it, x: f.pos[0], z: f.pos[1], down: false });
+  }
   for (const f of lv.features('fallen_tile')) P.add(P.make('tile', [1.2, 0.03, 1.2, 0xd9d2bf]), f.pos[0], f.pos[1], 0, f.yaw);
 }

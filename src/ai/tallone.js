@@ -120,6 +120,12 @@ export class TallOne {
     this.path = null;
   }
 
+  /** another zone became current (it starts hidden there) */
+  setLevel(lv) {
+    this.level = lv;
+    this.despawn();
+  }
+
   setState(s) {
     this.state = s;
     this.stateT = 0;

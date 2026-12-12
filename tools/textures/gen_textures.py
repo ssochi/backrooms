@@ -165,9 +165,45 @@ def tex_counter():
     save('counter_albedo', srgb(img))
 
 
+def tex_cmu():
+    """painted concrete block (fire stairs, service corridors): 3 blocks x 6
+    courses per 1.2 m repeat, running bond, 1 cm mortar joints tooled concave
+    and painted over, pitted block faces, roller texture, scuffs low down"""
+    px = N / 1.2                               # pixels per metre
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float64)
+    course = np.floor(yy / (0.2 * px))
+    off = (course % 2) * 0.2 * px              # running bond: half a block
+    bx = (xx + off) % (0.4 * px)
+    by = yy % (0.2 * px)
+    jw = 0.0095 * px / 2                        # half joint width
+    dx = np.minimum(bx, 0.4 * px - bx)
+    dy = np.minimum(by, 0.2 * px - by)
+    d = np.minimum(dx, dy)                      # distance to the nearest joint centre line
+    joint = np.clip(1 - (d - jw) / (0.004 * px), 0, 1)
+    # concave tooled joint: a smooth groove
+    groove = np.exp(-(d / (jw * 1.15)) ** 2)
+    # per-block id for small tone differences
+    bid = (np.floor((xx + off) / (0.4 * px)) % 3) * 7 + course
+    tone = np.zeros_like(yy)
+    r = np.random.default_rng(77)
+    vals = r.normal(0, 1, 64)
+    tone = vals[(bid.astype(int)) % 64]
+    # block face: pits (filled partly by paint) and aggregate bumps
+    pits = (pnoise(1.1, 201) > 1.55).astype(np.float64) * (1 - joint)
+    bumps = fbm([1.5, 4, 12], [0.5, 0.3, 0.2], 203)
+    roller = fbm([40, 120], [0.6, 0.4], 205, aniso=(0.25, 1.0))   # vertical roller marks
+    paint = colour((198, 196, 186))
+    img = paint * (1 + 0.011 * tone[..., None] + 0.03 * bumps[..., None] + 0.025 * roller[..., None])
+    img = img * (1 - 0.22 * pits[..., None]) * (1 - 0.10 * groove[..., None])
+    # scuffs and grime low on the wall are left to the shader (world space)
+    save('cmu_albedo', srgb(img))
+    h = -groove * 1.0 - pits * 0.35 + bumps * 0.05
+    save('cmu_normal', normal_from_height(h, 5.0))
+
+
 ALL = {
     'wall_stripe': tex_wall_stripe, 'white_wall': tex_white_wall, 'lino': tex_lino, 'vct': tex_vct,
-    'wood': tex_wood, 'laminate': tex_laminate, 'counter': tex_counter,
+    'wood': tex_wood, 'laminate': tex_laminate, 'counter': tex_counter, 'cmu': tex_cmu,
 }
 
 if __name__ == '__main__':

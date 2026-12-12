@@ -80,6 +80,7 @@ export class LobbyChapter extends Chapter1 {
     this.lineT = 0;
     this.walked = 0;
     this.checkpoint = { id: 'start', pos: sp.pos, yaw: sp.yaw - Math.PI, flags: {} };
+    if (g.props.doors) g.props.doors.onLatch = (d) => this._latched(d);
     this._setupBeacons();
     this.intro();
   }
@@ -102,11 +103,15 @@ export class LobbyChapter extends Chapter1 {
     add('tv', 'tv_programme', 'radio_static', { gain: 0.85, ref: 3.0, range: 75 });
     add('fridge', 'fridge_hum', 'hum_loop_b', { gain: 0.35, ref: 1.2, range: 14 });
     this.phone = add('phone', 'phone_ring', null, { gain: 0, ref: 3, range: 90, on: false });
-    for (const s of snd.filter((s) => s.id.startsWith('drip'))) {
-      this.beacons.add({ id: s.id, clip: g.audio.has('drip_single') ? 'drip_single' : 'drip_loop', pos: s.pos, gain: 0.5, ref: 1.2, range: 18 });
+    // drips: one at a time, irregular, into the puddles (wet rooms only)
+    this.drips = snd.filter((s) => s.id.startsWith('drip')).map((s) => ({ x: s.pos[0], z: s.pos[2], t: Math.random() * 3 }));
+    if (!g.audio.has('drip_single')) {
+      for (const s of snd.filter((s) => s.id.startsWith('drip'))) {
+        this.beacons.add({ id: s.id, clip: 'drip_loop', pos: s.pos, gain: 0.5, ref: 1.2, range: 18 });
+      }
+      this.drips = [];
     }
-    // the phone rings in its cadence: 2 s on, 4 s off
-    if (this.phone) this.phone.pattern = (t) => ((t % 6) < 2.1 ? 1 : 0);
+    // (the phone recording carries its own ring cadence: it simply loops)
     this.beacons.start();
   }
 
@@ -114,6 +119,7 @@ export class LobbyChapter extends Chapter1 {
   update(dt) {
     const g = this.g;
     this.t += dt;
+    if (g.player.lampOn) this.lampUsed = true;
     for (let i = this.timers.length - 1; i >= 0; i--) {
       const tm = this.timers[i];
       tm.t -= dt;
@@ -131,6 +137,8 @@ export class LobbyChapter extends Chapter1 {
       if (this.seq && this.seq.block) return;
     }
     this.beacons.update(dt);
+    this._dripsAndBuckets(dt);
+    if (this.flags.stairIn && g.devA2) this._below();
     if (this.rattleT > 0) this.rattleT -= dt;
     const F = this.flags;
     const p = g.player;
@@ -233,9 +241,36 @@ export class LobbyChapter extends Chapter1 {
       F.pocket = true;
       this.markHere('pocket');
     }
-    if (g.props.exitSign) {
-      const fl = Math.random() < 0.015 ? 0.35 : 1;
-      g.props.exitSign.emit.setRGB(3.2 * fl, 0.25 * fl, 0.1 * fl);
+    if (g.props.exitSign) g.props.exitSign.mod = Math.random() < 0.015 ? 0.35 : 1;
+  }
+
+  /** water dripping into the puddles; a bucket you walk into goes over */
+  _dripsAndBuckets(dt) {
+    const g = this.g, p = g.player, S = g.level.size;
+    for (const d of this.drips || []) {
+      d.t -= dt;
+      if (d.t > 0) continue;
+      d.t = 1.4 + Math.random() * 2.4;
+      const dx = wrapDelta(p.x, d.x, S), dz = wrapDelta(p.z, d.z, S);
+      if (dx * dx + dz * dz > 22 * 22) continue;
+      g.audio.play3D('drip_single', p.x + dx, 0.05, p.z + dz, { gain: 0.45 + Math.random() * 0.2, ref: 1.2 });
+    }
+    for (const b of g.props.buckets || []) {
+      if (b.down) continue;
+      const dx = wrapDelta(p.x, b.x, S), dz = wrapDelta(p.z, b.z, S);
+      if (dx * dx + dz * dz > 0.5 * 0.5 || p.speed < 0.8) continue;
+      b.down = true;
+      const o = b.it.obj;
+      const a = Math.atan2(p.vx, p.vz);
+      o.rotation.order = 'YXZ';
+      o.rotation.y = a;
+      o.rotation.x = Math.PI / 2 - 0.08;
+      o.position.y = 0.15;
+      b.it.y = 0.15;
+      b.it.x += Math.sin(a) * 0.35;
+      b.it.z += Math.cos(a) * 0.35;
+      g.audio.play3D('bucket_kick', b.it.x, 0.2, b.it.z, { gain: 0.9, ref: 1.5 });
+      p.lastNoise = Math.max(p.lastNoise || 0, 0.8);
     }
   }
 
@@ -270,6 +305,8 @@ export class LobbyChapter extends Chapter1 {
     this.after(4 + walkT * 0.55, () => this.tv.playing && g.audio.play3D('voice_hello', T.x, 0.95, T.z, { gain: 0.6, ref: 1.4, muffle: 1, variant: 0 }));
     this.tv.onEnd = () => {
       g.audio.play3D('static_burst', T.x, 0.95, T.z, { gain: 0.8, ref: 1.6 });
+      this.after(0.8, () => g.audio.play3D('vcr_play', T.x, 0.55, T.z, { gain: 0.7, ref: 1.4 }));
+      this.after(6.0, () => g.audio.play3D('crt_on', T.x, 0.95, T.z, { gain: 0.6, ref: 1.4 }));
       if (this.tapeHiss) this.tapeHiss.stop(0.3);
       this.tapeHiss = null;
       this.flags.tapeSeen = true;
@@ -344,7 +381,7 @@ export class LobbyChapter extends Chapter1 {
       oz = (r[1] + (dark[dark.length - 1].rect[3])) / 2;
     }
     const L = g.level.lights;
-    const keep = new Set(L.fixtures.filter((f) => ['kitchen', 'tv', 'emergency', 'camp'].includes(f.circuit)).map((f) => f.i));
+    const keep = new Set(L.fixtures.filter((f) => ['kitchen', 'tv', 'emergency', 'camp', 'stair'].includes(f.circuit)).map((f) => f.i));
     const S = g.level.size;
     const dp = Math.hypot(wrapDelta(ox, p.x, S), wrapDelta(oz, p.z, S));
     this.blackoutList = L.blackout(ox, oz, dp + 14, 7.5, keep);
@@ -354,12 +391,12 @@ export class LobbyChapter extends Chapter1 {
       g.soundscape.silence = 1;
       g.soundscape.fear = Math.max(g.soundscape.fear, 0.6);
     });
-    this.after(dp / 7.5 + 2.5, () => {
-      if (!g.player.lampOn) g.ui.hint(g.ui.s.hintLight, 6);
+    // a hint only for someone who has never found the lamp, after a while
+    this.after(dp / 7.5 + 9, () => {
+      if (!g.player.lampOn && !this.lampUsed) g.ui.hint(g.ui.s.hintLight, 6);
     });
     this.after(dp / 7.5 + 50, () => (g.soundscape.silence = Math.min(g.soundscape.silence, 0.65)));
-    const door = g.props.interactables.find((i) => i.id === 'exit_door');
-    if (door) door.prompt = 'open';
+    this._doorPrompt('open');
     // the phone in the pocket starts ringing and keeps ringing
     if (this.phone) {
       this.after(14, () => {
@@ -520,10 +557,8 @@ export class LobbyChapter extends Chapter1 {
   restoreCheckpoint() {
     super.restoreCheckpoint();
     this.chaseHold = 0;
-    if (this.flags.blackout && this.g.props.door) {
-      const door = this.g.props.interactables.find((i) => i.id === 'exit_door');
-      if (door) door.prompt = 'open';
-    }
+    if (this.flags.blackout) this._doorPrompt(this.flags.stairIn ? 'locked' : 'open');
+    if (this.flags.stairIn) this.g.soundscape.silence = 0;
     // a capture changes things: it does not come back the same way
     this.flags.stalk = false;
     this.flags.mimic = this.flags.mimic && this.captures > 1;
@@ -553,20 +588,122 @@ export class LobbyChapter extends Chapter1 {
       if (it.obj) it.obj.visible = false;
       return;
     }
-    if (it.id === 'exit_door') {
-      if (!this.flags.blackout) {
-        if (!(this.rattleT > 0)) {
-          g.audio.play('door_locked_rattle', { gain: 0.9 });
-          this.rattleT = 1.3;
-          it.prompt = 'locked';
-          this.flags.doorTried = true;
-        }
+    if (it.door) this._door(it);
+  }
+
+  /** the pocket door's push-bar side handle prompt */
+  _doorPrompt(p) {
+    const D = this.g.props.doors;
+    const d = D && D.get('pocket');
+    if (d) d.handles[0].prompt = p;
+  }
+
+  _rattle(it) {
+    if (this.rattleT > 0) return;
+    this.g.audio.play('door_locked_rattle', { gain: 0.9 });
+    this.rattleT = 1.3;
+    it.prompt = 'locked';
+  }
+
+  /** fire doors: the pocket door (maglocked until the blackout, then it lets
+   *  you onto the stair and locks behind you) and the door at the bottom */
+  _door(it) {
+    const g = this.g;
+    const D = g.props.doors;
+    const d = D.get(it.door);
+    if (!d) return;
+    if (it.door === 'pocket') {
+      if (it.side < 0 || d.locked || !this.flags.blackout) {
+        if (d.open < 0.05) this._rattle(it);
+        if (it.side > 0) this.flags.doorTried = true;
         return;
       }
+      if (d.target === 1) return;
+      // the maglock let go when the power went: push the bar
       if (this.phone) this.phone.on = false;
-      it.prompt = 'open';
+      g.audio.play3D('door_pushbar', d.x, d.y + 1, d.z, { gain: 1, ref: 2 });
+      this.after(0.22, () => g.audio.play3D('door_metal_open', d.x, d.y + 1, d.z, { gain: 0.9, ref: 2 }));
+      D.open('pocket', 0.8);
+      d.closer = true;
+      this.flags.doorOpen = true;
+      return;
+    }
+    if (it.door === 'stair_bottom') {
+      if (it.side < 0) return;
+      const nx = g.world.next;
+      // the rooms below are still loading: the door opens once they are there
+      if (g.devA2 && !(nx && nx.error)) {
+        this.pendingBottom = true;
+        return;
+      }
       this.exit();
     }
+  }
+
+  /** on the stair: the rooms below load in the background and are swapped
+   *  in under you on the lower flight (both zones have the same stairwell) */
+  _below() {
+    const g = this.g, p = g.player;
+    if (!this.belowReq) {
+      this.belowReq = true;
+      g.world.prefetch('a2').catch(() => {});
+    }
+    const nx = g.world.next;
+    if (!nx || !nx.done || this.seq) return;
+    const st = this.f('stair');
+    if (!st || !inRect(p.x, p.z, st.rect, g.level.size) || (p.y > -0.9 && !this.pendingBottom)) return;
+    if (!g.world.swap('lobby_a2')) {
+      nx.error = nx.error || new Error('swap failed');
+      return;
+    }
+    this.leave();
+    const ch = g._makeChapter();
+    ch.enter('lobby_a2', this);
+    g.chapter = ch;
+    g.entity.onCapture = () => g.chapter.capture();
+    if (this.pendingBottom) ch.interact({ door: 'stair_bottom', side: 1 });
+  }
+
+  /** the tape went on below: this zone's sounds and screens stop */
+  leave() {
+    this.beacons.stop(0.6);
+    this.beacons.list = [];
+    this.drips = [];
+    this.timers.length = 0;
+    this.tv.dispose();
+  }
+
+  /** a fire door's closer has pulled it shut */
+  _latched(d) {
+    const g = this.g;
+    g.audio.play3D('door_metal_close', d.x, d.y + 1.2, d.z, { gain: 1.1, ref: 2.5 });
+    if (d.id !== 'pocket') return;
+    g.props.doors.setLocked('pocket', true);
+    d.handles[1].prompt = 'locked';
+    if (!this.flags.stairIn) {
+      this.flags.stairIn = true;
+      this.setCheckpoint('stair');
+      // nothing follows you onto the stair
+      if (g.entity.state !== 'hidden') g.entity.setState('walkoff');
+      this.chase = null;
+      g.soundscape.silence = 0;
+      g.soundscape.fear = Math.min(g.soundscape.fear, 0.3);
+    }
+  }
+
+  /** the tape ends at the door at the bottom of the stair (for now) */
+  exit() {
+    const g = this.g;
+    if (this.seq) return;
+    const D = g.props.doors;
+    const d = D && D.get('stair_bottom');
+    if (!d) return super.exit();
+    g.player.frozen = true;
+    g.audio.play3D('door_pushbar', d.x, d.y + 1, d.z, { gain: 1, ref: 2 });
+    this.after(0.25, () => g.audio.play3D('door_metal_open', d.x, d.y + 1, d.z, { gain: 1, ref: 2 }));
+    D.open('stair_bottom', 0.75);
+    g.props.door = { fire: true, nx: d.nx, nz: d.nz, x: d.x, z: d.z };
+    this.seq = { name: 'exit', t: 0, block: true };
   }
 
 }

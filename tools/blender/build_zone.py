@@ -344,6 +344,56 @@ def lights_for(cx, cz):
     return out
 
 
+def _pos_of(rec):
+    if 'box' in rec:
+        b = rec['box']
+        return (b[0] + b[3]) / 2, (b[2] + b[5]) / 2
+    return rec['pos'][0], rec['pos'][2]
+
+
+def near_chunk(recs, cx, cz):
+    """the records (props, occluders) within reach of chunk (cx, cz)"""
+    ccx, ccz = (cx + 0.5) * CS, (cz + 0.5) * CS
+    lim = CS / 2 + MARGIN
+    out = []
+    for r in recs:
+        x, z = _pos_of(r)
+        if abs(wrapd(x - ccx, W)) <= lim and abs(wrapd(z - ccz, D)) <= lim:
+            out.append(r)
+    return out
+
+
+OCC_MATS = {}
+
+
+def make_occluder(rec, cx, cz):
+    """a bake-only box at the wrap copy nearest chunk (cx, cz)"""
+    import bmesh as _bm
+    x0, y0, z0, x1, y1, z1 = rec['box']
+    ccx, ccz = (cx + 0.5) * CS, (cz + 0.5) * CS
+    ox = wrapd((x0 + x1) / 2 - ccx, W) + ccx - (x0 + x1) / 2
+    oz = wrapd((z0 + z1) / 2 - ccz, D) + ccz - (z0 + z1) / 2
+    col = tuple(rec.get('color', (120, 120, 120)))
+    if col not in OCC_MATS:
+        m = bpy.data.materials.new('occ')
+        m.use_nodes = True
+        b = m.node_tree.nodes['Principled BSDF']
+        b.inputs['Base Color'].default_value = (*srgb_to_lin(col), 1.0)
+        b.inputs['Roughness'].default_value = 0.9
+        OCC_MATS[col] = m
+    me = bpy.data.meshes.new('occ')
+    bm = _bm.new()
+    _bm.ops.create_cube(bm, size=1.0)
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(OCC_MATS[col])
+    ob = bpy.data.objects.new('occ', me)
+    ob.location = bl((x0 + x1) / 2 + ox, (y0 + y1) / 2, (z0 + z1) / 2 + oz)
+    ob.scale = (x1 - x0, z1 - z0, y1 - y0)   # blender axes: x, -z (depth), y (up)
+    scene.collection.objects.link(ob)
+    return ob
+
+
 def aim(lo, d):
     """point a light's local -Z along three.js direction d"""
     import mathutils
@@ -389,10 +439,26 @@ def make_light(L, x, z):
 
 
 # ----------------------------------------------------------------------------- hashing
-def chunk_hash(cx, cz):
+def chunk_hash(cx, cz, v2=True):
+    """what a chunk's bake depends on. v2 hashes only the surfaces its
+    neighbourhood uses (adding a surface elsewhere does not rebake it); v1
+    (all surfaces) is still accepted from older manifests."""
     h = hashlib.sha1()
     h.update(VERSION.encode())
-    h.update(json.dumps([SAMPLES, MARGIN, PAD, src['surfaces'], TIERS], sort_keys=True).encode())
+    if v2:
+        used = set()
+        for dz in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                nx, nz = cx + dx, cz + dz
+                if WRAP:
+                    nx, nz = nx % NCX, nz % NCZ
+                for q in by_chunk.get((nx, nz), []):
+                    used.add(q['m'])
+        surf = {k: v for k, v in src['surfaces'].items() if k in used}
+        h.update(b'v2')
+    else:
+        surf = src['surfaces']
+    h.update(json.dumps([SAMPLES, MARGIN, PAD, surf, TIERS], sort_keys=True).encode())
     for dz in (-1, 0, 1):
         for dx in (-1, 0, 1):
             nx, nz = cx + dx, cz + dz
@@ -403,7 +469,11 @@ def chunk_hash(cx, cz):
             h.update(json.dumps(by_chunk.get((nx, nz), []), sort_keys=True).encode())
     for L, x, z in lights_for(cx, cz):
         h.update(json.dumps([L, round(x, 3), round(z, 3)], sort_keys=True).encode())
-    h.update(json.dumps(src.get('props', []), sort_keys=True).encode())
+    # props and bake occluders near this chunk (none nearby hashes as before: '[]')
+    h.update(json.dumps(near_chunk(src.get('props', []), cx, cz), sort_keys=True).encode())
+    occ = near_chunk(src.get('occluders', []), cx, cz)
+    if occ:
+        h.update(json.dumps(occ, sort_keys=True).encode())
     if not WRAP:
         # everything is visible in a small zone
         h.update(json.dumps(sorted(by_chunk.keys())).encode())
@@ -454,11 +524,19 @@ if DO_BAKE:
         name = f'c{cx}_{cz}'
         out_path = os.path.join(BAKE_DIR, name + '.npy')
         hsh = chunk_hash(cx, cz)
-        if not FORCE and manifest.get(name, {}).get('hash') == hsh and os.path.exists(out_path):
-            continue
+        rec = manifest.get(name, {})
+        if not FORCE and os.path.exists(out_path):
+            if rec.get('hash') == hsh:
+                continue
+            if rec.get('hash') == chunk_hash(cx, cz, v2=False):
+                # baked under the v1 hash and nothing it depends on changed
+                rec['hash'] = hsh
+                json.dump(manifest, open(manifest_path, 'w'), indent=1)
+                continue
         S = atlas_info[f'{cx}_{cz}']['size']
         temps = neighbourhood(cx, cz)
         tl = [make_light(L, x, z) for (L, x, z) in lights_for(cx, cz)]
+        occs = [make_occluder(r, cx, cz) for r in near_chunk(src.get('occluders', []), cx, cz)]
         img = bpy.data.images.new('bake_' + name, S, S, float_buffer=True, alpha=False)
         for m in MATS.values():
             m.node_tree.nodes['BAKE_TARGET'].image = img
@@ -486,6 +564,10 @@ if DO_BAKE:
         bpy.data.images.remove(img)
         for o in temps:
             bpy.data.objects.remove(o, do_unlink=True)
+        for o in occs:
+            me = o.data
+            bpy.data.objects.remove(o, do_unlink=True)
+            bpy.data.meshes.remove(me)
         for o in tl:
             ld = o.data
             bpy.data.objects.remove(o, do_unlink=True)
