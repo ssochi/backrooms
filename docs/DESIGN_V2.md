@@ -327,8 +327,8 @@ of the pool and swaps it in while the picture is black).
    carpet with one white plastic chair on top, a sofa and a kitchen chair half
    sunk into the walls, a sideboard sunk into the floor, a bulb on a long flex.
    A screech from somewhere behind the walls a few seconds after you enter. A
-   wall vent with its grille on the floor: crawl in → A5 (connector
-   `pits_copy`).
+   wall vent, its grille taken off and leant against the wall beside it: crawl
+   in → A5 (connector `pits_copy`).
 
 Checkpoints: vestibule, hall, pit room, offices, the street (where the lure
 sprang), far landing, warped room. Rooms' reverb: hall and pit room `ir_hall`,

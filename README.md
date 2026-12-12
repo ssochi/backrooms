@@ -8,8 +8,10 @@ Cycles. It runs in real time in the browser (three.js).
 This is a fan-inspired original: its own story, entity and notes. It is not affiliated with
 Kane Parsons or A24.
 
-**Playable now:** the whole of Tape 1, one continuous tape that takes an hour or more on a first
-play. You walk it; the tape never cuts to a menu between places:
+**Playable now:** the whole of Tape 1, one continuous tape. You walk it; the tape never cuts to a
+menu between places. The test bot, which knows the way and never stops to read or look around,
+needs about 14 minutes of game time from the store to the end; a first play takes several times
+that:
 
 | | Place | What happens there |
 | --- | --- | --- |
@@ -24,7 +26,7 @@ Being caught is never the end: the first time it knocks you down and leaves; aft
 the tape to the last mark. Every chase has a way out it cannot follow.
 
 中文：以 K 版后室为风格参照的"逃离后室"第一人称恐怖游戏。画面经过 90 年代摄像机和 VHS 录像带的模拟处理。
-现在整盘第 1 卷可以一口气玩完，初次游玩一小时以上，中间没有菜单切换：
+现在整盘第 1 卷可以一口气玩完，中间没有菜单切换。认得路、从不停下来看纸条的测试机器人从商店走到结尾也要约 14 分钟（游戏内时间），第一次玩会长好几倍：
 - **商店**：倒闭清仓的家具店；
 - **大厅**（Level 0，重建）：营地和它的红色引路绳、房间里嵌着一个电视一直在放的厨房、停电和第一次追逐、消防出口；
 - **楼梯间**：长长的消防楼梯、写满字的房间、掉进地下室、白色画廊、往上走的"消防出口"；
