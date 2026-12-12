@@ -919,8 +919,33 @@ def cross_pillar(z, cx, cz, a=0.75, h=0.3, mat='wall_y'):
     z.block(cx - h, cz - a, cx + h, cz + a, SOLID, sight=True)
 
 
+def run_clear(z, x0, x1, zw, depth=0.6, side='n'):
+    """where a counter run from x0 toward x1 along the wall face z = zw must
+    stop: 2 cm short of the first wall, stub or pillar inside its footprint"""
+    sgn = 1 if side == 'n' else -1
+
+    def solid(x, zz):
+        c = int(math.floor(x / z.px)) % z.nx
+        r = int(math.floor(zz / z.px)) % z.nz
+        return bool(z.move[r, c] & SOLID)
+    x = x0
+    while x < x1:
+        for d in (0.08, depth / 2, depth - 0.05):
+            if solid(x + 0.03, zw + sgn * d):
+                return round(x - 0.02, 3)
+        x += 0.05
+    return x1
+
+
 def cabinet_run(z, x0, x1, zw, depth=0.6, uppers=True, side='n'):
-    """a kitchen counter run along a wall face at z = zw (side 'n': wall to the north)"""
+    """a kitchen counter run along a wall face at z = zw (side 'n': wall to the north),
+    cut short where a wall stub stands in the way"""
+    want = x1
+    x1 = run_clear(z, x0, x1, zw, depth, side)
+    if x1 != want:
+        print(f'  counter run at z={zw:.2f}: x {x0:.2f}-{want:.2f} cut to {x1:.2f}')
+    if x1 - x0 < 0.5:
+        return
     sgn = 1 if side == 'n' else -1
     za, zb = zw, zw + sgn * depth
     zc = zw + sgn * (depth + 0.03)
@@ -1102,10 +1127,8 @@ def main():
     cr = max((lf for lf in leaves if lf['kind'] == 'room' and lf['dist'] == 'ROOMS' and 24 <= lf['x'] < 48
               and 24 <= lf['z'] < 48), key=lambda lf: min(lf['w'], lf['h']) * 100 + lf['w'] * lf['h'])
     ccx, ccz = (cr['x'] + cr['w'] / 2) * HC, (cr['z'] + cr['h'] / 2) * HC
-    z.box(ccx - 1.0, 0, ccz - 0.45, ccx + 1.0, 0.42, ccz + 0.45, 'fabric', faces='nsewt')
-    z.box(ccx - 1.0, 0.42, ccz + 0.22, ccx + 1.0, 0.86, ccz + 0.45, 'fabric', faces='nsewt', raster=False)
-    z.box(ccx - 1.0, 0.42, ccz - 0.45, ccx - 0.82, 0.62, ccz + 0.22, 'fabric', faces='nsewt', raster=False)
-    z.box(ccx + 0.82, 0.42, ccz - 0.45, ccx + 1.0, 0.62, ccz + 0.22, 'fabric', faces='nsewt', raster=False)
+    # (the worn sofa model, its back to +z like the boxes it replaced)
+    z.prop('old_sofa', (ccx, 0.0, ccz), yaw=math.pi, footprint=(2.0, 0.93), flags=SOLID, sight=False)
     feats.append(('couch', dict(pos=[ccx, ccz], yaw=math.pi)))
     # the stopped clock: on a wall in the rooms south of the east pillar hall
     ck = max((lf for lf in leaves if lf['kind'] == 'room' and lf['dist'] == 'ROOMS' and 48 <= lf['x'] < 72

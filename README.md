@@ -88,7 +88,9 @@ URL option: `?q=low` turns off multisampling for slower GPUs.
 * **Models:** the entity and the props are built by Blender scripts in `tools/blender/entity/`
   and `tools/blender/props/`, exported as GLB to `public/models/`. The build rewrites every
   GLB as standard glTF JSON (`.gltf.json`, `tools/build/gltf-json.mjs`), so the game can be
-  served by hosts that only serve common web file types.
+  served by hosts that only serve common web file types. It also joins the sounds of each
+  audio folder into one MP3 stream with an index of byte ranges (`tools/build/pack-audio.mjs`),
+  which keeps the site to about 340 files for hosts that cap how many files one site can hold.
 * **Camcorder:** `src/render/camcorder.js` renders at 640×480. It adds auto exposure,
   autofocus, bloom and CCD smear, lens blur, chromatic aberration, noise, reduced colour
   resolution and VHS playback.
