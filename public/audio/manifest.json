@@ -2670,7 +2670,7 @@
       "license": "CC BY 4.0",
       "title": "I need your help",
       "excerpt": "from 19.333 s to 21.423 s",
-      "text": "Hello, is anyone there?"
+      "text": "Hello? Is anyone there?"
     },
     {
       "file": "voice/marta_call_5",
@@ -3267,14 +3267,239 @@
     {
       "file": "voice/marta_breath_6",
       "loop": false,
-      "duration": 0.755,
+      "duration": 1.021,
       "gain_hint": 0.7,
-      "source_url": "https://freesound.org/people/AmeAngelofSin/sounds/394611/",
+      "source_url": "https://freesound.org/people/AmeAngelofSin/sounds/326882/",
       "author": "AmeAngelofSin",
       "license": "CC BY 4.0",
-      "title": "Female horror cries: crying mom",
-      "excerpt": "from 35.45 s to 36.205 s",
+      "title": "Scared/crying: I was so scared",
+      "excerpt": "from 22.331 s to 23.352 s",
       "text": "(short scream)"
+    }
+  ],
+  "plank_creak": [
+    {
+      "file": "misc/plank_creak_1",
+      "loop": false,
+      "duration": 1.939,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/SilentStrikeZ/sounds/389645/",
+      "author": "SilentStrikeZ",
+      "license": "CC0 1.0",
+      "title": "Objects_WoodCreak_1.wav",
+      "excerpt": "from 5.236 s to 7.175 s"
+    },
+    {
+      "file": "misc/plank_creak_2",
+      "loop": false,
+      "duration": 1.052,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/ValentinPetiteau/sounds/649076/",
+      "author": "ValentinPetiteau",
+      "license": "CC0 1.0",
+      "title": "Wood - stairs - creak - squeak - plank - bend.wav",
+      "excerpt": "from 17.198 s to 18.25 s"
+    },
+    {
+      "file": "misc/plank_creak_3",
+      "loop": false,
+      "duration": 0.978,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/Nox_Sound/sounds/822745/",
+      "author": "Nox_Sound",
+      "license": "CC0 1.0",
+      "title": "Foley_Creak_Wood_Floor_Sequence_Stereo",
+      "excerpt": "from 10.922 s to 11.9 s"
+    }
+  ],
+  "plank_break": [
+    {
+      "file": "misc/plank_break_1",
+      "loop": false,
+      "duration": 2.785,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/Sheyvan/sounds/569690/",
+      "author": "Sheyvan",
+      "license": "CC0 1.0",
+      "title": "Wood Break Planks Multiple 5",
+      "excerpt": "from 0.795 s to 3.58 s"
+    },
+    {
+      "file": "misc/plank_break_2",
+      "loop": false,
+      "duration": 1.0,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/Sheyvan/sounds/569460/",
+      "author": "Sheyvan",
+      "license": "CC0 1.0",
+      "title": "Wood Break Planks Single 3",
+      "excerpt": "from 0 s to 1 s"
+    }
+  ],
+  "chute_slide": [
+    {
+      "file": "misc/chute_slide_1",
+      "loop": false,
+      "duration": 2.312,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/nicStage/sounds/462276/",
+      "author": "nicStage",
+      "license": "CC BY 4.0",
+      "title": "Fabric sliding through metal duct (Contact mic)",
+      "excerpt": "from 24.888 s to 27.2 s"
+    },
+    {
+      "file": "misc/chute_slide_2",
+      "loop": false,
+      "duration": 2.094,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/nicStage/sounds/462276/",
+      "author": "nicStage",
+      "license": "CC BY 4.0",
+      "title": "Fabric sliding through metal duct (Contact mic)",
+      "excerpt": "from 7.206 s to 9.3 s"
+    }
+  ],
+  "rope_creak": [
+    {
+      "file": "misc/rope_creak_1",
+      "loop": false,
+      "duration": 1.051,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/jergonda/sounds/254735/",
+      "author": "jergonda",
+      "license": "CC0 1.0",
+      "title": "Hang Man's Rope",
+      "excerpt": "from 14.872 s to 15.923 s"
+    },
+    {
+      "file": "misc/rope_creak_2",
+      "loop": false,
+      "duration": 1.102,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/jergonda/sounds/254735/",
+      "author": "jergonda",
+      "license": "CC0 1.0",
+      "title": "Hang Man's Rope",
+      "excerpt": "from 11.972 s to 13.074 s"
+    },
+    {
+      "file": "misc/rope_creak_3",
+      "loop": false,
+      "duration": 2.399,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/jergonda/sounds/254735/",
+      "author": "jergonda",
+      "license": "CC0 1.0",
+      "title": "Hang Man's Rope",
+      "excerpt": "from 6.505 s to 8.904 s"
+    }
+  ],
+  "radio_tune": [
+    {
+      "file": "misc/radio_tune_1",
+      "loop": false,
+      "duration": 2.42,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/NobodyYouKnowOf/sounds/261873/",
+      "author": "NobodyYouKnowOf",
+      "license": "CC0 1.0",
+      "title": "AM Tuning.wav",
+      "excerpt": "from 0.13 s to 2.55 s"
+    },
+    {
+      "file": "misc/radio_tune_2",
+      "loop": false,
+      "duration": 1.955,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/Eirikr/sounds/185905/",
+      "author": "Eirikr",
+      "license": "CC0 1.0",
+      "title": "radio_tuning.wav",
+      "excerpt": "from 5.545 s to 7.5 s"
+    },
+    {
+      "file": "misc/radio_tune_3",
+      "loop": false,
+      "duration": 2.965,
+      "gain_hint": 0.6,
+      "source_url": "https://freesound.org/people/arseniiv/sounds/321513/",
+      "author": "arseniiv",
+      "license": "CC0 1.0",
+      "title": "am.flac",
+      "excerpt": "from 53.755 s to 56.72 s"
+    }
+  ],
+  "office_phone": [
+    {
+      "file": "beacon/office_phone_1",
+      "loop": false,
+      "duration": 6.003,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/vrodge/sounds/119555/",
+      "author": "vrodge",
+      "license": "CC0 1.0",
+      "title": "Office_phone ring_medium loud.aif",
+      "excerpt": "from 1.877 s to 7.88 s"
+    },
+    {
+      "file": "beacon/office_phone_2",
+      "loop": false,
+      "duration": 6.005,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/kyles/sounds/450042/",
+      "author": "kyles",
+      "license": "CC0 1.0",
+      "title": "phone telephone ring office nice iconic close to speaker.wav",
+      "excerpt": "from 6.059 s to 12.063 s"
+    },
+    {
+      "file": "beacon/office_phone_3",
+      "loop": false,
+      "duration": 7.45,
+      "gain_hint": 0.8,
+      "source_url": "https://freesound.org/people/DavidKronberg/sounds/868411/",
+      "author": "DavidKronberg",
+      "license": "CC0 1.0",
+      "title": "Panasonic Phone Ringing",
+      "excerpt": "from 2.095 s to 9.544 s"
+    }
+  ],
+  "advert_music": [
+    {
+      "file": "beacon/advert_music_1",
+      "loop": false,
+      "duration": 37.647,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/code_box/sounds/561190/",
+      "author": "code_box",
+      "license": "CC0 1.0",
+      "title": "Tropicorp Advertisement",
+      "excerpt": "from 0 s to 37.647 s"
+    },
+    {
+      "file": "beacon/advert_music_2",
+      "loop": false,
+      "duration": 15.5,
+      "gain_hint": 0.7,
+      "source_url": "https://freesound.org/people/adosa002/sounds/769891/",
+      "author": "adosa002",
+      "license": "CC0 1.0",
+      "title": "Basic upbeat Jingle",
+      "excerpt": "from 0 s to 15.5 s"
+    }
+  ],
+  "street_loop": [
+    {
+      "file": "amb/street_loop_1",
+      "loop": true,
+      "duration": 24.5,
+      "gain_hint": 0.5,
+      "source_url": "https://freesound.org/people/conleec/sounds/149428/",
+      "author": "conleec",
+      "license": "CC0 1.0",
+      "title": "AMB_Int_RoomTone_Traffic_001.wav",
+      "excerpt": "from 26.5 s to 53.5 s, crossfaded loop (2.5 s tail crossfaded into the head)"
     }
   ]
 }
