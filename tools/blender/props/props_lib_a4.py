@@ -11,8 +11,8 @@ The file has two halves:
 * artwork, drawn with Pillow + numpy by the system python3 (Blender's Python has no PIL);
   the builders run this file as a subprocess (art()):
 
-    python3 tools/blender/props/props_lib_a4.py keypad OUT.png        # desk phone key legends
-    python3 tools/blender/props/props_lib_a4.py house_number OUT.png  # facade number plate
+    python3 tools/blender/props/props_lib_a4.py keypad OUT.jpg        # desk phone key legends
+    python3 tools/blender/props/props_lib_a4.py house_number OUT.jpg  # facade number plate
     python3 tools/blender/props/props_lib_a4.py board_ghost OUT.jpg   # whiteboard ghosting
 
   keypad (960 x 448): 6 x 4 cells of 160 x 112 px (cell k: column k % 6, row k // 6 from
@@ -125,7 +125,7 @@ def keypad(path):
         bg = a[int((k // KEY_COLS) * KEY_CH + 4), int((k % KEY_COLS) * KEY_CW + 4)]
         f = np.exp(-(((xx - cx) / 26.0) ** 2 + ((yy - cy) / 20.0) ** 2)) * rng.uniform(0.35, 0.6)
         a = a * (1 - f[..., None]) + bg[None, None, :] * f[..., None]
-    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(path)
+    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(path, quality=93)
 
 
 def house_number(path):
@@ -138,7 +138,7 @@ def house_number(path):
     f = _font(FONT_B, int(H * 0.62))
     dr.text((W // 2, H // 2 + 2 * S), '1418', font=f, fill=(222, 212, 178), anchor='mm')
     im = im.filter(ImageFilter.GaussianBlur(0.5 * S)).resize((W // S, H // S), Image.LANCZOS)
-    im.save(path)
+    im.save(path, quality=93)
 
 
 def board_ghost(path, W=1024, H=675, seed=31):
@@ -149,7 +149,7 @@ def board_ghost(path, W=1024, H=675, seed=31):
     S = 2
     w, h = W * S, H * S
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    base = np.array([238, 238, 232], np.float32)
+    base = np.array([234, 234, 228], np.float32)
     # slight blotchiness and a greyer bottom (eraser dust settles toward the tray)
     blot = np.zeros((H, W), np.float32)
     for k in range(5):
@@ -213,9 +213,9 @@ def board_ghost(path, W=1024, H=675, seed=31):
     keep = np.clip(0.35 + 0.65 * (blot * 0.5 + 0.5) - sw * 0.5, 0, 1)
     ghost = g * keep
     tint = np.array([60, 62, 52], np.float32)          # dark blue-grey-green residue
-    img = img * (1 - ghost[..., None] * 0.06) + tint[None, None, :] * (ghost[..., None] * 0.06)
+    img = img * (1 - ghost[..., None] * 0.13) + tint[None, None, :] * (ghost[..., None] * 0.13)
     # eraser swirl marks themselves (a faint grey sheen), heavier residue in the corners
-    img -= sw[..., None] * np.array([2.2, 2.2, 1.9], np.float32)
+    img -= sw[..., None] * np.array([4.0, 4.0, 3.5], np.float32)
     corner = np.exp(-((np.minimum(xx, W - xx) / 30.0) ** 2)) * np.exp(-((np.minimum(yy, H - yy) / 30.0) ** 2))
     img -= corner[..., None] * 16.0
     edge = np.exp(-np.minimum(np.minimum(xx, W - xx), np.minimum(yy, H - yy)) / 6.0)
@@ -259,6 +259,11 @@ def art(kind, fname):
 # =============================================================================
 # materials
 # =============================================================================
+def lerp(nb, f, a, b):
+    """scalar a + (b - a) * f with math nodes (NB.mix is an RGBA mix that clamps to 0..1)"""
+    return nb.add(a, nb.mul(nb.sub(b, a), f))
+
+
 def dust(amount=0.45, scale=9.0, col='#a29c90', nz0=0.6, nz1=0.95):
     return (LC.dust_mask(amount, scale=scale, nz0=nz0, nz1=nz1), col)
 
@@ -485,23 +490,24 @@ BOARD_L, BOARD_W, BOARD_T = 2.40, 0.225, 0.038
 
 
 def board_materials():
-    """weathered pine scaffold board (grain along X, silvered, dirty boot marks, paint and
-    plaster flecks) + galvanised end bands + nail heads"""
-    wood = L.material('plank_wood', '#8f7c62', rough=0.82)
+    """weathered pine scaffold board (grain along X, silvered, dirty boot prints, mud,
+    paint and plaster flecks) + galvanised end bands + nail heads"""
+    wood = L.material('plank_wood', '#7d6a52', rough=0.84)
     nb = L.NB(wood)
     pos = nb.geom('Position')
     x, y, z = nb.xyz(pos)
     # grain: wavy growth rings along X (flat-sawn: wide cathedral figure on the faces)
+    wn = nb.noise(pos, scale=3.0, detail=2.0)
     v = nb.new('ShaderNodeCombineXYZ')
     nb._in(v.inputs[0], nb.mul(x, 0.9))
-    nb._in(v.inputs[1], nb.mul(y, 26.0))
+    nb._in(v.inputs[1], nb.add(nb.mul(y, 26.0), nb.mul(wn, 1.5)))
     nb._in(v.inputs[2], nb.mul(z, 26.0))
-    rings = nb.wave(v.outputs[0], scale=2.2, distort=7.0, detail=3.0, direction='Y')
-    late = nb.remap(rings, 0.55, 0.95)
-    c = nb.mix(nb.mul(late, 0.55), '#a08b6c', '#5f5040')
+    rings = nb.wave(v.outputs[0], scale=2.2, distort=9.0, detail=4.0, direction='Y')
+    late = nb.remap(rings, 0.5, 0.95)
+    c = nb.mix(nb.mul(late, 0.6), '#8a765b', '#4f4134')
     # silvered weathering, blotchy
     sil = nb.remap(nb.noise(pos, scale=4.0, detail=4.0, rough=0.6), 0.35, 0.7)
-    c = nb.mix(nb.mul(sil, 0.55), c, '#8c887e')
+    c = nb.mix(nb.mul(sil, 0.5), c, '#77736a')
     # knots: a few dark ovals stretched along the grain
     kv = nb.new('ShaderNodeVectorMath', operation='MULTIPLY')
     nb._in(kv.inputs[0], pos)
@@ -509,42 +515,52 @@ def board_materials():
     kn = nb.voronoi(kv.outputs[0], scale=1.0, feature='F1')
     knot = nb.remap(kn, 0.16, 0.05)
     knot = nb.mul(knot, nb.math('GREATER_THAN', nb.noise(pos, scale=1.3, detail=1.0), 0.55))
-    c = nb.mix(nb.mul(knot, 0.85), c, '#3e2f22')
+    c = nb.mix(nb.mul(knot, 0.85), c, '#33271c')
     # fine fibre streaks
     fv = nb.new('ShaderNodeVectorMath', operation='MULTIPLY')
     nb._in(fv.inputs[0], pos)
     nb._in(fv.inputs[1], (8.0, 400.0, 400.0))
     fib = nb.remap(nb.noise(fv.outputs[0], scale=1.0, detail=2.0), 0.45, 0.75)
-    c = nb.mix(nb.mul(fib, 0.25), c, '#5a4c3c')
+    c = nb.mix(nb.mul(fib, 0.3), c, '#4a3e31')
 
     def top(nb_, pos_):
         return nb_.remap(nb_.xyz(nb_.geom('Normal'))[2], 0.5, 0.9)
 
     def boots(nb_, pos_):
-        # dirty boot prints: blotchy sole-sized patches along the top, tread ridges inside
-        px, py, pz = nb_.xyz(pos_)
+        # muddy boot prints along the top: sole-sized blobs (some cells only), gritty inside
         bv = nb_.new('ShaderNodeVectorMath', operation='MULTIPLY')
         nb_._in(bv.inputs[0], pos_)
-        nb_._in(bv.inputs[1], (3.2, 7.0, 3.0))
-        cells = nb_.voronoi(bv.outputs[0], scale=1.0, feature='F1')
-        sole = nb_.remap(cells, 0.42, 0.28)
-        tread = nb_.remap(nb_.math('SINE', nb_.mul(nb_.add(px, nb_.mul(py, 0.4)), 260.0)), -0.2, 0.6, 0.5, 1.0)
-        n = nb_.remap(nb_.noise(pos_, scale=30.0, detail=4.0), 0.35, 0.65, 0.3, 1.0)
-        return nb_.mul(nb_.mul(nb_.mul(sole, tread), n), nb_.mul(top(nb_, pos_), 0.75))
+        nb_._in(bv.inputs[1], (3.4, 8.5, 8.5))
+        vor = nb_.new('ShaderNodeTexVoronoi', feature='F1')
+        nb_._in(vor.inputs['Vector'], bv.outputs[0])
+        vor.inputs['Scale'].default_value = 1.0
+        sole = nb_.remap(vor.outputs['Distance'], 0.40, 0.26)
+        some = nb_.math('GREATER_THAN', LC.lum(nb_, vor.outputs['Color']), 0.2)
+        grit = nb_.remap(nb_.noise(pos_, scale=60.0, detail=4.0, rough=0.7), 0.3, 0.7, 0.35, 1.0)
+        return nb_.mul(nb_.mul(nb_.mul(sole, some), grit), nb_.mul(top(nb_, pos_), 0.8))
 
     def mud(nb_, pos_):
         n = nb_.remap(nb_.noise(pos_, scale=6.0, detail=5.0, rough=0.7), 0.5, 0.72)
-        return nb_.mul(n, nb_.add(nb_.mul(top(nb_, pos_), 0.45), 0.15))
+        return nb_.mul(n, nb_.add(nb_.mul(top(nb_, pos_), 0.5), 0.2))
 
     def flecks(nb_, pos_):
-        n = nb_.remap(nb_.noise(pos_, scale=90.0, detail=2.0), 0.74, 0.78)
+        n = nb_.remap(nb_.noise(pos_, scale=90.0, detail=2.0), 0.75, 0.79)
         return nb_.mul(n, nb_.remap(nb_.noise(pos_, scale=2.0, detail=1.0), 0.45, 0.6))
-    L.wear(wood, base=c, mottle=0.15, mottle_scale=2.0, grime='#3b3226', cav_dist=0.02, cav_amt=0.6,
-           chip='#b9a27c', chip_edge=0.003, chip_amt=0.6, chip_scale=30.0, chip_thresh=0.6, speckle=0.35,
-           extra=[(mud, '#4a3f31'), (boots, '#3a3128'), (flecks, '#d8d3c5'),
-                  dust(0.35, scale=6.0, col='#9b9285')])
+    L.wear(wood, base=c, mottle=0.18, mottle_scale=2.0, grime='#2f281f', cav_dist=0.02, cav_amt=0.65,
+           chip='#a48c68', chip_edge=0.003, chip_amt=0.6, chip_scale=30.0, chip_thresh=0.6, speckle=0.4,
+           extra=[(mud, '#3f3528'), (boots, '#2d261e'), (flecks, '#cfcabc'),
+                  dust(0.25, scale=6.0, col='#8f877a')])
     band = galvanised('plank_band', rough=0.55, streak=0.2, white_rust=0.6, spangle=60.0)
     return wood, band
+
+
+PIT_ENV = [(-6.0, -0.9, -6.0, 6.0, -0.05, 0.0, 'floor'), (0.9, 6.0, -6.0, 6.0, -0.05, 0.0, 'floor'),
+           (-0.9, 0.9, -6.0, -0.925, -0.05, 0.0, 'floor'), (-0.9, 0.9, 0.925, 6.0, -0.05, 0.0, 'floor'),
+           (-0.9, 0.9, -0.925, 0.925, -3.45, -3.4, 'wall'),
+           (-0.95, -0.9, -0.925, 0.925, -3.4, 0.0, 'wall'), (0.9, 0.95, -0.925, 0.925, -3.4, 0.0, 'wall'),
+           (-0.9, 0.9, -0.975, -0.925, -3.4, 0.0, 'wall'), (-0.9, 0.9, 0.925, 0.975, -3.4, 0.0, 'wall')]
+"""staging for the scaffold boards: a 1.8 x 1.85 m pit, 3.4 m deep (the pit room's), under
+the middle of the board, the floor either side (AO + previews)"""
 
 
 def rect_band(x0, x1, y0, y1, z0, z1, t, mat, name='band'):
@@ -597,7 +613,7 @@ def board_parts(wood, band, seed=3, splits=True):
     for o in [b] + bands:
         bake_world(o)
         L.deform(o, board_warp)
-    zmin = min(vv.co.z for vv in b.data.vertices)
+    zmin = min(vv.co.z for o in [b] + bands for vv in o.data.vertices)     # it rests on its end bands
     for o in [b] + bands:
         L.deform(o, lambda v: Vector((v.x, v.y, v.z - zmin)))
     if splits:
@@ -617,3 +633,197 @@ def board_parts(wood, band, seed=3, splits=True):
                 boolean(b, cut, 'DIFFERENCE', transfer=False, sharp=40.0)
                 bpy.data.objects.remove(cut, do_unlink=True)
     return b, bands
+
+
+def resample(pts, step):
+    """polyline -> points every `step` metres (keeps the ends)"""
+    P = [Vector(p) for p in pts]
+    out = [P[0].copy()]
+    acc = 0.0
+    for i in range(1, len(P)):
+        a, b = P[i - 1], P[i]
+        seg = (b - a).length
+        while acc + seg >= step and seg > 1e-9:
+            t = (step - acc) / seg
+            a = a.lerp(b, t)
+            out.append(a.copy())
+            seg = (b - a).length
+            acc = 0.0
+        acc += seg
+    if (out[-1] - P[-1]).length > step * 0.3:
+        out.append(P[-1].copy())
+    else:
+        out[-1] = P[-1].copy()
+    return out
+
+
+def coil_path(ctrl, coil_r, pitch, per_turn=6, fillet=0.03, ends=0.0):
+    """points of a coiled (telephone) cord wound round the smoothed polyline `ctrl`:
+    helix radius coil_r, `pitch` metres per turn; `ends` metres of straight cord at each end"""
+    c = L.fillet_polyline(ctrl, fillet, 5) if fillet > 0 else [Vector(p) for p in ctrl]
+    c = resample(c, pitch / per_turn)
+    n = len(c)
+    tans = [(c[min(i + 1, n - 1)] - c[max(i - 1, 0)]).normalized() for i in range(n)]
+    up = Vector((0, 0, 1)) if abs(tans[0].z) < 0.9 else Vector((1, 0, 0))
+    nrm = tans[0].cross(up).normalized()
+    out = []
+    total = (n - 1) * pitch / per_turn
+    for i in range(n):
+        if i > 0:
+            q = tans[i - 1].rotation_difference(tans[i])
+            nrm = q @ nrm
+            nrm = (nrm - tans[i] * nrm.dot(tans[i])).normalized()
+        b = tans[i].cross(nrm)
+        s = i * pitch / per_turn
+        k = 1.0
+        if ends > 0:
+            k = min(1.0, s / ends, (total - s) / ends)
+        phi = 2 * math.pi * i / per_turn
+        out.append(c[i] + (nrm * math.cos(phi) + b * math.sin(phi)) * coil_r * max(0.0, k))
+    return out
+
+
+def frame_from(xa, ya, za, origin):
+    """4x4 matrix with columns xa, ya, za (unit vectors) at origin"""
+    M = Matrix((Vector(xa), Vector(ya), Vector(za))).transposed().to_4x4()
+    M.translation = Vector(origin)
+    return M
+
+
+def put_frame(ob, M):
+    """apply ob's modifiers, then move it by the frame matrix M (bake it)"""
+    L.apply_mods(ob)
+    bpy.context.view_layer.update()          # matrix_world after any .location / .scale edits
+    L.bake_xform(ob)
+    ob.matrix_world = M
+    L.bake_xform(ob)
+    return ob
+
+
+def scale_verts(ob, sx, sy, sz):
+    """scale a part's mesh about its own origin (instead of ob.scale + a stale matrix_world)"""
+    L.deform(ob, lambda v: Vector((v.x * sx, v.y * sy, v.z * sz)))
+    return ob
+
+
+def lowres_where(ob, pred, factor=0.2):
+    """tag the faces for which pred(polygon) is true (local normal / centre) as low texel
+    density in the atlas (L.lowres does a whole part)"""
+    me = ob.data
+    a = me.attributes.get('uv_lowres') or me.attributes.new('uv_lowres', 'FLOAT', 'FACE')
+    vals = [0.0] * len(me.polygons)
+    a.data.foreach_get('value', vals)
+    for p in me.polygons:
+        if pred(p):
+            vals[p.index] = factor
+    a.data.foreach_set('value', vals)
+    return ob
+
+
+def attr_to_uv(ob, attr, mats):
+    """copy a FLOAT_VECTOR corner attribute (x, y) into the UVMap of the faces using `mats`
+    (keep_uv materials: their own texture, e.g. the keypad sheet)"""
+    me = ob.data
+    if not me.uv_layers:
+        me.uv_layers.new(name='UVMap')
+    me.uv_layers[0].name = 'UVMap'
+    uvl = me.uv_layers['UVMap']
+    a = me.attributes[attr]
+    names = [s_.material.name if s_.material else '' for s_ in ob.material_slots]
+    for p in me.polygons:
+        if names[p.material_index] in mats:
+            for li in p.loop_indices:
+                v = a.data[li].vector
+                uvl.data[li].uv = (v[0], v[1])
+
+
+def fibre_texture(name, path, size=256, seed=5, base='#cdb08a', dark='#9c7c55', light='#e2cfae'):
+    """fresh broken wood: pale, torn fibre streaks along u (numpy only, Blender side)"""
+    rng = np.random.default_rng(seed)
+    b, d, l_ = (np.array(L.hexlin(c)) for c in (base, dark, light))
+    v = np.arange(size)
+    rows = np.zeros(size)
+    for k in range(6):
+        f = 2 ** k
+        rows += np.interp(v, np.linspace(0, size, f * 4 + 1), rng.normal(size=f * 4 + 1)) / (1.5 ** k)
+    rows = (rows - rows.min()) / (np.ptp(rows) + 1e-6)
+    a = np.repeat(rows[:, None], size, axis=1)
+    a += rng.normal(scale=0.08, size=(size, size)).cumsum(axis=1) * 0.02
+    a = np.clip(a, 0, 1)
+    img = b[None, None, :] * (1 - a[..., None] * 0.6) + d[None, None, :] * (a[..., None] * 0.6)
+    hi = np.clip((rows - 0.75) * 4, 0, 1)
+    img = img * (1 - hi[:, None, None] * 0.5) + l_[None, None, :] * hi[:, None, None] * 0.5
+    srgb = np.where(img <= 0.0031308, img * 12.92, 1.055 * np.power(img, 1 / 2.4) - 0.055)
+    return L.image_from_array(name, srgb, path)
+
+
+def bvh_of(objs):
+    """BVH tree of the evaluated (modifiers applied, world space) meshes"""
+    from mathutils.bvhtree import BVHTree
+    bm = bmesh.new()
+    for o in objs:
+        L.apply_mods(o)
+        me = o.data.copy()
+        me.transform(o.matrix_world)
+        bm.from_mesh(me)
+        bpy.data.meshes.remove(me)
+    bm.normal_update()
+    tree = BVHTree.FromBMesh(bm)
+    bm.free()
+    return tree
+
+
+def drape(tree, pts, offset, step=0.02, relax=3, keep_ends=True, tol=0.0008):
+    """a path laid onto a surface: resample `pts` every `step`, snap every point to the
+    nearest surface point + `offset` along its normal, relax (smooth + re-snap) a few times
+    so the path runs taut over edges instead of kinking. keep_ends: the first and last
+    points stay where they were given."""
+    P = resample(pts, step)
+    a, b = P[0].copy(), P[-1].copy()
+
+    def snap(p):
+        loc, nrm, _, _ = tree.find_nearest(p)
+        if loc is None:
+            return p
+        return loc + nrm * offset
+    P = [snap(p) for p in P]
+    for _ in range(relax):
+        Q = [p.copy() for p in P]
+        for i in range(1, len(P) - 1):
+            P[i] = snap(Q[i] * 0.5 + (Q[i - 1] + Q[i + 1]) * 0.25)
+    if keep_ends:
+        P[0], P[-1] = a, b
+    # refine: where a straight segment cuts a corner (its snapped midpoint is off the
+    # segment), insert the snapped midpoint
+    for _ in range(4):
+        Q = [P[0]]
+        for i in range(1, len(P)):
+            m = (P[i - 1] + P[i]) / 2
+            ms = snap(m)
+            if (ms - m).length > tol and (P[i] - P[i - 1]).length > 0.004:
+                Q.append(ms)
+            Q.append(P[i])
+        if len(Q) == len(P):
+            break
+        P = Q
+    return P
+
+
+def quad(bm, pts, want=None):
+    """bmesh face through pts; flipped if its normal does not point along `want`"""
+    f = bm.faces.new([bm.verts.new(Vector(p)) for p in pts])
+    if want is not None:
+        f.normal_update()
+        if f.normal.dot(Vector(want)) < 0:
+            f.normal_flip()
+    return f
+
+
+def mats_by_normal(ob, rule):
+    """set each face's material slot by rule(normal, centre) -> slot index (world space:
+    the part's modifiers and transform are applied first)"""
+    bake_world(ob)
+    ob.data.update()
+    for p in ob.data.polygons:
+        p.material_index = rule(p.normal, p.center)
+    return ob

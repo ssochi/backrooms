@@ -28,7 +28,7 @@ RECTS = [(-1, -0.46, 1.05, -0.25, 1.33), (-1, -0.20, 1.12, 0.08, 1.335), (-1, 0.
 
 
 def fabric():
-    m = L.material('panel_fabric', '#6c7887', rough=0.92)
+    m = L.material('panel_fabric', '#5b6879', rough=0.92)
     nb = L.NB(m)
     pos = nb.geom('Position')
     x, y, z = nb.xyz(pos)
@@ -36,25 +36,25 @@ def fabric():
     front = nb.remap(ny, -0.5, -0.8)            # 1 on the front face
     back = nb.remap(ny, 0.5, 0.8)
 
-    def aniso(sx, sz, scale):
+    def aniso(sx, sz, scale, detail=2.0):
         v = nb.new('ShaderNodeCombineXYZ')
         nb._in(v.inputs[0], nb.mul(x, sx))
         nb._in(v.inputs[1], nb.mul(z, sz))
         nb._in(v.inputs[2], nb.mul(y, 3.0))
-        return nb.noise(v.outputs[0], scale=scale, detail=2.0, rough=0.6)
-    # heathered weave: horizontal and vertical yarn streaks, light and dark flecks
-    h1 = nb.remap(aniso(1.0, 4.0, 160.0), 0.35, 0.65)
-    h2 = nb.remap(aniso(4.0, 1.0, 160.0), 0.35, 0.65)
-    c = nb.mix(nb.mul(h1, 0.35), '#6c7887', '#7d899a')
-    c = nb.mix(nb.mul(h2, 0.30), c, '#5a6574')
-    fl = nb.remap(nb.noise(pos, scale=420.0, detail=1.0), 0.66, 0.72)
-    c = nb.mix(nb.mul(fl, 0.45), c, '#97a2b0')
-    fd = nb.remap(nb.noise(nb.vscale(pos, 1.3), scale=420.0, detail=1.0), 0.67, 0.73)
-    c = nb.mix(nb.mul(fd, 0.45), c, '#4a5361')
+        return nb.noise(v.outputs[0], scale=scale, detail=detail, rough=0.6)
+    # heathered weave: slubby horizontal yarn streaks, finer vertical ones, light / dark flecks
+    h1 = nb.remap(aniso(0.12, 1.0, 260.0, 3.0), 0.30, 0.70)
+    h2 = nb.remap(aniso(1.0, 0.25, 220.0), 0.35, 0.65)
+    c = nb.mix(nb.mul(h1, 0.75), '#52606f', '#76869a')
+    c = nb.mix(nb.mul(h2, 0.35), c, '#4a5564')
+    fl = nb.remap(nb.noise(pos, scale=420.0, detail=1.0), 0.64, 0.70)
+    c = nb.mix(nb.mul(fl, 0.6), c, '#9aa6b6')
+    fd = nb.remap(nb.noise(nb.vscale(pos, 1.3), scale=420.0, detail=1.0), 0.65, 0.71)
+    c = nb.mix(nb.mul(fd, 0.6), c, '#3a4350')
 
-    # papers that were pinned up: the fabric under them kept its colour (darker, bluer)
+    # papers that were pinned up: the fabric under them kept its colour, the rest faded
     def rect_mask(face, x0, z0, x1, z1):
-        soft = 0.003
+        soft = 0.004
         k = nb.mn(nb.mn(nb.remap(x, x0 - soft, x0 + soft), nb.remap(x, x1 + soft, x1 - soft)),
                   nb.mn(nb.remap(z, z0 - soft, z0 + soft), nb.remap(z, z1 + soft, z1 - soft)))
         return nb.mul(k, front if face < 0 else back)
@@ -62,42 +62,47 @@ def fabric():
     for r in RECTS:
         k = rect_mask(*r)
         rm = k if rm is None else nb.mx(rm, k)
-    # the rest has faded and gone dusty
-    c = nb.mix(nb.mul(nb.sub(1.0, rm), 0.22), c, '#8e939a')
-    # pin holes: tiny dark pricks round the corners of the old papers, a few strays
+    fade = nb.remap(nb.noise(pos, scale=3.0, detail=3.0), 0.3, 0.7, 0.10, 0.17)
+    c = nb.mix(nb.mul(nb.sub(1.0, rm), fade), c, '#8a9099')
+    # pin holes: dark pricks round the corners of the old papers, a few strays
     holes = None
     for (face, x0, z0, x1, z1) in RECTS:
         for (px, pz) in ((x0 + 0.012, z1 - 0.012), (x1 - 0.012, z1 - 0.012), (x0 + 0.014, z0 + 0.014),
                          (x1 - 0.013, z0 + 0.013), ((x0 + x1) / 2, z1 - 0.01)):
-            for (dx, dz) in ((0.0, 0.0), (0.006, -0.004), (-0.005, 0.007)):
+            for (dx, dz) in ((0.0, 0.0), (0.007, -0.005)):
                 d = LC.dist2(nb, x, z, px + dx, pz + dz)
-                k = nb.mul(nb.remap(d, 0.0011, 0.0006), front if face < 0 else back)
+                k = nb.mul(nb.remap(d, 0.0016, 0.0009), front if face < 0 else back)
                 holes = k if holes is None else nb.mx(holes, k)
-    hv = nb.new('ShaderNodeVectorMath', operation='MULTIPLY')
-    nb._in(hv.inputs[0], pos)
-    nb._in(hv.inputs[1], (1.0, 1.0, 1.0))
-    stray = nb.remap(nb.voronoi(hv.outputs[0], scale=28.0, feature='F1'), 0.035, 0.02)
+    stray = nb.remap(nb.voronoi(pos, scale=24.0, feature='F1'), 0.045, 0.03)
     stray = nb.mul(stray, nb.remap(nb.noise(pos, scale=3.0, detail=2.0), 0.55, 0.62))
     holes = nb.mx(holes, nb.mul(stray, nb.mx(front, back)))
-    c = nb.mix(nb.mul(holes, 0.85), c, '#22262c')
+    c = nb.mix(nb.mul(holes, 0.9), c, '#1c1f24')
 
-    # rubbed band at chair-back height (front face): darker, greasy, more pilling
-    band = nb.mul(nb.mn(nb.remap(z, 0.70, 0.78), nb.remap(z, 1.04, 0.95)), front)
-    along = nb.remap(nb.noise(nb.vscale(pos, (1.0, 1.0, 0.2)), scale=2.2, detail=2.0), 0.3, 0.7, 0.35, 1.0)
-    band = nb.mul(nb.mul(band, along), nb.remap(nb.noise(pos, scale=25.0, detail=3.0), 0.3, 0.7, 0.6, 1.0))
-    c = nb.mix(nb.mul(band, 0.55), c, '#4a535e')
-    pill = nb.remap(nb.noise(pos, scale=900.0, detail=1.0), 0.64, 0.70)
-    c = nb.mix(nb.mul(pill, nb.add(nb.mul(band, 0.5), 0.12)), c, '#a3abb4')
-    L.wear(m, base=c, mottle=0.10, mottle_scale=2.5, grime='#3e4248', cav_dist=0.02, cav_amt=0.45, floor_h=0.25,
-           floor_amt=0.35, speckle=0.15, streak=0.0,
-           extra=[(lambda nb_, p_: nb_.mul(nb_.remap(nb_.xyz(p_)[2], 0.35, 0.10), 0.35), '#4d4a44')])
+    # rubbed band at chair-back height (front face): darker, greasy, flattened, more pilling
+    band = nb.mul(nb.mn(nb.remap(z, 0.64, 0.78), nb.remap(z, 1.10, 0.96)), front)
+    along = nb.remap(nb.noise(nb.vscale(pos, (1.0, 1.0, 0.2)), scale=2.2, detail=2.0), 0.3, 0.7, 0.6, 1.0)
+    band = nb.mul(nb.mul(band, along), nb.remap(nb.noise(pos, scale=25.0, detail=3.0), 0.3, 0.7, 0.7, 1.0))
+    c = nb.mix(nb.mul(band, 0.95), c, '#2e343d')
+    pill = nb.remap(nb.noise(pos, scale=900.0, detail=1.0), 0.62, 0.68)
+    c = nb.mix(nb.mul(pill, nb.add(nb.mul(band, 0.55), 0.10)), c, '#9aa3ae')
+    # hand grime near the ends (people steady themselves on a panel end going round it)
+    ends = nb.mul(nb.remap(nb.math('ABSOLUTE', x), 0.45, 0.59),
+                  nb.mn(nb.remap(z, 0.75, 0.95), nb.remap(z, 1.45, 1.2)))
+    c = nb.mix(nb.mul(ends, nb.remap(nb.noise(pos, scale=18.0, detail=3.0), 0.35, 0.7, 0.2, 0.6)), c, '#3a3d40')
+    L.wear(m, base=c, mottle=0.12, mottle_scale=2.5, grime='#3a3e44', cav_dist=0.02, cav_amt=0.45, floor_h=0.3,
+           floor_amt=0.4, speckle=0.2, streak=0.0,
+           extra=[(lambda nb_, p_: nb_.mul(nb_.remap(nb_.xyz(p_)[2], 0.35, 0.10), 0.35), '#48453f')])
     return m
 
 
 def build():
     fab = fabric()
-    trim = A.plastic('panel_trim', '#bcb5a5', rough=0.42, grime='#6a6252', mottle=0.10, cav_amt=0.6,
-                     floor_h=0.16, floor_amt=0.55, chip='#8b877d', chip_thresh=0.6, speckle=0.3, dust_amt=0.55)
+    trim = A.plastic('panel_trim', '#b3ab9a', rough=0.42, grime='#625a4b', mottle=0.12, cav_amt=0.6,
+                     floor_h=0.16, floor_amt=0.55, chip='#8b877d', chip_thresh=0.6, speckle=0.3, dust_amt=0.55,
+                     extra=[(LC.box_mask((-0.62, -0.05, 0.8), (-0.57, 0.05, 1.35), soft=0.05, amount=0.5,
+                                         noise_scale=20.0, noise_amt=0.8), '#6f675a'),
+                            (LC.box_mask((0.57, -0.05, 0.8), (0.62, 0.05, 1.35), soft=0.05, amount=0.5,
+                                         noise_scale=20.0, noise_amt=0.8), '#6f675a')])
     foot = A.rubber('panel_foot', '#2a2926', rough=0.6)
 
     p = []
