@@ -228,7 +228,7 @@ export class AudioEngine {
     v.pan.positionX.setTargetAtTime(L.x + dx, t, tc);
     v.pan.positionY.setTargetAtTime(v.y, t, tc);
     v.pan.positionZ.setTargetAtTime(L.z + dz, t, tc);
-    if (this.level && (immediate || v.needsOcc)) {
+    if (this.level && !v.fixedOcc && (immediate || v.needsOcc)) {
       const walls = this.level.grid.wallsBetween(L.x, L.z, L.x + dx, L.z + dz, 4);
       v.occK = walls;
       v.needsOcc = false;

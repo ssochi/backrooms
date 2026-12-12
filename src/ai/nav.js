@@ -97,7 +97,7 @@ export class Nav {
         let x = ox, z = oz;
         if (grid.hitsCircle(x, z, 0.3, true)) {
           let q = grid.nearestFree(ox, oz, 0.3, true, hc * 0.45);
-          if (grid.hitsCircle(q[0], q[1], 0.3, true)) q = grid.nearestFree(ox, oz, 0.23, false, hc * 0.45);
+          if (grid.hitsCircle(q[0], q[1], 0.3, true)) q = grid.nearestFree(ox, oz, 0.215, false, hc * 0.45);
           if (!grid.hitsCircle(q[0], q[1], 0.2, false)) [x, z] = q;
         }
         cx[k] = x;
@@ -177,6 +177,34 @@ export class Nav {
     return out;
   }
 
+  _open(cx, cy, x, z, player) {
+    if (!this.blocked(cx, cy, player)) return [cx, cy];
+    let best = null, bd = 1e9;
+    for (let r = 1; r <= 2 && !best; r++) {
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          let ix = cx + dx, iy = cy + dy;
+          if (this.wrap) {
+            ix = mod(ix, this.nx);
+            iy = mod(iy, this.nz);
+          } else if (ix < 0 || iy < 0 || ix >= this.nx || iy >= this.nz) continue;
+          if (this.blocked(ix, iy, player)) continue;
+          const [px, pz] = this.center(ix, iy);
+          const S = this.nx * this.hc;
+          const ddx = this.wrap ? ((px - x + S / 2) % S + S) % S - S / 2 : px - x;
+          const ddz = this.wrap ? ((pz - z + (this.nz * this.hc) / 2) % (this.nz * this.hc) + this.nz * this.hc) % (this.nz * this.hc) - (this.nz * this.hc) / 2 : pz - z;
+          const d = ddx * ddx + ddz * ddz;
+          if (d < bd) {
+            bd = d;
+            best = [ix, iy];
+          }
+        }
+      }
+    }
+    return best || [cx, cy];
+  }
+
   _h(ax, ay, bx, by) {
     let dx = Math.abs(ax - bx), dy = Math.abs(ay - by);
     if (this.wrap) {
@@ -200,6 +228,10 @@ export class Nav {
       sx = Math.min(n - 1, Math.max(0, sx)); sy = Math.min(nz - 1, Math.max(0, sy));
       tx = Math.min(n - 1, Math.max(0, tx)); ty = Math.min(nz - 1, Math.max(0, ty));
     }
+    // standing in a cell whose stand point is blocked (hugging a wall, a
+    // doorway edge): start / end at the nearest open cell instead
+    [sx, sy] = this._open(sx, sy, ax, az, player);
+    [tx, ty] = this._open(tx, ty, bx, bz, player);
     const stamp = ++this.curStamp;
     const start = sy * n + sx, goal = ty * n + tx;
     const heap = new Heap();
@@ -285,9 +317,18 @@ export class Nav {
     const out = [];
     let cx = ax, cz = az;
     let i = 0;
+    // the tall one is wide: its straight runs must clear walls on both sides
+    const grid = this.grid;
+    const clear = (x0, z0, x1, z1) => {
+      if (!grid.los(x0, z0, x1, z1, big)) return false;
+      if (big !== true) return true;
+      const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1;
+      const ox = (-dz / L) * 0.32, oz = (dx / L) * 0.32;
+      return grid.los(x0 + ox, z0 + oz, x1 + ox, z1 + oz, big) && grid.los(x0 - ox, z0 - oz, x1 - ox, z1 - oz, big);
+    };
     while (i < points.length) {
       let j = points.length - 1;
-      while (j > i && !this.grid.los(cx, cz, points[j][0], points[j][1], big)) j--;
+      while (j > i && !clear(cx, cz, points[j][0], points[j][1])) j--;
       out.push(points[j]);
       cx = points[j][0];
       cz = points[j][1];

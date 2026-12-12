@@ -183,9 +183,10 @@ export class TallOne {
         break;
       }
       case 'hunt': {
-        // walk to the last noise; switch to chase on sight
-        wantSpeed = WALK * 1.3;
-        if (this.seen && pd < 22) this._startChase(ctx);
+        // stride to the last noise; switch to chase on sight, or when it is
+        // close enough to hear you breathe
+        wantSpeed = WALK * (ctx.huntSpeed || 2.1);
+        if ((this.seen && pd < 22) || (pd < 6 && ctx.allowChase !== false)) this._startChase(ctx);
         else if (!this.path && this.stateT > 1) this.setState('search');
         break;
       }
@@ -302,6 +303,16 @@ export class TallOne {
     if (this.speed > 0.01) {
       const vx = Math.sin(this.yaw) * this.speed * dt, vz = Math.cos(this.yaw) * this.speed * dt;
       const [nx, nz] = grid.move(this.x, this.z, vx, vz, RADIUS);
+      // pinned on a corner: find another way
+      const moved = Math.hypot(nx - this.x, nz - this.z);
+      if (wantSpeed > 0.5 && moved < this.speed * dt * 0.15) {
+        this.pinT = (this.pinT || 0) + dt;
+        if (this.pinT > 0.6) {
+          this.pinT = 0;
+          [this.x, this.z] = grid.nearestFree(this.x, this.z, RADIUS + 0.12, false, 1.2);
+          this._repath();
+        }
+      } else this.pinT = 0;
       this.x = this.level.wrap ? mod(nx, S) : nx;
       this.z = this.level.wrap ? mod(nz, S) : nz;
       if (this.path && this.path.length) {

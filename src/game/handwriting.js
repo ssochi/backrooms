@@ -32,6 +32,17 @@ export const HANDS = {
     slant: 0.06,
     rise: -0.012,
   },
+  // Dan: black felt-tip, smaller, steadier, mostly level
+  d: {
+    font: { en: 'Caveat', zh: 'Long Cang' },
+    em: { en: 1.0, zh: 0.72 },
+    track: { en: 0.0, zh: 0.04 },
+    ink: [18, 18, 20],
+    press: 1.0,
+    wobble: 0.6,
+    slant: 0.0,
+    rise: 0.002,
+  },
 };
 
 // Paper stock, in metres. pitch is the writer's line spacing on that stock

@@ -81,7 +81,9 @@ export class Materials {
         uHasNormal: { value: normal ? 1 : 0 },
         uGrime: { value: this.surfaceTex.grime },
         uTint: { value: new THREE.Vector3(tint[0], tint[1], tint[2]) },
-        uTile: { value: opts.tile || 1.0 },
+        uTile: { value: opts.tile || (kind === 'floor' ? 1.6 : kind === 'wall' ? 1.2 : 1.0) },
+        uBase: { value: new THREE.Vector4(...(opts.base || [0.62, 0.55, 0.3]), opts.baseH ?? 0.1) },
+        uDamp: { value: new THREE.Vector3(...(opts.damp || [1, 0, 0.5])) },
       },
     });
     return mat;
@@ -155,6 +157,8 @@ export class Materials {
         uColor: { value: color || new THREE.Color(1, 1, 1) },
         uOpacity: { value: opts.opacity ?? 1 },
         uGloss: { value: opts.gloss ?? 0.3 },
+        uDecalN: { value: new THREE.Vector3(...(opts.normal || [0, 1, 0])) },
+        uRetro: { value: opts.retro ?? 0 },
       },
     });
   }

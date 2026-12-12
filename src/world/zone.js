@@ -93,6 +93,9 @@ export class Zone {
               normal: s && s.normal,
               tint: k.tint,
               tile: k.tile,
+              base: k.base,
+              baseH: k.baseH,
+              damp: k.damp,
             });
             this._materials.push(m);
             o.material = m;

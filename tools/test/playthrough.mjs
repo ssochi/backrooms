@@ -43,7 +43,34 @@ await page.evaluate(([lazy, fromChase, trace]) => {
   const it = (id) => g.props.interactables.find((i) => i.id === id);
   const F = (t) => L.feature(t);
   const goals = [];
-  const camp = it('camp_note');
+  const lobby = !!g.lobby;
+  if (lobby) {
+    // the rebuilt Level 0: camp -> the line -> the cut -> the cord to the TV
+    // -> Dan's way through the dark rooms -> the crack -> the door
+    const camp = it('camp_note');
+    goals.push({ name: 'camp_note', x: camp.x, z: camp.z, interact: 'camp_note', reach: 0.9 });
+    const rope = F('rope').points;
+    for (let i = 2; i < rope.length; i += 3) goals.push({ name: 'rope' + i, x: rope[i][0], z: rope[i][1], reach: 1.3 });
+    const cut = F('rope_cut').pos;
+    goals.push({ name: 'rope_cut', x: cut[0], z: cut[1], reach: 1.0 });
+    const cn = it('cut_note');
+    goals.push({ name: 'cut_note', x: cn.x, z: cn.z, interact: 'cut_note', reach: 0.9 });
+    const cord = F('cord').points;
+    for (let i = 2; i < cord.length - 1; i += 2) goals.push({ name: 'cord' + i, x: cord[i][0], z: cord[i][1], reach: 1.3 });
+    const tv = g.props.tv;
+    goals.push({ name: 'tv', x: tv.x + Math.sin(tv.yaw) * 1.8, z: tv.z + Math.cos(tv.yaw) * 1.8, watch: true, reach: 0.6 });
+    const fn = it('fridge_note');
+    goals.push({ name: 'fridge_note', x: fn.x, z: fn.z, interact: 'fridge_note', reach: 0.9 });
+    const dp = F('dan_path').points;
+    for (let i = 1; i < dp.length; i += 1) goals.push({ name: 'dan' + i, x: dp[i][0], z: dp[i][1], reach: 1.2 });
+    const ck = F('crack');
+    goals.push({ name: 'crack_out', x: ck.pos[0], z: ck.pos[1] - 0.9, reach: 0.45, run: !lazy });
+    goals.push({ name: 'crack_in', x: ck.pos[0], z: ck.pos[1] + 1.0, reach: 0.45, run: !lazy });
+    const door = it('exit_door');
+    goals.push({ name: 'exit_door', x: door.x, z: door.z, interact: 'exit_door', reach: 0.7 });
+  }
+  const camp = lobby ? null : it('camp_note');
+  if (!lobby) {
   goals.push({ name: 'camp_note', x: camp.x, z: camp.z, interact: 'camp_note', reach: 0.9 });
   const rope = F('rope').points;
   for (let i = 3; i < rope.length; i += 4) goals.push({ name: 'rope' + i, x: rope[i][0], z: rope[i][1], reach: 1.2 });
@@ -61,6 +88,7 @@ await page.evaluate(([lazy, fromChase, trace]) => {
   goals.push({ name: 'gap_after', x: (gap.after[0] + 0.5) * hc, z: (gap.after[1] + 0.5) * hc, reach: 0.5, run: !lazy });
   const door = it('exit_door');
   goals.push({ name: 'exit_door', x: door.x, z: door.z, interact: 'exit_door', reach: 0.7, run: !lazy });
+  }
 
   const origInteract = g.chapter.interact.bind(g.chapter);
   g.chapter.interact = (item) => {
@@ -133,8 +161,27 @@ await page.evaluate(([lazy, fromChase, trace]) => {
     }
     const goal = goals[bot.gi];
     if (!goal) return;
+    // like a person: the camera light on in the dark, off again in the light
+    const lit = g.level.lights.sample(p.x, p.z);
+    if ((lit < 0.18 && !p.lampOn) || (lit > 0.5 && p.lampOn)) hits.add('KeyF');
     const dx = wd(p.x, goal.x), dz = wd(p.z, goal.z);
     const d = Math.hypot(dx, dz);
+    if (goal.watch && d < 1.0) {
+      // stand and watch the TV until the tape has been seen
+      const tv = g.props.tv;
+      const ix = wd(p.x, tv.x), iz = wd(p.z, tv.z);
+      p.yaw = Math.atan2(-ix, -iz);
+      p.pitch = -0.15;
+      if (!bot.watchSaid) {
+        bot.watchSaid = true;
+        say('watching the TV');
+      }
+      if (g.chapter.flags.tapeSeen) {
+        say('tape seen');
+        bot.gi++;
+      }
+      return;
+    }
     if (goal.interact) {
       if (d < 1.1) {
         // aim at it and press E

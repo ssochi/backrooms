@@ -126,8 +126,10 @@ uniform sampler2D uFixtures;   // per 2.4 m cell: r intensity, g kind (0 none, .
 uniform float uCells;
 uniform float uLensRadiance;
 uniform float uWallH;
-uniform vec3 uTint;            // generic surfaces: albedo multiplier
-uniform float uTile;           // generic surfaces: metres per texture repeat
+uniform vec3 uTint;            // albedo multiplier (district tone)
+uniform float uTile;           // metres per texture repeat
+uniform vec4 uBase;            // walls: baseboard colour (linear) and height (m)
+uniform vec3 uDamp;            // walls: rising damp amount, tide-mark amount, tide height (m)
 ${commonPars}
 varying vec3 vWorld;
 varying vec3 vN;
@@ -150,10 +152,10 @@ void main() {
   float detailAmt = 0.8;
 
 #if defined(SURF_FLOOR)
-  vec2 uv = vec2(P.x, -P.z) / 1.6;
+  vec2 uv = vec2(P.x, -P.z) / uTile;
   alb = texture(uAlbedo, uv).rgb;
   // the reference carpet is a dull grey-brown, not tan
-  alb = mix(vec3(dot(alb, vec3(0.2126, 0.7152, 0.0722))), alb, 0.68);
+  alb = mix(vec3(dot(alb, vec3(0.2126, 0.7152, 0.0722))), alb, 0.68) * uTint;
   vec3 g = texture(uGrime, P.xz / 14.4).rgb;
   vec3 g2 = texture(uGrime, P.xz / 4.8 + 0.37).rgb;
   float wet = smoothstep(0.50, 0.85, g.b);
@@ -169,23 +171,31 @@ void main() {
   // (a horizontal face, like the top of a low wall, uses x as its u)
   vec3 T = abs(N.y) > 0.7 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), N));
   float u = dot(P, T);
-  vec2 uv = abs(N.y) > 0.7 ? P.xz / 1.2 : vec2(u, P.y) / 1.2;
-  alb = texture(uAlbedo, uv).rgb;
+  vec2 uv = abs(N.y) > 0.7 ? P.xz / uTile : vec2(u, P.y) / uTile;
+  alb = texture(uAlbedo, uv).rgb * uTint;
   vec3 nm = texture(uNormal, uv).xyz * 2.0 - 1.0;
-  nm.xy *= 0.55; // the paper's emboss reads only up close
+  nm.xy *= 0.55 * uHasNormal; // the paper's emboss reads only up close
   vec3 g = texture(uGrime, vec2(u, P.y) / 9.6).rgb;
   vec3 g2 = texture(uGrime, vec2(u * 0.5, P.y * 0.25) / 2.4 + 0.21).rgb;
   // rising damp near the floor and drips under the ceiling
   float damp = smoothstep(0.55, 0.0, P.y + (g2.g - 0.5) * 0.35) * smoothstep(0.35, 0.75, g.b);
   float drip = smoothstep(uWallH - 0.7, uWallH, P.y + (g2.r - 0.5) * 0.6) * smoothstep(0.62, 0.9, g.r);
   alb *= 0.94 + 0.10 * g.g;
-  alb = mix(alb, alb * vec3(0.78, 0.72, 0.55), damp * 0.8);
+  alb = mix(alb, alb * vec3(0.78, 0.72, 0.55), damp * 0.8 * uDamp.x);
   alb = mix(alb, alb * vec3(0.72, 0.66, 0.50), drip * 0.6);
-  // baseboard: wall-coloured, 10 cm, slightly glossier paint with a lit top edge
-  if (P.y < 0.10) {
-    alb = vec3(0.62, 0.55, 0.30) * (0.96 + 0.06 * g.g);
+  if (uDamp.y > 0.0) {
+    // flood tide marks: a soaked band up to a wavy line, a darker crust at the line
+    float th = uDamp.z + (g2.r - 0.5) * 0.10 + (g.g - 0.5) * 0.06;
+    float soak = smoothstep(th + 0.02, th - 0.10, P.y);
+    float line = exp(-pow((P.y - th) / 0.018, 2.0)) + 0.5 * exp(-pow((P.y - th + 0.09) / 0.012, 2.0));
+    alb = mix(alb, alb * vec3(0.80, 0.74, 0.58), soak * uDamp.y);
+    alb = mix(alb, alb * vec3(0.55, 0.47, 0.33), clamp(line, 0.0, 1.0) * uDamp.y * (0.6 + 0.4 * g.b));
+  }
+  // baseboard: slightly glossier paint or wood with a lit top edge
+  if (P.y < uBase.w) {
+    alb = uBase.rgb * (0.96 + 0.06 * g.g);
     nm = vec3(0.0, 0.0, 1.0);
-    if (P.y > 0.088) nm = normalize(vec3(0.0, 0.75, 0.66));
+    if (P.y > uBase.w - 0.012) nm = normalize(vec3(0.0, 0.75, 0.66));
   }
   Nd = normalize(T * nm.x + vec3(0.0, 1.0, 0.0) * nm.y + N * nm.z);
   Ldom = normalize(N * 0.55 + vec3(0.0, 0.83, 0.0));
@@ -372,6 +382,8 @@ uniform sampler2D uMap;
 uniform vec3 uColor;
 uniform float uOpacity;
 uniform float uGloss;
+uniform vec3 uDecalN;          // the surface the decal lies on (floor: +y)
+uniform float uRetro;          // retroreflective gain in the camera light
 ${commonPars}
 varying vec3 vWorld;
 varying vec2 vUv;
@@ -380,12 +392,16 @@ void main() {
   float a = t.a * uOpacity;
   if (a < 0.01) discard;
   vec3 P = vWorld;
-  vec3 s = texture(uProbe, P.xz / uProbeSize).rgb;
-  vec3 E = decodeLight(s) * fieldAt(P.xz);
-  vec3 N = vec3(0.0, 1.0, 0.0);
+  vec3 N = uDecalN;
+  // floor decals read the floor probe; wall decals read it a little out from the wall
+  vec2 pp = P.xz + N.xz * 0.3;
+  vec3 s = texture(uProbe, pp / uProbeSize).rgb;
+  vec3 E = decodeLight(s) * fieldAt(pp) * (N.y > 0.5 ? 1.0 : 0.8);
   vec3 V = normalize(uCamPos - P);
-  float spec = pow(max(reflect(-V, N).y, 0.0), 24.0) * uGloss;
-  vec3 col = uColor * t.rgb * (E + extraAt(P) + lampAt(P, N)) + E * spec * 0.3;
+  float spec = N.y > 0.5 ? pow(max(reflect(-V, N).y, 0.0), 24.0) * uGloss : 0.0;
+  vec3 lamp = lampAt(P, N);
+  // retroreflective tape sends the camera light straight back at the lens
+  vec3 col = uColor * t.rgb * (E + extraAt(P) + lamp * (1.0 + uRetro * 14.0)) + E * spec * 0.3;
   col = applyFog(col, P, E);
   gl_FragColor = vec4(col, a);
 }

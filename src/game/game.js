@@ -12,6 +12,7 @@ import { TallOne } from '../ai/tallone.js';
 import { AudioEngine } from '../audio/audio.js';
 import { Soundscape, LEVEL0_SOUNDS } from '../audio/soundscape.js';
 import { Chapter1 } from './chapter1.js';
+import { LobbyChapter } from './lobby.js';
 import { UI } from './ui.js';
 import { NoteReader } from './notes.js';
 import { STRINGS } from './strings.js';
@@ -110,8 +111,9 @@ export class Game {
     const manifestJob = this.audio.loadManifest(a);
     await texJobs;
     // the zone to play: v1's Level 0 by default, any zone with ?zone=<id>
-    const zoneId = new URLSearchParams(location.search).get('zone') || 'l0_v1';
-    this.story = zoneId === 'l0_v1';
+    const zoneId = new URLSearchParams(location.search).get('zone') || 'lobby';
+    this.story = zoneId === 'l0_v1' || zoneId === 'lobby';
+    this.lobby = zoneId === 'lobby';
     this.level = new Zone(zoneId);
     await this.level.load(a, this.mats);
     this.scene.add(this.level.root);
@@ -119,6 +121,7 @@ export class Game {
       this.props = new Props(this.level, this.mats, a);
       await this.props.load();
       this.props.build();
+      await this.props.ready;
       await this.props.writeNotes(this.ui.lang, STRINGS);
     } else this.props = Props.empty();
     this.scene.add(this.props.root);
@@ -126,7 +129,7 @@ export class Game {
     await this.entity.load();
     this.scene.add(this.entity.root);
     this.player = new Player(this.level);
-    this.chapter = this.story ? new Chapter1(this) : new Sandbox(this);
+    this.chapter = this.lobby ? new LobbyChapter(this) : this.story ? new Chapter1(this) : new Sandbox(this);
     this.entity.onCapture = () => this.chapter.capture();
     await manifestJob;
     this.ui.setAudioManifest(this.audio.manifest);
@@ -134,7 +137,7 @@ export class Game {
     this.audio.level = this.level;
     // warm up shaders
     const sp = this.level.feature('spawn') || { pos: [this.level.W / 2, this.level.D / 2], yaw: 0 };
-    this.player.spawn(sp.pos[0], sp.pos[sp.pos.length - 1], sp.yaw + (this.story ? Math.PI : 0));
+    this.player.spawn(sp.pos[0], sp.pos[sp.pos.length - 1], sp.yaw + (this.story && !this.lobby ? Math.PI : 0));
     this.rig.update(0.016, this.player);
     this._updateWorld(0.016);
     this.renderer.gl.compile(this.scene, this.camera);
@@ -285,7 +288,7 @@ export class Game {
     this.input.discardLook();
     if (!this.input.locked) this.input.requestLock();
     this.cam.resetExposure = true;
-    this.chapter = this.story ? new Chapter1(this) : new Sandbox(this);
+    this.chapter = this.lobby ? new LobbyChapter(this) : this.story ? new Chapter1(this) : new Sandbox(this);
     this.entity.onCapture = () => this.chapter.capture();
     this.chapter.start();
   }
@@ -421,7 +424,7 @@ export class Game {
     if (this.entity) this.entity.despawn();
     const sp = this.level && this.level.feature('spawn');
     if (sp) {
-      this.player.spawn(sp.pos[0], sp.pos[sp.pos.length - 1], sp.yaw + (this.story ? Math.PI : 0));
+      this.player.spawn(sp.pos[0], sp.pos[sp.pos.length - 1], sp.yaw + (this.story && !this.lobby ? Math.PI : 0));
       this.player.crouching = false;
       this.player.crouch = 0;
       this.rig.snap(this.player);
@@ -593,6 +596,7 @@ export class Game {
     this.ui.update(dt);
     if (this.level && this.player && this.entity) {
       this._updateWorld(dt);
+      if (!this.paused && this.state === 'play' && this.chapter && this.chapter.preRender && !this.renderer.norender) this.chapter.preRender(dt);
       if (!this.paused) this.renderer.render(this.scene, this.camera, dt);
     }
     this.input.endFrame();

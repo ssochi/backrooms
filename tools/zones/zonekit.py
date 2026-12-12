@@ -335,8 +335,10 @@ class Zone:
         b2 = (bx - lx * h, bz - lz * h)
         self.vquad(a1[0], a1[1], b1[0], b1[1], y0, y1, mat, (lx, lz))
         self.vquad(b2[0], b2[1], a2[0], a2[1], y0, y1, mat_b or mat, (-lx, -lz))
-        if ends:
+        ea, eb = (ends, ends) if isinstance(ends, bool) else ends
+        if ea:
             self.vquad(a2[0], a2[1], a1[0], a1[1], y0, y1, mat, (-dx, -dz), tier='wall')
+        if eb:
             self.vquad(b1[0], b1[1], b2[0], b2[1], y0, y1, mat, (dx, dz), tier='wall')
         if y1 < self.ceil - 1e-3 or cap:
             # top face (a thin horizontal strip); for a capped half wall, a
@@ -601,8 +603,14 @@ class Zone:
             cxm += q['n'][0] * 1e-3
             czm += q['n'][2] * 1e-3
             if self.wrap:
-                cxm %= self.W
-                czm %= self.D
+                # a face just past the seam belongs to the chunk on the other
+                # side: move it there (the bake and the runtime place each
+                # chunk's geometry around the chunk's own position)
+                kx, kz = math.floor(cxm / self.W), math.floor(czm / self.D)
+                if kx or kz:
+                    q['p'] = [[_r(p[0] - kx * self.W), p[1], _r(p[2] - kz * self.D)] for p in q['p']]
+                cxm -= kx * self.W
+                czm -= kz * self.D
             q['c'] = list(self.chunk_of(cxm, czm))
         for m in self.modules:
             m['c'] = list(self.chunk_of(m['pos'][0] % self.W if self.wrap else m['pos'][0],

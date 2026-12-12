@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { rng, wrapDelta } from '../core/util.js';
 import { NoteSheet, loadPaperDetail } from '../game/notes.js';
+import { buildLobbyProps, LOBBY_MODELS } from './lobbyprops.js';
 
 const PROP_FILES = {
   tripod: 'models/props/tripod_camcorder.glb',
@@ -20,7 +21,7 @@ const PROP_FILES = {
 /** three.js yaw so that local +Z (model front) faces direction (dx,dz) */
 export const faceYaw = (dx, dz) => Math.atan2(dx, dz);
 
-function canvasTex(w, h, draw, srgb = true) {
+export function canvasTex(w, h, draw, srgb = true) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -67,7 +68,7 @@ function tapeArrowTexture() {
   });
 }
 
-function tapeSquareTexture() {
+export function tapeSquareTexture() {
   return canvasTex(256, 256, (g, w, h) => {
     const R = rng(12);
     g.clearRect(0, 0, w, h);
@@ -114,6 +115,10 @@ export class Props {
     this.models = {};
     this.door = null;
     this.notes = {}; // id -> NoteSheet
+    // the rebuilt Level 0 has its own notes and set dressing
+    this.lobby = !!(level && level.id === 'lobby');
+    this.noteIds = this.lobby ? { camp: 'lobby_camp', cut: 'lobby_cut' } : { camp: 'camp_note', cut: 'cut_note' };
+    this.ready = Promise.resolve();
   }
 
   /** no props (zones without a story yet) */
@@ -125,7 +130,7 @@ export class Props {
   }
 
   async load() {
-    const entries = Object.entries(PROP_FILES);
+    const entries = Object.entries(this.lobby ? { ...PROP_FILES, ...LOBBY_MODELS } : PROP_FILES);
     const [res, detail] = await Promise.all([
       Promise.all(entries.map(([, f]) => this.assets.modelOptional(f))),
       loadPaperDetail(this.assets),
@@ -146,9 +151,21 @@ export class Props {
     return sheet;
   }
 
-  /** write every note's page in a language */
+  /** a note stuck flat on a wall (or a fridge door) facing (nx, nz) */
+  addWallNote(id, x, z, y, nx, nz, tilt = 0) {
+    const sheet = new NoteSheet(id, this.mats, this.paperDetail);
+    sheet.mesh.rotation.z = tilt;
+    const holder = new THREE.Group();
+    holder.add(sheet.mesh);
+    this.add(holder, x + nx * 0.006, z + nz * 0.006, y, faceYaw(nx, nz));
+    this.notes[id] = sheet;
+    return sheet;
+  }
+
+  /** write every note's page (and the wall writing) in a language */
   writeNotes(lang, strings) {
     const notes = strings[lang].notes;
+    if (this.writeWallMap && strings[lang].wallMap) this.writeWallMap(strings[lang].wallMap);
     return Promise.all(Object.values(this.notes).map((n) => n.write(lang, notes[n.id] ? notes[n.id].hand : '')));
   }
 
@@ -208,8 +225,8 @@ export class Props {
       this.add(sp, ...P(0.85, 0.55), 0, yaw + Math.PI / 2);
       // the note, lying on the first flight case
       const [nx, nz] = P(-0.9, 0.7);
-      const campNote = this.addNote('camp_note', nx, nz, 0.262, yaw + 0.5);
-      this.interactables.push({ id: 'camp_note', x: nx, z: nz, y: 0.26, r: 1.9, prompt: 'read', sheet: campNote });
+      const campNote = this.addNote(this.noteIds.camp, nx, nz, 0.262, yaw + 0.5);
+      this.interactables.push({ id: 'camp_note', note: this.noteIds.camp, x: nx, z: nz, y: 0.26, r: 1.9, prompt: 'read', sheet: campNote });
       // cardboard box
       const bx = this.make('box', [0.5, 0.35, 0.4, 0x8a6a40]);
       this.add(bx, ...P(-1.3, -0.1), 0, yaw + 0.1);
@@ -224,8 +241,8 @@ export class Props {
     const cutF = lv.feature('rope_cut');
     if (cutF) {
       const off = 0.35;
-      const cut = this.addNote('cut_note', cutF.pos[0] + off, cutF.pos[1] + off * 0.3, 0.003, 0.4);
-      this.interactables.push({ id: 'cut_note', x: cutF.pos[0] + off, z: cutF.pos[1] + off * 0.3, y: 0.0, r: 1.9, prompt: 'read', sheet: cut });
+      const cut = this.addNote(this.noteIds.cut, cutF.pos[0] + off, cutF.pos[1] + off * 0.3, 0.003, 0.4);
+      this.interactables.push({ id: 'cut_note', note: this.noteIds.cut, x: cutF.pos[0] + off, z: cutF.pos[1] + off * 0.3, y: 0.0, r: 1.9, prompt: 'read', sheet: cut });
     }
 
     // --- tape arrows --------------------------------------------------------------
@@ -330,6 +347,26 @@ export class Props {
       'outlet',
       lv.features('outlet').map((f) => ({ x: f.pos[0], z: f.pos[1], y: 0.3, yaw: faceYaw(f.normal[0], f.normal[1]) }))
     );
+
+    // --- the rebuilt Level 0 ---------------------------------------------------------
+    if (this.lobby) {
+      const fn = lv.feature('fridge_note');
+      if (fn) {
+        const sh = this.addWallNote('fridge_note', fn.pos[0], fn.pos[1], fn.y ?? 1.38, fn.normal[0], fn.normal[1], 0.06);
+        this.interactables.push({ id: 'fridge_note', note: 'fridge_note', x: fn.pos[0] + fn.normal[0] * 0.2, z: fn.pos[1] + fn.normal[1] * 0.2, y: fn.y ?? 1.38, r: 1.6, prompt: 'read', sheet: sh });
+      }
+      const cache = lv.feature('cache');
+      if (cache) {
+        const [cx, cz] = cache.pos;
+        const bat = this.make('case', [0.16, 0.06, 0.1, 0x222222]);
+        bat.scale.setScalar(this.models.case ? 0.32 : 1);
+        this.add(bat, cx, cz, 0, 0.4);
+        const note = this.addNote('cache_note', cx + 0.22, cz + 0.05, 0.004, 0.9);
+        this.interactables.push({ id: 'cache_note', note: 'cache_note', x: cx + 0.22, z: cz + 0.05, y: 0.0, r: 1.9, prompt: 'read', sheet: note });
+        this.interactables.push({ id: 'battery', x: cx, z: cz, y: 0.05, r: 1.8, prompt: 'take', obj: bat });
+      }
+      this.ready = buildLobbyProps(this);
+    }
   }
 
   _instanced(kind, list) {

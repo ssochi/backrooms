@@ -12,6 +12,11 @@ import { rng, clamp, damp, fbm1, smoothstep } from '../core/util.js';
 export const NOTE_SPECS = {
   camp_note: { paper: 'notebook', hand: 'm', seed: 11, crease: 0.5 },
   cut_note: { paper: 'card', hand: 'm', seed: 23, crease: 0.12 },
+  // the rebuilt Level 0
+  lobby_camp: { paper: 'notebook', hand: 'm', seed: 13, crease: 0.45 },
+  lobby_cut: { paper: 'card', hand: 'm', seed: 29, crease: 0.1 },
+  fridge_note: { paper: 'card', hand: 'm', seed: 41, crease: 0.05 },
+  cache_note: { paper: 'notebook', hand: 'd', seed: 57, crease: 0.3 },
 };
 
 let detailP = null;

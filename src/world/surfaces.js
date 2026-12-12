@@ -14,8 +14,25 @@ export const KITS = {
   wall_l0: { variant: 'wall', albedo: 'textures/l0_wall_albedo.jpg', normal: 'textures/l0_wall_normal.jpg', tile: 1.2, base: [0.62, 0.55, 0.3], baseH: 0.1 },
   ceiling_l0: { variant: 'ceiling', albedo: 'textures/l0_ceiling_albedo.jpg', grid: true },
   ceiling_plain: { variant: 'ceiling', albedo: 'textures/l0_ceiling_albedo.jpg', grid: false },
+  // Level 0 districts (lobby v2)
+  carpet_wet: { variant: 'floor', albedo: 'textures/l0_carpet_albedo.jpg', normal: 'textures/l0_carpet_normal.jpg', tile: 1.6, tint: [0.74, 0.72, 0.66] },
+  carpet_long: { variant: 'floor', albedo: 'textures/l0_carpet_albedo.jpg', normal: 'textures/l0_carpet_normal.jpg', tile: 1.6, tint: [1.0, 0.93, 0.82] },
+  wall_stripe: {
+    variant: 'wall', albedo: 'textures/l0_wall_stripe_albedo.jpg', normal: 'textures/l0_wall_normal.jpg', tile: 1.2,
+    base: [0.20, 0.11, 0.05], baseH: 0.14,
+  },
+  wall_wet: {
+    variant: 'wall', albedo: 'textures/l0_wall_albedo.jpg', normal: 'textures/l0_wall_normal.jpg', tile: 1.2,
+    base: [0.5, 0.44, 0.24], baseH: 0.1, damp: [1.8, 1.0, 0.62], tint: [0.94, 0.92, 0.86],
+  },
+  wall_white: { variant: 'wall', albedo: 'textures/white_wall_albedo.jpg', tile: 1.2, base: [0.02, 0.02, 0.02], baseH: 0.1, damp: [0.35, 0, 0] },
+  lino: { variant: 'generic', albedo: 'textures/lino_albedo.jpg', normal: 'textures/lino_normal.jpg', tile: 1.2 },
+  vct: { variant: 'generic', albedo: 'textures/vct_albedo.jpg', normal: 'textures/vct_normal.jpg', tile: 1.2 },
+  wood: { variant: 'generic', albedo: 'textures/wood_albedo.jpg', tile: 1.2 },
+  laminate: { variant: 'generic', albedo: 'textures/laminate_albedo.jpg', tile: 1.2 },
+  counter: { variant: 'generic', albedo: 'textures/counter_albedo.jpg', tile: 0.9 },
   // generic (flat colour until a texture is assigned)
-  wood_trim: { variant: 'generic', tint: [0.42, 0.29, 0.17] },
+  wood_trim: { variant: 'generic', albedo: 'textures/wood_albedo.jpg', tile: 1.2, tint: [0.8, 0.8, 0.8] },
   concrete: { variant: 'generic', tint: [0.42, 0.41, 0.39] },
   paint: { variant: 'generic' },
 };
@@ -33,7 +50,7 @@ export function kitFor(surface) {
   const base = KITS[surface.kit] || KITS.paint;
   const k = { ...base };
   // a generic kit with no tint takes the surface's bake colour
-  if (k.variant === 'generic' && !k.tint && surface.bake) k.tint = srgbToLinear(surface.bake);
+  if (k.variant === 'generic' && !k.tint && !k.albedo && surface.bake) k.tint = srgbToLinear(surface.bake);
   if (surface.tint) k.tint = surface.tint;
   if (surface.tile) k.tile = surface.tile;
   return k;

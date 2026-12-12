@@ -1,0 +1,176 @@
+"""Procedural, seamless surface textures for the v2 zones (numpy + PIL).
+Each image covers one texture repeat (`tile` metres in the surface kit).
+
+    python3 tools/textures/gen_textures.py            # all
+    python3 tools/textures/gen_textures.py lino vct   # some
+
+Writes public/textures/<name>_albedo.jpg (+ _normal.jpg where useful)."""
+import os, sys
+import numpy as np
+from PIL import Image
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+OUT = os.path.join(ROOT, 'public', 'textures')
+N = 1024
+rng = np.random.default_rng(1996)
+
+
+def pnoise(scale_px, seed=None, n=N, aniso=(1.0, 1.0)):
+    """periodic smooth noise (FFT-filtered white noise), unit variance"""
+    r = np.random.default_rng(seed) if seed is not None else rng
+    w = r.standard_normal((n, n))
+    fy = np.fft.fftfreq(n)[:, None] * aniso[1]
+    fx = np.fft.fftfreq(n)[None, :] * aniso[0]
+    f = np.sqrt(fx * fx + fy * fy)
+    filt = np.exp(-(f * scale_px) ** 2 * 2.0)
+    out = np.real(np.fft.ifft2(np.fft.fft2(w) * filt))
+    out -= out.mean()
+    return out / (out.std() + 1e-9)
+
+
+def fbm(scales, weights, seed=0, aniso=(1.0, 1.0)):
+    acc = np.zeros((N, N))
+    for i, (s, w) in enumerate(zip(scales, weights)):
+        acc += pnoise(s, seed + i * 17, aniso=aniso) * w
+    return acc / (sum(abs(w) for w in weights) + 1e-9)
+
+
+def srgb(rgb):
+    return np.clip(rgb, 0, 1)
+
+
+def save(name, img, q=90):
+    img = np.clip(img * 255 + 0.5, 0, 255).astype(np.uint8)
+    Image.fromarray(img).save(os.path.join(OUT, name + '.jpg'), quality=q)
+    print('wrote', name)
+
+
+def normal_from_height(h, strength):
+    gy, gx = np.gradient(h)
+    # periodic edges
+    gx[:, 0] = (h[:, 1] - h[:, -1]) / 2
+    gx[:, -1] = (h[:, 0] - h[:, -2]) / 2
+    gy[0, :] = (h[1, :] - h[-1, :]) / 2
+    gy[-1, :] = (h[0, :] - h[-2, :]) / 2
+    nx, ny = -gx * strength, gy * strength
+    nz = np.ones_like(h)
+    l = np.sqrt(nx * nx + ny * ny + nz * nz)
+    return np.stack([nx / l * 0.5 + 0.5, ny / l * 0.5 + 0.5, nz / l * 0.5 + 0.5], -1)
+
+
+def colour(c):
+    return np.array(c, dtype=np.float64)[None, None, :] / 255.0
+
+
+def tex_wall_stripe():
+    """a second Level 0 paper: two-tone vertical stripes with a pinstripe,
+    printed slightly unevenly (1.2 m repeat = 12 stripes of 10 cm)"""
+    x = np.arange(N)[None, :] / N * 12.0
+    ph = x % 1.0
+    wobble = pnoise(220, 3, aniso=(1.0, 0.15)) * 0.004
+    ph = (ph + wobble) % 1.0
+    band = (ph > 0.5).astype(np.float64)
+    pin = np.exp(-((ph - 0.5) / 0.012) ** 2) + np.exp(-((ph - 0.0) / 0.012) ** 2) + np.exp(-((ph - 1.0) / 0.012) ** 2)
+    base_a, base_b = colour((207, 190, 112)), colour((196, 178, 100))
+    img = base_a * (1 - band[..., None]) + base_b * band[..., None]
+    img = img * (1 - 0.18 * np.clip(pin, 0, 1)[..., None])
+    fib = fbm([1.2, 3, 9], [0.5, 0.3, 0.2], 11)
+    blot = fbm([60, 160], [0.6, 0.4], 21)
+    img *= (1 + 0.035 * fib[..., None] + 0.03 * blot[..., None])
+    save('l0_wall_stripe_albedo', srgb(img))
+
+
+def tex_white_wall():
+    """painted drywall, roller stipple; a taped joint every 1.2 m (at u=0)"""
+    stip = fbm([0.8, 2.0, 5.0], [0.45, 0.35, 0.2], 31)
+    big = fbm([90, 250], [0.6, 0.4], 41)
+    img = colour((226, 224, 214)) * (1 + 0.025 * stip[..., None] + 0.02 * big[..., None])
+    u = np.arange(N)[None, :] / N
+    joint = np.exp(-(np.minimum(u, 1 - u) / 0.035) ** 2)
+    img *= (1 - 0.018 * joint[..., None] * (0.7 + 0.3 * pnoise(40, 5)[..., None]))
+    save('white_wall_albedo', srgb(img))
+
+
+def tiles(n_tiles, grout_px, seed):
+    """per-tile ids and a grout mask for an n x n tile grid"""
+    y, x = np.mgrid[0:N, 0:N]
+    s = N / n_tiles
+    tx, ty = (x // s).astype(int), (y // s).astype(int)
+    lx, ly = x - tx * s, y - ty * s
+    d = np.minimum(np.minimum(lx, s - 1 - lx), np.minimum(ly, s - 1 - ly))
+    grout = np.clip(1 - (d - grout_px * 0.5) / 1.5, 0, 1)
+    r = np.random.default_rng(seed)
+    tone = r.normal(0, 1, (n_tiles, n_tiles))[ty, tx]
+    return tx, ty, grout, tone, d
+
+
+def tex_lino():
+    """kitchen linoleum: 30 cm checker of cream and sage, speckled, worn,
+    with a little dirt in the joints (1.2 m repeat = 4 x 4 tiles)"""
+    tx, ty, grout, tone, d = tiles(4, 3, 7)
+    chk = ((tx + ty) % 2).astype(np.float64)[..., None]
+    a, b = colour((214, 206, 178)), colour((150, 160, 128))
+    img = a * (1 - chk) + b * chk
+    img *= (1 + 0.025 * tone[..., None])
+    speck = (pnoise(0.7, 51) > 2.1).astype(np.float64) * 0.10 - (pnoise(0.7, 52) > 2.3) * 0.08
+    img *= (1 + speck[..., None])
+    wear = fbm([40, 120], [0.5, 0.5], 61)
+    img *= (1 - 0.035 * np.clip(wear, 0, None)[..., None])
+    dirt = np.exp(-d / 6.0) * 0.25
+    img = img * (1 - dirt[..., None]) + colour((70, 62, 45)) * dirt[..., None] * 0.6
+    img = img * (1 - grout[..., None]) + colour((60, 56, 44)) * grout[..., None]
+    save('lino_albedo', srgb(img))
+    h = -grout * 1.0 + 0.04 * wear
+    save('lino_normal', normal_from_height(h, 2.0))
+
+
+def tex_vct():
+    """commercial vinyl composition tile: 30 cm grey tiles with flecks,
+    tone varying tile to tile, waxed and scuffed"""
+    tx, ty, grout, tone, d = tiles(4, 2, 9)
+    img = colour((150, 150, 146)) * (1 + 0.05 * tone[..., None])
+    fl1 = (pnoise(1.0, 71) > 1.6).astype(np.float64)
+    fl2 = (pnoise(1.0, 72) > 1.8).astype(np.float64)
+    img = img * (1 - 0.18 * fl1[..., None]) + colour((205, 203, 196)) * 0.15 * fl2[..., None]
+    scuff = np.clip(fbm([3, 30], [0.4, 0.6], 81, aniso=(1.0, 0.25)), 0, None)
+    img *= (1 - 0.05 * scuff[..., None])
+    img = img * (1 - grout[..., None] * 0.6) + colour((80, 80, 78)) * grout[..., None] * 0.6
+    save('vct_albedo', srgb(img))
+    save('vct_normal', normal_from_height(-grout * 0.7, 2.0))
+
+
+def tex_wood():
+    """painted-over oak trim / table: long grain along u"""
+    g = fbm([4, 14, 50], [0.2, 0.4, 0.4], 91, aniso=(0.03, 1.0))
+    fine = pnoise(1.2, 92, aniso=(0.02, 1.0))
+    rings = np.sin(np.arange(N)[:, None] / N * 2 * np.pi * 7 + g * 2.5)
+    img = colour((132, 92, 56)) * (1 + 0.08 * rings[..., None] + 0.05 * g[..., None] + 0.03 * fine[..., None])
+    save('wood_albedo', srgb(img))
+
+
+def tex_laminate():
+    """cream cabinet laminate with a faint printed grain"""
+    g = fbm([2, 10, 60], [0.3, 0.4, 0.3], 101, aniso=(1.0, 0.05))
+    img = colour((222, 212, 186)) * (1 + 0.025 * g[..., None])
+    save('laminate_albedo', srgb(img))
+
+
+def tex_counter():
+    """beige speckled countertop laminate"""
+    s1 = (pnoise(0.8, 111) > 1.7).astype(np.float64)
+    s2 = (pnoise(0.8, 112) > 1.9).astype(np.float64)
+    base = fbm([20, 80], [0.5, 0.5], 113)
+    img = colour((200, 186, 160)) * (1 + 0.03 * base[..., None])
+    img = img * (1 - 0.25 * s1[..., None]) + colour((120, 98, 74)) * 0.2 * s2[..., None]
+    save('counter_albedo', srgb(img))
+
+
+ALL = {
+    'wall_stripe': tex_wall_stripe, 'white_wall': tex_white_wall, 'lino': tex_lino, 'vct': tex_vct,
+    'wood': tex_wood, 'laminate': tex_laminate, 'counter': tex_counter,
+}
+
+if __name__ == '__main__':
+    names = sys.argv[1:] or list(ALL)
+    for n in names:
+        ALL[n]()

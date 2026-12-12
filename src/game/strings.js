@@ -28,10 +28,14 @@ export const STRINGS = {
     hintRun: 'SHIFT  run      C  crouch',
     hintLight: 'F  camera light',
     hintZoom: 'RIGHT MOUSE  zoom',
+    wallMap: { line: 'LINE', tv: 'TV?', dark: 'DARK', door: 'DOOR?', here: 'camp' },
+    hintCrack: 'C  crouch  ·  squeeze through',
     hintChase: 'SHIFT  RUN.  FOLLOW THE BLUE TAPE TO THE CRACK',
     read: 'READ',
     open: 'OPEN',
     locked: 'LOCKED',
+    take: 'TAKE',
+    watch: 'WATCH',
     close: 'E / ESC  close',
     readHint: 'E  put it down      MOUSE  move it      RIGHT MOUSE  closer      Q  text',
     transcriptClose: 'Q  hide text',
@@ -100,6 +104,72 @@ door's locked. magnet lock, you can hear it hum. same power as the lights??
 
 crack in a wall near the end. it can't get in there`,
       },
+      lobby_camp: {
+        head: 'notebook page, torn out, folded in four',
+        hand: `day 3? my watch stopped
+
+if you found this you fell in like we did. sorry. we looked for the way back up, there isn't one
+
+the red line is ours, follow it. Dan went ahead to see where it ends. that was this morning I think. I'm going to look for him
+
+if somebody calls your name ~~don't~~ **DON'T** answer
+
+>>Marta`,
+        body: `day 3? my watch stopped
+
+if you found this you fell in like we did. sorry. we looked for the way back up, there isn't one
+
+the red line is ours, follow it. Dan went ahead to see where it ends. that was this morning I think. I'm going to look for him
+
+if somebody calls your name DON'T answer
+
+— Marta`,
+      },
+      lobby_cut: {
+        head: 'index card, taped to the carpet',
+        hand: `**LINE'S CUT HERE**
+not by us. the end's all chewed up
+
+Dan's orange cord starts at this outlet. he ran it somewhere. I can hear a TV
+
+>>M.`,
+        body: `LINE'S CUT HERE
+not by us. the end's all chewed up
+
+Dan's orange cord starts at this outlet. he ran it somewhere. I can hear a TV
+
+— M.`,
+      },
+      fridge_note: {
+        head: 'index card under a fridge magnet',
+        hand: `Dan's tape is in the VCR. watch it
+
+the door's past the dark rooms. look for a red light low in a wall, you have to squeeze through
+
+don't wait for me
+>>M.`,
+        body: `Dan's tape is in the VCR. watch it
+
+the door's past the dark rooms. look for a red light low in a wall, you have to squeeze through
+
+don't wait for me
+— M.`,
+      },
+      cache_note: {
+        head: 'notebook page, left on a battery pack',
+        hand: `M -
+left you a battery. the camera light eats them
+
+I'm going on past the end of the line. I'll tape arrows down so you can find me
+
+>>D`,
+        body: `M -
+left you a battery. the camera light eats them
+
+I'm going on past the end of the line. I'll tape arrows down so you can find me
+
+— D`,
+      },
     },
     endCard: `This tape was recovered in March 1997 from the sub-basement stairwell of a vacant office building, 40 km from where its owner was last seen.
 
@@ -136,10 +206,14 @@ The owner of the camera has not been found.`,
     hintRun: 'SHIFT  奔跑      C  蹲下',
     hintLight: 'F  摄像机补光灯',
     hintZoom: '鼠标右键  变焦',
+    wallMap: { line: '红绳', tv: '电视?', dark: '黑', door: '门?', here: '营地' },
+    hintCrack: 'C  蹲下  ·  挤过去',
     hintChase: 'SHIFT  快跑。跟着蓝色胶带找到那道缝',
     read: '阅读',
     open: '推开',
     locked: '锁着',
+    take: '拿走',
+    watch: '看',
     close: 'E / ESC  关闭',
     readHint: 'E  放下      鼠标  移动纸张      右键  拿近      Q  文字',
     transcriptClose: 'Q  收起文字',
@@ -207,6 +281,72 @@ The owner of the camera has not been found.`,
 门是锁着的，电磁锁，一直在嗡嗡响。跟灯是一路电？？
 
 快到的地方墙上有条缝，它进不去`,
+      },
+      lobby_camp: {
+        head: '笔记本上撕下来的一页，折了两折',
+        hand: `第3天？表停了
+
+你要是看到这张纸，就是跟我们一样掉进来的。对不起。回去的路我们找过，没有
+
+红绳是我们拉的，顺着走。阿丹先往前走了，说去看看到底通到哪。好像是今天早上的事。我去找他
+
+要是有人叫你名字 ~~别~~ **千万别**答应
+
+>>玛尔塔`,
+        body: `第3天？表停了
+
+你要是看到这张纸，就是跟我们一样掉进来的。对不起。回去的路我们找过，没有
+
+红绳是我们拉的，顺着走。阿丹先往前走了，说去看看到底通到哪。好像是今天早上的事。我去找他
+
+要是有人叫你名字 千万别答应
+
+—— 玛尔塔`,
+      },
+      lobby_cut: {
+        head: '卡片，用胶带粘在地毯上',
+        hand: `**绳子在这断了**
+不是我们弄的，断口像被咬的
+
+阿丹的橙色插线从这个插座拉出去，不知道拉到哪了。我听见有电视在响
+
+>>M`,
+        body: `绳子在这断了
+不是我们弄的，断口像被咬的
+
+阿丹的橙色插线从这个插座拉出去，不知道拉到哪了。我听见有电视在响
+
+—— M`,
+      },
+      fridge_note: {
+        head: '卡片，压在冰箱贴下面',
+        hand: `阿丹的带子在录像机里，看一下
+
+门在黑屋子那边。找墙根那道红光，得侧着身子挤过去
+
+别等我
+>>M`,
+        body: `阿丹的带子在录像机里，看一下
+
+门在黑屋子那边。找墙根那道红光，得侧着身子挤过去
+
+别等我
+—— M`,
+      },
+      cache_note: {
+        head: '笔记本上的一页，压在电池上',
+        hand: `M
+给你留了块电池，摄像机的灯太费电
+
+我接着往绳子尽头外面走，路上贴箭头，你跟着找我
+
+>>丹`,
+        body: `M
+给你留了块电池，摄像机的灯太费电
+
+我接着往绳子尽头外面走，路上贴箭头，你跟着找我
+
+—— 丹`,
       },
     },
     endCard: `这盘录像带于 1997 年 3 月，在一栋空置办公楼的地下二层楼梯间被发现，距离它的主人最后一次被目击的地点 40 公里。
