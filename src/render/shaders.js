@@ -315,3 +315,71 @@ void main() {
   gl_FragColor = vec4(col, a);
 }
 `;
+
+// ---------------------------------------------------------------------------
+// Paper (handwritten notes): the page canvas over scanned fibre and crumple
+// maps, matte, lit like dynamic objects. The back of the sheet is blank stock
+// with the writing faintly showing through. Vertex shader: dynVert.
+// ---------------------------------------------------------------------------
+export const paperFrag = /* glsl */ `
+uniform sampler2D uProbe;
+uniform float uLmax;
+uniform float uWallH;
+uniform sampler2D uMap;       // page, alpha = paper outline
+uniform sampler2D uGrain;     // fibre luminance detail (tiled)
+uniform sampler2D uGrainN;    // fibre normals (tiled)
+uniform sampler2D uCreaseN;   // crumple normals
+uniform sampler2D uCreaseAO;  // crumple shading
+uniform vec4 uCreaseXf;       // crumple uv scale (xy) and offset (zw)
+uniform float uCrease;        // crumple strength
+uniform vec2 uGrainRep;       // fibre repeats across the page
+uniform vec3 uBack;           // back of the stock (linear)
+${commonPars}
+varying vec3 vWorld;
+varying vec3 vN;
+varying vec2 vUv;
+vec3 perturb(vec3 N, vec3 P, vec2 uv, vec3 nt) {
+  vec3 dp1 = dFdx(P), dp2 = dFdy(P);
+  vec2 du1 = dFdx(uv), du2 = dFdy(uv);
+  vec3 dp2perp = cross(dp2, N), dp1perp = cross(N, dp1);
+  vec3 T = dp2perp * du1.x + dp1perp * du2.x;
+  vec3 B = dp2perp * du1.y + dp1perp * du2.y;
+  float invmax = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12));
+  return normalize(mat3(T * invmax, B * invmax, N) * nt);
+}
+void main() {
+  vec4 page = texture(uMap, vUv);
+  if (page.a < 0.5) discard;
+  vec3 P = vWorld;
+  vec3 N = normalize(vN);
+  bool front = gl_FrontFacing;
+  if (!front) N = -N;
+  vec2 cuv = vUv * uCreaseXf.xy + uCreaseXf.zw;
+  vec3 cn = texture(uCreaseN, cuv).xyz * 2.0 - 1.0;
+  vec3 gn = texture(uGrainN, vUv * uGrainRep).xyz * 2.0 - 1.0;
+  vec3 nt = normalize(vec3(cn.xy * uCrease + gn.xy * 0.3, 1.0));
+  N = perturb(N, P, vUv, nt);
+  float grain = 1.0 + (texture(uGrain, vUv * uGrainRep).r - 0.5) * 0.3;
+  float cao = mix(1.0, texture(uCreaseAO, cuv).r, uCrease * 0.6);
+  vec3 alb;
+  if (front) {
+    alb = page.rgb;
+  } else {
+    float l = dot(page.rgb, vec3(0.299, 0.587, 0.114));
+    float lb = dot(uBack, vec3(0.299, 0.587, 0.114));
+    alb = uBack * mix(1.0, clamp(l / max(lb, 1e-3), 0.0, 1.0), 0.16);
+  }
+  alb *= grain * cao;
+  vec3 s = texture(uProbe, P.xz / uSize).rgb;
+  vec3 E = s * s * uLmax * fieldAt(P.xz);
+  float h = clamp(P.y / uWallH, 0.0, 1.0);
+  float up = N.y;
+  vec3 irr = E * (0.62 + 0.38 * up + 0.30 * h * max(up, 0.0)) * mix(1.0, 0.55, max(-up, 0.0));
+  vec3 lamp = lampAt(P, N);
+  vec3 V = normalize(uCamPos - P);
+  float sheen = pow(1.0 - max(dot(N, V), 0.0), 5.0) * 0.05;
+  vec3 col = alb * (irr + uExtraLight + lamp) + (irr + lamp) * sheen;
+  col = applyFog(col, P);
+  gl_FragColor = vec4(col, 1.0);
+}
+`;

@@ -41,43 +41,55 @@ export const STRINGS = {
     creditsText: `<b>BACKROOMS — LOST TAPE</b><br>A fan-made game inspired by Kane Pixels' <i>The Backrooms</i> (found-footage series).
       Original story, characters and code; not affiliated with Kane Parsons or A24.<br><br>
       Rendering: three.js · Lighting baked with Blender Cycles · Textures: ambientCG (CC0) ·
-      Font: VT323 (SIL OFL)<br>All sounds are real recordings from Freesound.org, used under CC0 or CC BY 4.0
+      Fonts: VT323, Reenie Beanie, Caveat, Long Cang (SIL OFL)<br>All sounds are real recordings from Freesound.org, used under CC0 or CC BY 4.0
       (excerpted, trimmed, level-matched and looped; no other changes unless noted in AUDIO_CREDITS.md).`,
     soundsHead: 'SOUNDS',
     notes: {
       camp_note: {
-        head: 'notebook page, folded twice',
-        body: `Day 3? My watch stopped. The lights never do.
+        head: 'notebook page, torn out, folded in four',
+        hand: `Tues? Wed? my watch quit on day 2
 
-If you are reading this you fell through the same way we did.
-Don't waste time looking for the spot you came in. It isn't there anymore.
+if you're reading this you fell in the same way we did. sorry. don't bother looking for where you came in, it's gone
 
-We tied the red line to the spool here and walked it out as far as it went.
-At the end there is a DOOR. A real fire door, with a lit EXIT sign.
-Dan found it. Follow the line.
+we tied the red line off here and walked it out till the spool ran out. there's a DOOR at the end. real fire door, EXIT sign lit up. Dan found it
 
-What we learned the hard way:
- – The humming is the lights. If the humming stops, keep moving.
- – If someone calls out to you, it is not someone. Do not answer.
- – It is very tall and it is fast. But it is too big: it cannot get
-   through the narrow cracks in the walls. Squeeze through.
- – Don't run down a long straight hall with it behind you. Turn corners.
-   Make it lose sight of you.
- – Keep the camera light off when you can. It sees the light.
+- the humming is the lights. if it goes quiet don't stop
+- if somebody calls you it's ~~not~~ **NOT** one of us. it copies voices. don't go to it
+- it's tall. it can't fit through the cracks in the walls so if you see one __GET IN IT__
+- don't run down a long straight hall with it behind you. turn corners
+- camera light off unless you need it. pretty sure it sees it
 
-Dan went ahead with the second spool. He hasn't come back.
-I'm going after him.
-                                                        — M.`,
+Dan took the 2nd spool to mark the rest. that was 6 hrs ago. going after him
+>>M.`,
+        body: `Tues? Wed? my watch quit on day 2
+
+if you're reading this you fell in the same way we did. sorry. don't bother looking for where you came in, it's gone
+
+we tied the red line off here and walked it out till the spool ran out. there's a DOOR at the end. real fire door, EXIT sign lit up. Dan found it
+
+- the humming is the lights. if it goes quiet don't stop
+- if somebody calls you it's not NOT one of us. it copies voices. don't go to it
+- it's tall. it can't fit through the cracks in the walls so if you see one GET IN IT
+- don't run down a long straight hall with it behind you. turn corners
+- camera light off unless you need it. pretty sure it sees it
+
+Dan took the 2nd spool to mark the rest. that was 6 hrs ago. going after him
+— M.`,
       },
       cut_note: {
-        head: 'scrap of paper, taped to the floor',
-        body: `LINE CUT
-(not by us)
+        head: 'index card, taped to the carpet',
+        hand: `**LINE'S CUT HERE**
+not us. the end looks chewed
 
-Dan marked the rest of the way with blue tape. Arrows point to the door.
-Tape runs out before the door — look for the EXIT sign.
+Dan taped arrows on the floor the rest of the way. they stop before the door, after that look for the red EXIT light
 
-There is a crack in a wall near the end. It can't follow you through it.`,
+crack in a wall near the end. it can't get in there`,
+        body: `LINE'S CUT HERE
+not us. the end looks chewed
+
+Dan taped arrows on the floor the rest of the way. they stop before the door, after that look for the red EXIT light
+
+crack in a wall near the end. it can't get in there`,
       },
     },
     endCard: `This tape was recovered in March 1997 from the sub-basement stairwell of a vacant
@@ -128,43 +140,56 @@ The owner of the camera has not been found.`,
     lockLost: '点击画面继续',
     creditsText: `<b>后室：遗失的录像带</b><br>受 Kane Pixels《The Backrooms》（伪纪录片系列）启发的同人游戏。
       故事、角色与代码均为原创；与 Kane Parsons 及 A24 无关。<br><br>
-      渲染：three.js · 光照：Blender Cycles 烘焙 · 材质：ambientCG（CC0）· 字体：VT323（SIL OFL）<br>
+      渲染：three.js · 光照：Blender Cycles 烘焙 · 材质：ambientCG（CC0）· 字体：VT323、Reenie Beanie、Caveat、龙藏体 Long Cang（SIL OFL）<br>
       所有音效均为来自 Freesound.org 的真实录音，依 CC0 或 CC BY 4.0 许可使用
       （仅做了截取、修剪、音量匹配与循环处理，其他改动见 AUDIO_CREDITS.md）。`,
     soundsHead: '音效',
     notes: {
       camp_note: {
-        head: '笔记本撕下的一页，对折了两次',
-        body: `第三天？我的表停了。灯从来不停。
+        head: '笔记本上撕下来的一页，折了两折',
+        hand: `周二？周三？表第二天就停了
 
-如果你在读这张纸，说明你也是和我们一样"掉"进来的。
-别浪费时间去找你进来的地方，它已经不在了。
+你能看到这张纸，说明你也是这么掉进来的。对不起。别找你进来的地方了，已经没了
 
-我们把红绳系在这里的线轴上，一直放到绳子用完。
-绳子的尽头有一扇门。一扇真正的防火门，上面亮着 EXIT 的牌子。
-是 Dan 找到的。顺着绳子走。
+红线是从这儿拴的，一直放到线轴用完。线头那边有扇门，真门，消防门，EXIT灯亮着。阿丹找到的
 
-我们用惨痛代价换来的经验：
- – 嗡嗡声来自灯管。如果嗡嗡声停了，别停下，继续走。
- – 如果有人在叫你，那不是"人"。不要回答。
- – 它非常高，跑得也快。但它太大了：墙上那些窄窄的裂缝它钻不过去。
-   挤过去。
- – 别在又长又直的走廊里让它跟在你身后跑。多转弯，让它看不见你。
- – 能不开摄像机的灯就别开。它看得见光。
+- 灯一直嗡嗡响。哪天突然没声了，别停，接着走
+- 有人喊你，那~~不是~~ **绝对不是**我们的人。它会学人说话，别过去
+- 它很高。墙上那种窄缝它钻不进去，看到缝就__往里钻__
+- 它要是在后面追，别跑长直走廊，拐弯
+- 摄像机灯能不开就不开，我觉得它看得见光
 
-Dan 带着第二卷绳子先走了，到现在还没回来。
-我去找他。
-                                                        —— M.`,
+阿丹拿第二卷线去标后面的路了，走了6个钟头了。我去找他
+>>M.`,
+        body: `周二？周三？表第二天就停了
+
+你能看到这张纸，说明你也是这么掉进来的。对不起。别找你进来的地方了，已经没了
+
+红线是从这儿拴的，一直放到线轴用完。线头那边有扇门，真门，消防门，EXIT灯亮着。阿丹找到的
+
+- 灯一直嗡嗡响。哪天突然没声了，别停，接着走
+- 有人喊你，那不是 绝对不是我们的人。它会学人说话，别过去
+- 它很高。墙上那种窄缝它钻不进去，看到缝就往里钻
+- 它要是在后面追，别跑长直走廊，拐弯
+- 摄像机灯能不开就不开，我觉得它看得见光
+
+阿丹拿第二卷线去标后面的路了，走了6个钟头了。我去找他
+— M.`,
       },
       cut_note: {
-        head: '一张用胶带贴在地上的纸条',
-        body: `绳子断了
-（不是我们弄断的）
+        head: '一张卡片，用胶带粘在地毯上',
+        hand: `**线在这儿断了**
+不是我们弄的，断口像被咬过
 
-剩下的路 Dan 用蓝色胶带做了标记，箭头指向那扇门。
-胶带在门前就用完了——找亮着的 EXIT 牌子。
+后面的路阿丹在地上贴了蓝胶带箭头，到门跟前就没了，之后找红色的EXIT灯
 
-快到尽头的地方，有一面墙上有道裂缝。它跟不过来。`,
+快到的地方墙上有条缝，它进不去`,
+        body: `线在这儿断了
+不是我们弄的，断口像被咬过
+
+后面的路阿丹在地上贴了蓝胶带箭头，到门跟前就没了，之后找红色的EXIT灯
+
+快到的地方墙上有条缝，它进不去`,
       },
     },
     endCard: `这盘录像带于 1997 年 3 月，在一栋空置办公楼的地下二层楼梯间被发现，

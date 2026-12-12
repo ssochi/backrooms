@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>note lab 3d</title>
+    <style>
+      body { margin: 0; background: #000; }
+    </style>
+  </head>
+  <body>
+    <script type="module">
+      import * as THREE from 'three';
+      import { Materials } from '/src/render/materials.js';
+      import { Assets } from '/src/core/assets.js';
+      import { NoteSheet, loadPaperDetail } from '/src/game/notes.js';
+      import { STRINGS } from '/src/game/strings.js';
+      const q = new URLSearchParams(location.search);
+      const lang = q.get('lang') || 'en';
+      const lamp = q.has('lamp');
+      const view = q.get('view') || 'held';
+      const W = 960, H = 720;
+      const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      r.setSize(W, H);
+      r.outputColorSpace = THREE.LinearSRGBColorSpace;
+      document.body.appendChild(r.domElement);
+      const mats = new Materials();
+      const fd = new Uint8Array([128, 128, 128, 255]);
+      const field = new THREE.DataTexture(fd, 1, 1);
+      field.needsUpdate = true;
+      const s = Math.round(Math.sqrt(1.6 / 6) * 255);
+      const pd = new Uint8Array([s, s, Math.round(s * 0.93), 255]);
+      const probe = new THREE.DataTexture(pd, 1, 1);
+      probe.needsUpdate = true;
+      mats.shared.uField.value = field;
+      mats.shared.uProbe.value = probe;
+      const assets = new Assets();
+      const scene = new THREE.Scene();
+      const cam = new THREE.PerspectiveCamera(52, W / H, 0.02, 50);
+      cam.position.set(1, 1.6, 1);
+      (async () => {
+        const detail = await loadPaperDetail(assets);
+        const id = q.get('note') || 'camp_note';
+        const sheet = new NoteSheet(id, mats, detail);
+        await sheet.write(lang, STRINGS[lang].notes[id].hand);
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ color: 0x40382a }));
+        floor.rotation.x = -Math.PI / 2;
+        scene.add(floor);
+        if (view === 'held') {
+          cam.rotation.set(-0.05, 0, 0);
+          cam.updateMatrixWorld();
+          const d = sheet.paper.h > 0.15 ? 0.27 : 0.24;
+          if (sheet.paper.h < 0.15) { cam.fov = 24; cam.updateProjectionMatrix(); }
+          sheet.mesh.position.set(0, -0.006, -d).applyMatrix4(cam.matrixWorld);
+          sheet.mesh.quaternion.copy(cam.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.1, 0.03, 0.02)));
+        } else {
+          cam.position.set(1, 1.55, 1.75);
+          cam.lookAt(1, 0, 1.05);
+          sheet.mesh.rotation.set(-Math.PI / 2, 0, 0.4);
+          sheet.mesh.position.set(1, 0.004, 1);
+        }
+        scene.add(sheet.mesh);
+        mats.shared.uCamPos.value.copy(cam.position);
+        if (lamp) {
+          mats.shared.uLamp.value.z = 1.2;
+          mats.shared.uLampPos.value.copy(cam.position);
+          cam.getWorldDirection(mats.shared.uLampDir.value);
+          mats.shared.uProbe.value.image.data.set([40, 40, 36, 255]);
+          mats.shared.uProbe.value.needsUpdate = true;
+        }
+        // linear HDR -> display: simple exposure + gamma for the lab only
+        const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
+        r.setRenderTarget(rt);
+        r.render(scene, cam);
+        const quad = new THREE.Mesh(
+          new THREE.PlaneGeometry(2, 2),
+          new THREE.ShaderMaterial({
+            uniforms: { t: { value: rt.texture }, ex: { value: lamp ? 0.6 : 0.42 } },
+            vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+            fragmentShader: 'uniform sampler2D t; uniform float ex; varying vec2 v; void main(){ vec3 c = texture(t, v).rgb * ex; c = c / (1.0 + c * 0.3); gl_FragColor = vec4(pow(c, vec3(1.0/2.2)), 1.0); }',
+          })
+        );
+        const qs = new THREE.Scene();
+        qs.add(quad);
+        r.setRenderTarget(null);
+        r.render(qs, new THREE.Camera());
+        window.done = true;
+      })();
+    </script>
+  </body>
+</html>

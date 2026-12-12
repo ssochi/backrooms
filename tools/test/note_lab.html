@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>note lab</title>
+    <style>
+      body { margin: 0; background: #333; }
+      canvas { display: block; margin: 8px; }
+    </style>
+  </head>
+  <body>
+    <script type="module">
+      import { renderPage, loadHandsFor } from '/src/game/handwriting.js';
+      import { STRINGS } from '/src/game/strings.js';
+      const specs = [
+        ['camp_note', 'notebook', 11],
+        ['cut_note', 'card', 23],
+      ];
+      window.pages = {};
+      (async () => {
+        for (const lang of ['en', 'zh']) {
+          await loadHandsFor(lang);
+          for (const [id, paper, seed] of specs) {
+            const p = renderPage({ paper, hand: 'm', lang, seed, text: STRINGS[lang].notes[id].hand });
+            window.pages[`${id}_${lang}`] = p.canvas.toDataURL('image/png');
+          }
+        }
+        window.done = true;
+      })();
+    </script>
+  </body>
+</html>

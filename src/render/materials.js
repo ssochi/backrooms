@@ -1,6 +1,6 @@
 // Material factory: shared lighting uniforms + per-surface ShaderMaterials.
 import * as THREE from 'three';
-import { worldVert, worldFrag, dynVert, dynFrag, decalVert, decalFrag } from './shaders.js';
+import { worldVert, worldFrag, dynVert, dynFrag, decalVert, decalFrag, paperFrag } from './shaders.js';
 
 export class Materials {
   constructor() {
@@ -121,6 +121,31 @@ export class Materials {
         uColor: { value: color || new THREE.Color(1, 1, 1) },
         uOpacity: { value: opts.opacity ?? 1 },
         uGloss: { value: opts.gloss ?? 0.3 },
+      },
+    });
+  }
+
+  /** handwritten paper: page canvas texture + shared scanned detail maps */
+  paper(map, detail, opts = {}) {
+    const s = this.shared;
+    return new THREE.ShaderMaterial({
+      name: 'paper',
+      vertexShader: dynVert,
+      fragmentShader: paperFrag,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uField: s.uField, uSize: s.uSize, uLampPos: s.uLampPos, uLampDir: s.uLampDir, uLamp: s.uLamp,
+        uLampColor: s.uLampColor, uFogColor: s.uFogColor, uFogDensity: s.uFogDensity, uCamPos: s.uCamPos,
+        uTime: s.uTime, uExtraLight: s.uExtraLight, uProbe: s.uProbe, uLmax: s.uLmax, uWallH: s.uWallH,
+        uMap: { value: map },
+        uGrain: { value: detail.grain },
+        uGrainN: { value: detail.grainN },
+        uCreaseN: { value: detail.creaseN },
+        uCreaseAO: { value: detail.creaseAO },
+        uCreaseXf: { value: opts.creaseXf || new THREE.Vector4(1, 1, 0, 0) },
+        uCrease: { value: opts.crease ?? 0.5 },
+        uGrainRep: { value: opts.grainRep || new THREE.Vector2(3, 4) },
+        uBack: { value: opts.back || new THREE.Color(0.85, 0.83, 0.77) },
       },
     });
   }
