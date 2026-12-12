@@ -69,6 +69,9 @@ export class A2Chapter extends Chapter1 {
     const rf = this.f('radio');
     if (rf && g.audio.has('camp_radio')) {
       this.radio = this.beacons.add({ id: 'radio', clip: 'camp_radio', pos: [rf.pos[0], (rf.y ?? 0) + 0.1, rf.pos[1]], gain: 0.8, ref: 3, range: 70 });
+      // you can switch it off once you are at it (its going off by itself
+      // later is only a cue: the timer in the writing room runs either way)
+      this.beacons.offer(this.radio, { r: 1.6 });
     }
     this.beacons.start();
     this.afterKnock = () => {
@@ -244,6 +247,7 @@ export class A2Chapter extends Chapter1 {
 
   interact(it) {
     const g = this.g;
+    if (this.beacons && this.beacons.interact(it)) return;
     if (it.note) {
       g.audio.play('paper_pickup', { gain: 0.8 });
       g.openNote(it.note);

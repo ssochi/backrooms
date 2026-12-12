@@ -5,6 +5,11 @@
 // and duller the more corners the path turns.
 import { wrapDelta } from '../core/util.js';
 
+// the radios and TVs were mixed too loud next to everything else: turned
+// down here (by clip) so no zone needs rebuilding; still loud enough to be
+// followed by ear from far off
+const TRIM = { camp_radio: 0.62, tv_programme: 0.62, advert_music: 0.65, radio_static: 0.65 };
+
 export class Beacons {
   constructor(game) {
     this.g = game;
@@ -15,7 +20,7 @@ export class Beacons {
 
   /** spec: {id, clip, pos: [x, y, z], gain, ref, range, on, pattern(t) -> 0..1} */
   add(spec) {
-    const b = { gain: 1, ref: 2, range: 70, on: true, level: 0, vx: spec.pos[0], vz: spec.pos[2], muffle: 0, ...spec };
+    const b = { gain: 1, ref: 2, range: 70, on: true, level: 0, vx: spec.pos[0], vz: spec.pos[2], muffle: 0, trim: TRIM[spec.clip] ?? 1, ...spec };
     this.list.push(b);
     return b;
   }
@@ -34,10 +39,52 @@ export class Beacons {
     if (this.k >= this.list.length) this.k = 0;
   }
 
+  /** a device you can switch off: an E prompt near it while when() holds;
+   *  opts: {y, r, click, when(), onOff()} */
+  offer(b, opts = {}) {
+    if (!b || !this.g.props) return null;
+    const L = this.g.props.interactables;
+    // (a chapter set up again: its old prompt goes)
+    const old = L.findIndex((o) => o.id === 'off_' + b.id);
+    if (old >= 0) L.splice(old, 1);
+    const it = { id: 'off_' + b.id, offB: b, x: b.pos[0], z: b.pos[2], y: opts.y ?? b.pos[1], r: opts.r ?? 1.7, prompt: 'switchOff', ...opts };
+    it.disabled = !!(it.when && !it.when());
+    L.push(it);
+    return it;
+  }
+
+  /** take away the switch-off prompts of these beacons (leaving the zone) */
+  dropOffers() {
+    const L = this.g.props && this.g.props.interactables;
+    if (!L) return;
+    for (let i = L.length - 1; i >= 0; i--) if (L[i].offB && this.list.includes(L[i].offB)) L.splice(i, 1);
+  }
+
+  /** E on a device's prompt: it clicks off and stays off. True if handled */
+  interact(it) {
+    if (!it || !it.offB) return false;
+    const b = it.offB;
+    this.switchOff(b, 0.25);
+    this.g.audio.play3D(it.click || 'cassette_button', it.x, it.y, it.z, { gain: 0.7, ref: 1.2 });
+    const L = this.g.props.interactables, i = L.indexOf(it);
+    if (i >= 0) L.splice(i, 1);
+    if (it.onOff) it.onOff();
+    return true;
+  }
+
+  /** silence a beacon for good (a chapter's restarts do not bring it back) */
+  switchOff(b, fade = 0.3) {
+    if (!b) return;
+    b.off = true;
+    b.on = false;
+    if (b.h) b.h.stop(fade);
+    b.h = null;
+  }
+
   start() {
     const a = this.g.audio;
     for (const b of this.list) {
-      if (b.h || !a.has(b.clip)) continue;
+      if (b.h || b.off || !a.has(b.clip)) continue;
       b.h = a.loop('beacon_' + b.id, b.clip, { pos: b.pos, gain: 0, ref: b.ref, rolloff: b.rolloff ?? 1.0, fadeIn: 0.1 });
       if (b.h && b.h.g._voice) b.h.g._voice.fixedOcc = true;
     }
@@ -53,6 +100,8 @@ export class Beacons {
   update(dt) {
     const g = this.g;
     this.t += dt;
+    // device prompts show only while the chapter allows switching off
+    for (const it of (g.props && g.props.interactables) || []) if (it.offB && it.when) it.disabled = !it.when();
     if (!g.audio.enabled) return;
     const L = g.audio.listener;
     const lv = g.level;
@@ -68,7 +117,7 @@ export class Beacons {
       const d = Math.hypot(dx, dz);
       const boost = b.boost || 1;
       const range = b.range * (boost > 1 ? 1.35 : 1);
-      const want = b.on ? b.gain * boost * (b.pattern ? b.pattern(this.t) : 1) : 0;
+      const want = b.on && !b.off ? b.gain * b.trim * boost * (b.pattern ? b.pattern(this.t) : 1) : 0;
       if (d > range) {
         b.h.set(0, 0.5);
         return;

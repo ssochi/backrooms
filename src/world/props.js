@@ -157,7 +157,7 @@ export class Props {
 
   async load() {
     const files = this.lobby ? { ...PROP_FILES, ...LOBBY_MODELS } : { ...PROP_FILES };
-    if (this.store || this.a2 || this.copy) files.radio_portable = 'models/props/radio_portable.glb';
+    if (this.lobby || this.store || this.a2 || this.copy) files.radio_portable = 'models/props/radio_portable.glb';
     if (this.copy) {
       files.tv = 'models/props/tv_cart.glb';
       files.vent_grille = 'models/props/vent_grille.glb';
@@ -314,6 +314,10 @@ export class Props {
       // cardboard box
       const bx = this.make('box', [0.5, 0.35, 0.4, 0x8a6a40]);
       this.add(bx, ...P(-1.3, -0.1), 0, yaw + 0.1);
+      // the camp radio you hear from far off: on the carpet where its sound
+      // is, so there is something to switch off
+      const rs = ((lv.layout && lv.layout.sounds) || []).find((s) => s.id === 'radio');
+      if (rs) this.add(this.make('radio_portable', [0.3, 0.18, 0.1, 0x8a8a88]), rs.pos[0], rs.pos[2], 0, yaw + 0.5);
       this.campPos = [cx, cz];
     }
 

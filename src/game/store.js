@@ -32,6 +32,8 @@ export class StoreChapter extends Chapter1 {
       if (s.id === 'seam') this.seamHum = this.beacons.add({ id: 'seam', clip: s.clip, pos: s.pos, gain: 0.0, ref: 1.6, range: 26 });
       if (s.id === 'street') this.beacons.add({ id: 'street', clip: s.clip, pos: s.pos, gain: s.gain ?? 0.4, ref: 2.5, range: 22 });
     }
+    // the radio can be switched off (it only leads you to the office)
+    if (this.radio) this.beacons.offer(this.radio, { r: 1.6 });
     this.beacons.start();
     if (g.props.doors) g.props.doors.onLatch = (d) => g.audio.play3D('door_metal_close', d.x, d.y + 1.2, d.z, { gain: 0.8, ref: 2.5 });
     this.tube = g.level.lights.fixtures.find((f) => f.circuit === 'tube');
@@ -204,6 +206,7 @@ export class StoreChapter extends Chapter1 {
 
   interact(it) {
     const g = this.g;
+    if (this.beacons.interact(it)) return;
     if (it.note) {
       g.audio.play('paper_pickup', { gain: 0.8 });
       g.openNote(it.note, () => {

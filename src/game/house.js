@@ -243,7 +243,7 @@ export class HouseChapter extends Chapter1 {
     if (this.tvLive) {
       // the hiss of it, from its room
       const lp = g.audio.getLoop('tv_f4');
-      if (lp) lp.set(0.32, 0.4);
+      if (lp) lp.set(0.21, 0.4); // (turned down: it was too loud)
       // back in its room and looking at it: it clicks off
       if (inRoom && d < 4.5 && g.isOnScreen(tx, 0.9, tz)) {
         this.tvOffT = (this.tvOffT || 0) + dt;

@@ -121,7 +121,28 @@ export class LobbyChapter extends Chapter1 {
       this.drips = [];
     }
     // (the phone recording carries its own ring cadence: it simply loops)
+    this._deviceSwitches();
     this.beacons.start();
+  }
+
+  /** the camp radio and the kitchen TV can be switched off, each once its
+   *  part is done: the radio once you have found the camp, the TV once
+   *  Dan's tape has played out (the ringing phone is never switched off) */
+  _deviceSwitches() {
+    const g = this.g, B = this.beacons;
+    // (the radio stands on the carpet at the camp)
+    B.offer(B.get('radio'), { y: 0.15, r: 1.6, when: () => !!this.flags.campFound });
+    const tvp = g.props.tv;
+    if (!tvp) return;
+    B.offer(B.get('tv'), {
+      x: tvp.x, z: tvp.z, y: 0.95, r: 2.0, click: 'light_switch',
+      when: () => !!this.flags.tapeSeen && !this.tv.playing,
+      onOff: () => {
+        this.tvOff = true;
+        this.tv.mode = 'off';
+        g.audio.play3D('static_burst', tvp.x, 0.95, tvp.z, { gain: 0.12, ref: 1.2 });
+      },
+    });
   }
 
   // ---------------------------------------------------------------- per frame
@@ -230,7 +251,7 @@ export class LobbyChapter extends Chapter1 {
       const d = Math.hypot(dx, dz);
       const facing = (dx * fwdX + dz * fwdZ) / (d || 1);
       this.tvNear = d < 9;
-      if (d < 4.2 && facing > 0.8 && !this.tv.playing && !F.tapeSeen) {
+      if (d < 4.2 && facing > 0.8 && !this.tv.playing && !F.tapeSeen && !this.tvOff) {
         this.watchT = (this.watchT || 0) + dt;
         if (this.watchT > 1.2) this._playTape();
       } else this.watchT = 0;
@@ -299,6 +320,16 @@ export class LobbyChapter extends Chapter1 {
   _tvEmit() {
     const tvp = this.g.props.tv;
     if (!tvp || !tvp.emit) return;
+    if (this.tvOff) {
+      // switched off: a dark screen, and its glow on the room goes too
+      tvp.emit.setRGB(0, 0, 0);
+      const L = this.g.level.lights;
+      for (const f of L.fixtures) {
+        if (f.circuit !== 'tv' || f.target === 0) continue;
+        if (Math.hypot(f.x - tvp.x, f.z - tvp.z) < 5) L.setFixture(f, 0, 0, 0.2);
+      }
+      return;
+    }
     const m = this.tv.mode;
     const k = m === 'tape' ? 1.1 : m === 'blue' ? 1.3 : 1.6;
     const flick = 0.94 + Math.random() * 0.06;
@@ -314,7 +345,7 @@ export class LobbyChapter extends Chapter1 {
     if (tvb) tvb.gain = 0.15; // the programme is gone; the tape is quiet
     const T = g.props.tv;
     // Dan, through the TV speaker: his steps, his breathing, his "hello?"
-    if (g.audio.has('tape_hiss_loop')) this.tapeHiss = g.audio.loop('tv_tape', 'tape_hiss_loop', { pos: [T.x, 0.95, T.z], gain: 0.5, ref: 1.6, muffle: 1 });
+    if (g.audio.has('tape_hiss_loop')) this.tapeHiss = g.audio.loop('tv_tape', 'tape_hiss_loop', { pos: [T.x, 0.95, T.z], gain: 0.33, ref: 1.6, muffle: 1 });
     const walkT = this.tv.len / this.tv.walk;
     for (let t = 4.2; t < 4 + walkT; t += 0.58 + Math.random() * 0.06) {
       this.after(t, () => this.tv.playing && g.audio.play3D('step_carpet_walk', T.x, 0.9, T.z, { gain: 0.35, ref: 1.2, muffle: 1 }));
@@ -324,7 +355,8 @@ export class LobbyChapter extends Chapter1 {
     this.tv.onEnd = () => {
       g.audio.play3D('static_burst', T.x, 0.95, T.z, { gain: 0.8, ref: 1.6 });
       this.after(0.8, () => g.audio.play3D('vcr_play', T.x, 0.55, T.z, { gain: 0.7, ref: 1.4 }));
-      this.after(6.0, () => g.audio.play3D('crt_on', T.x, 0.95, T.z, { gain: 0.6, ref: 1.4 }));
+      // (not if you have switched it off in the meantime)
+      this.after(6.0, () => !this.tvOff && g.audio.play3D('crt_on', T.x, 0.95, T.z, { gain: 0.6, ref: 1.4 }));
       if (this.tapeHiss) this.tapeHiss.stop(0.3);
       this.tapeHiss = null;
       this.flags.tapeSeen = true;
@@ -576,6 +608,8 @@ export class LobbyChapter extends Chapter1 {
   // ---------------------------------------------------------------- after a capture
   restoreCheckpoint() {
     super.restoreCheckpoint();
+    // a TV you switched off had played the tape out (it stays off)
+    if (this.tvOff) this.flags.tapeSeen = true;
     // the capture stopped every sound: the things that keep playing play on
     this.beacons.stop(0);
     this.beacons.start();
@@ -592,6 +626,7 @@ export class LobbyChapter extends Chapter1 {
 
   interact(it) {
     const g = this.g;
+    if (this.beacons.interact(it)) return;
     if (it.note) {
       g.audio.play('paper_pickup', { gain: 0.8 });
       g.openNote(it.note, () => {
@@ -708,6 +743,7 @@ export class LobbyChapter extends Chapter1 {
     this.left = true;
     if (this.director) this.director.dispose();
     this.beacons.stop(0.6);
+    this.beacons.dropOffers();
     this.beacons.list = [];
     this.drips = [];
     this.timers.length = 0;
