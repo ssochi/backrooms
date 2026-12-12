@@ -36,6 +36,9 @@ const FIXTURE_GAIN = { bulkhead: 2.2, round: 2.0, linear: 2.4, work_lamp: 6.0, b
 /** three.js yaw so that local +Z (model front) faces direction (dx,dz) */
 export const faceYaw = (dx, dz) => Math.atan2(dx, dz);
 
+/** zone props drawn instanced (no script looks one of them up) */
+const BULK_MODELS = new Set(['cardboard_box', 'shelf_rack', 'cubicle_panel', 'cubicle_post', 'wall_poster_closing']);
+
 export function canvasTex(w, h, draw, srgb = true) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -249,11 +252,24 @@ export class Props {
     const lv = this.level;
     const R = rng(4242);
     // --- the zone's library props (baked into its light as shadow casters) -----
+    // (repeated plain furniture no script looks for is drawn instanced: one
+    // draw per mesh of the model, not one per copy)
+    const bulk = new Map();
     for (const r of (lv.layout && lv.layout.props) || []) {
+      if (BULK_MODELS.has(r.model) && this.models[r.model] && (!r.scale || r.scale === 1)) {
+        if (!bulk.has(r.model)) bulk.set(r.model, []);
+        bulk.get(r.model).push({ x: r.pos[0], z: r.pos[2], y: r.pos[1], yaw: r.yaw || 0 });
+        continue;
+      }
       const obj = this.make(r.model, [0.6, 0.8, 0.6, 0x8a8478]);
       if (r.scale && r.scale !== 1) obj.scale.setScalar(r.scale);
       const it = this.add(obj, r.pos[0], r.pos[2], r.pos[1], r.yaw || 0);
       it.zoneProp = r;
+    }
+    for (const [model, list] of bulk) {
+      const made = this._instanced(model, list);
+      // (a zone that wraps places them as you move; one that does not, now)
+      if (!lv.wrap) for (const inst of made) this._placeInstances(inst, 0, 0, 0);
     }
     // --- expedition camp ------------------------------------------------------
     const camp = lv.feature('camp');
@@ -442,7 +458,8 @@ export class Props {
 
   _instanced(kind, list) {
     const m = this.models[kind];
-    if (!m || !list.length) return;
+    if (!m || !list.length) return [];
+    const made = [];
     const meshes = [];
     m.scene.updateMatrixWorld(true);
     m.scene.traverse((o) => {
@@ -457,8 +474,28 @@ export class Props {
       this.root.add(inst);
       this.instanced = this.instanced || [];
       this.instanced.push(inst);
+      made.push(inst);
     }
     this._lastWrapKey = null;
+    return made;
+  }
+
+  /** an instanced mesh's matrices, each copy at its wrap copy nearest (px, pz)
+   *  (S: the zone's size; 0 for a zone that does not wrap) */
+  _placeInstances(inst, px, pz, S) {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const one = new THREE.Vector3(1, 1, 1);
+    const up = new THREE.Vector3(0, 1, 0);
+    const p = new THREE.Vector3();
+    inst.userData.list.forEach((e, i) => {
+      const x = S ? e.x + Math.round((px - e.x) / S) * S : e.x;
+      const z = S ? e.z + Math.round((pz - e.z) / S) * S : e.z;
+      q.setFromAxisAngle(up, e.yaw);
+      m.compose(p.set(x, e.y, z), q, one).multiply(inst.userData.local);
+      inst.setMatrixAt(i, m);
+    });
+    inst.instanceMatrix.needsUpdate = true;
   }
 
   _buildRope(points, R) {
@@ -526,21 +563,7 @@ export class Props {
     const key = Math.floor(px / 9.6) + ',' + Math.floor(pz / 9.6);
     if (this.instanced && key !== this._lastWrapKey) {
       this._lastWrapKey = key;
-      const m = new THREE.Matrix4();
-      const q = new THREE.Quaternion();
-      const one = new THREE.Vector3(1, 1, 1);
-      const up = new THREE.Vector3(0, 1, 0);
-      for (const inst of this.instanced) {
-        const list = inst.userData.list;
-        list.forEach((e, i) => {
-          const x = e.x + Math.round((px - e.x) / S) * S;
-          const z = e.z + Math.round((pz - e.z) / S) * S;
-          q.setFromAxisAngle(up, e.yaw);
-          m.compose(new THREE.Vector3(x, e.y, z), q, one).multiply(inst.userData.local);
-          inst.setMatrixAt(i, m);
-        });
-        inst.instanceMatrix.needsUpdate = true;
-      }
+      for (const inst of this.instanced) this._placeInstances(inst, px, pz, S);
     }
   }
 
